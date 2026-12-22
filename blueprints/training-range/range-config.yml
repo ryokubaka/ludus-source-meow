@@ -1,6 +1,6 @@
 # yaml-language-server: $schema=https://docs.ludus.cloud/schemas/range-config.json
-# CPT range — one Ludus range per slot.
-# VLAN 10 IT, 20 SOC, 40 OT, 99 red. Caldera, Ludus, and the range console stay outside.
+# Cyber training exercise range — one Ludus range per slot.
+# VLAN 10 IT, 20 SOC, 40 OT, 99 red. Host-side tools stay outside this range.
 
 network:
   inter_vlan_default: DROP
@@ -58,6 +58,12 @@ network:
       vlan_dst: 20
       protocol: tcp
       ports: 22
+      action: ACCEPT
+    - name: Allow WireGuard to Adaptix C2
+      vlan_src: wireguard
+      vlan_dst: 99
+      protocol: tcp
+      ports: "4321"
       action: ACCEPT
     - name: Allow WireGuard to Velociraptor GUI
       vlan_src: wireguard
@@ -295,7 +301,15 @@ ludus:
       snapshot: false
       block_internet: true
     roles:
-      - name: ryokubaka.ludus_sliver
+      - name: ryokubaka.ludus_adaptix_deps
+      - name: badsectorlabs.ludus_adaptix_c2
+      - name: ryokubaka.ludus_adaptix_c2_fix
+    role_vars:
+      ludus_adaptix_c2_install_server: true
+      ludus_adaptix_c2_install_client: true
+      ludus_adaptix_c2_version: v1.2
+      # Adaptix v1.2 go.mod requires 1.25.4; role default 1.24.3 cannot build the server.
+      ludus_adaptix_c2_go_version: "1.25.4"
 
   - vm_name: "{{ range_id }}-kali02"
     hostname: "kali02"

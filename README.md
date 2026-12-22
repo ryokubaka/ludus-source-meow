@@ -3,7 +3,7 @@
 Custom [Ludus](https://docs.ludus.cloud) blueprints, Packer templates, and Ansible roles.
 Modeled on the [Bad Sector Labs source layout](https://github.com/badsectorlabs/ludus-source-bsl).
 
-This source ships Security Onion labs and a cyber protection team range blueprint.
+This source ships Security Onion labs and a cyber training exercise range blueprint.
 
 Add the source; install the resources; then apply them to your range configurations and deployments.
 
@@ -47,24 +47,22 @@ Upstream Security Onion is not meant for unattended installs. These roles automa
 | [`starter-lab`](./blueprints/starter-lab/) | Starter Lab | 2 | Minimal Kali + Debian target — skeleton for new blueprints |
 | [`securityonion-lab`](./blueprints/securityonion-lab/) | Security Onion 2.4 Lab | 4 | Standalone SO 2.4 + `meow.local` DC/Win11 + Kali Adaptix |
 | [`securityonion3-lab`](./blueprints/securityonion3-lab/) | Security Onion 3 Lab | 4 | Standalone SO 3.3.0 + same topology as above |
-| [`cpt-range`](./blueprints/cpt-range/) | Cyber Protection Team Range | 13 | One range per slot: red Kali + Sliver, IT AD/Velociraptor/OpenVAS/analyst, SO 3.3, OT HMI/OpenPLC/sim |
+| [`training-range`](./blueprints/training-range/) | Cyber Training Exercise Range | 13 | One range per slot: red Kali + Adaptix, IT AD/Velociraptor/OpenVAS/analyst, SO 3.3, OT HMI/OpenPLC/sim |
 
-Both SO labs use the same VLAN layout: **10** = sniffed AD targets, **20** = SO/SOC, **99** = Kali. `cpt-range` adds VLAN **40** for OT and keeps Caldera, Ludus, and the range console outside the range. See each blueprint README for diagrams, credentials, and RAM.
+Both SO labs use the same VLAN layout: **10** = sniffed AD targets, **20** = SO/SOC, **99** = Kali. `training-range` adds VLAN **40** for OT. See each blueprint README for diagrams, credentials, and RAM.
 
-### `cpt-range` deploys
+### `training-range` deploys
 
-- VLAN 99: two Kali attack boxes; Sliver on `kali01`
+- VLAN 99: two Kali attack boxes; Adaptix C2 on `kali01` (same role stack as the SO labs)
 - VLAN 10: `meow.local` DC, two Win11 workstations, analyst desktop, Velociraptor, OpenVAS
 - VLAN 20: Security Onion 3.3 standalone
 - VLAN 40: FUXA HMI, OpenPLC Runtime v4, Modbus process simulator
 - Inter-VLAN DROP, Sysmon, and Fleet agents on the Windows hosts
 
-### `cpt-range` still missing
+### `training-range` still missing
 
-- Caldera, the Ludus server, and the range console (host-side, not range VMs)
 - Security Onion sniff coverage beyond VLAN 10
 - A prebuilt FUXA project wired to the PLC and simulator
-- Adaptix on this blueprint (SO labs still install Adaptix)
 
 ## Templates
 
@@ -92,7 +90,6 @@ Roles are vendored under [`ansible/roles/`](./ansible/roles/). Full tables and s
 | [`ludus_sysmon`](./ansible/roles/ludus_sysmon/) | 1.0.5 | Windows | Install Sysmon64 so `windows-endpoints` has the Operational channel SO already collects |
 | [`ludus_adaptix_deps`](./ansible/roles/ludus_adaptix_deps/) | 1.0.2 | Kali | Qt6 Svg/Qml/private headers + git safe.directory / Extension-Kit ownership for Adaptix redeploys |
 | [`ludus_adaptix_c2_fix`](./ansible/roles/ludus_adaptix_c2_fix/) | 1.0.0 | Kali | After [`badsectorlabs.ludus_adaptix_c2`](https://github.com/badsectorlabs/ludus_adaptix_c2): v1.2 YAML profile + systemd unit Go can run under |
-| [`ludus_sliver`](./ansible/roles/ludus_sliver/) | 1.0.0 | Kali | Official Sliver release binaries, systemd daemon, operator configs |
 | [`ludus_velociraptor_server`](./ansible/roles/ludus_velociraptor_server/) | 1.0.0 | Debian | Velociraptor server, GUI on 8889, client config export |
 | [`ludus_velociraptor_client`](./ansible/roles/ludus_velociraptor_client/) | 1.0.0 | Windows/Debian | Enroll Velociraptor clients from the server config |
 | [`ludus_openvas`](./ansible/roles/ludus_openvas/) | 1.0.0 | Debian | Greenbone Community / OpenVAS containers, UI on 443 |

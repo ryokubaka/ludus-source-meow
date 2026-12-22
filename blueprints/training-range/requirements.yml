@@ -1,10 +1,13 @@
-# Vendored roles live under ansible/roles/. This blueprint uses only those roles.
+# Vendored roles live under ansible/roles/. Adaptix comes from Galaxy, same as the SO labs.
 roles:
   - name: ryokubaka.ludus_securityonion
   - name: ryokubaka.ludus_so_elastic_security
   - name: ryokubaka.ludus_so_elastic_agent
   - name: ryokubaka.ludus_sysmon
-  - name: ryokubaka.ludus_sliver
+  - name: ryokubaka.ludus_adaptix_deps
+  - name: ryokubaka.ludus_adaptix_c2_fix
+  - name: badsectorlabs.ludus_adaptix_c2
+    src: https://github.com/badsectorlabs/ludus_adaptix_c2
   - name: ryokubaka.ludus_velociraptor_server
   - name: ryokubaka.ludus_velociraptor_client
   - name: ryokubaka.ludus_openvas

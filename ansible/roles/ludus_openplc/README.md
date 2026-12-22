@@ -4,7 +4,7 @@ Clones OpenPLC Runtime v4 and runs the official `install.sh`, which builds the r
 
 ## Why this role exists
 
-The CPT OT VLAN needs a real PLC runtime. OpenPLC v3 is archived. This role pins Autonomy Logic's v4 tag and uses their installer.
+The training-range OT VLAN needs a real PLC runtime. OpenPLC v3 is archived. This role pins Autonomy Logic's v4 tag and uses their installer.
 
 ## Variables
 
