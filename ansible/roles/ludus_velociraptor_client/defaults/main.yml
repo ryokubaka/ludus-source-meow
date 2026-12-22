@@ -1,0 +1,10 @@
+---
+ludus_velociraptor_version: "v0.77.5"
+ludus_velociraptor_linux_url: "https://github.com/Velocidex/velociraptor/releases/download/{{ ludus_velociraptor_version }}/velociraptor-{{ ludus_velociraptor_version }}-linux-amd64.gz"
+ludus_velociraptor_windows_url: "https://github.com/Velocidex/velociraptor/releases/download/{{ ludus_velociraptor_version }}/velociraptor-{{ ludus_velociraptor_version }}-windows-amd64.exe.gz"
+ludus_velociraptor_server: "{{ range_id }}-velo"
+ludus_velociraptor_install_dir: /opt/velociraptor
+ludus_velociraptor_windows_dir: "C:\\ludus"
+ludus_velociraptor_cache_dir: /tmp/ludus-velociraptor-cache
+
+ludus_controller_remote_tmp: "{{ lookup('ansible.builtin.pipe', 'bash ' ~ ((role_path + '/files/controller-remote-tmp.sh') | quote)) | trim }}"

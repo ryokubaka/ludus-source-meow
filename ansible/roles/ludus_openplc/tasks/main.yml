@@ -1,0 +1,38 @@
+---
+- name: Install OpenPLC build prerequisites
+  ansible.builtin.apt:
+    name:
+      - git
+      - ca-certificates
+    state: present
+    update_cache: true
+  become: true
+
+- name: Clone OpenPLC Runtime
+  ansible.builtin.git:
+    repo: "{{ ludus_openplc_repo }}"
+    dest: "{{ ludus_openplc_dir }}"
+    version: "{{ ludus_openplc_version }}"
+    force: false
+  become: true
+
+- name: Check OpenPLC install marker
+  ansible.builtin.stat:
+    path: "{{ ludus_openplc_dir }}/.installed"
+  register: ludus_openplc_installed
+  become: true
+
+- name: Run OpenPLC installer
+  ansible.builtin.command: ./install.sh
+  args:
+    chdir: "{{ ludus_openplc_dir }}"
+    creates: "{{ ludus_openplc_dir }}/.installed"
+  become: true
+  when: not ludus_openplc_installed.stat.exists
+
+- name: Enable and start OpenPLC Runtime
+  ansible.builtin.systemd:
+    name: "{{ ludus_openplc_service }}"
+    enabled: true
+    state: started
+  become: true

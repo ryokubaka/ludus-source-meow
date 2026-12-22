@@ -1,0 +1,107 @@
+# Cyber Protection Team Range
+
+One Ludus range for a cyber protection team slot. Red, IT, SOC, and OT sit on separate VLANs with inter-VLAN DROP. Caldera, the Ludus server, and the range console stay outside this range.
+
+Security Onion sniff `net1` still tags VLAN 10 only, so Zeek/Suricata see IT traffic. OT, SOC, and red are not on that sniff NIC (see source issue `#11`).
+
+## Quick Start
+
+```bash
+ludus source add https://github.com/ryokubaka/ludus-source-meow --all
+ludus templates build -n securityonion-3.3-x64-template,win2019-server-x64-template,win11-25h2-x64-enterprise-template,kali-x64-desktop-template,debian-12-x64-server-template
+ludus blueprint apply ryokubaka-ludus-source-meow/cpt-range
+ludus range deploy
+```
+
+Testing Mode blocks guest internet after deploy. Leave Testing Mode off until Security Onion, Velociraptor, OpenVAS, OpenPLC, FUXA, and Sliver have finished their first install.
+
+## Network Diagram
+
+```mermaid
+graph TB
+    subgraph VLAN99["VLAN 99 - Red"]
+        KALI1["kali01 + Sliver<br/>10.X.99.1"]
+        KALI2["kali02<br/>10.X.99.2"]
+    end
+    subgraph VLAN10["VLAN 10 - IT"]
+        DC["dc01 meow.local<br/>10.X.10.10"]
+        WS1["ws01<br/>10.X.10.11"]
+        WS2["ws02<br/>10.X.10.12"]
+        ANALYST["analyst01<br/>10.X.10.13"]
+        VELO["velo<br/>10.X.10.20"]
+        OVAS["openvas<br/>10.X.10.21"]
+        SNIFF["SO net1 sniff"]
+    end
+    subgraph VLAN20["VLAN 20 - SOC"]
+        SO["so<br/>10.X.20.20"]
+    end
+    subgraph VLAN40["VLAN 40 - OT"]
+        HMI["hmi FUXA<br/>10.X.40.10"]
+        PLC["plc OpenPLC<br/>10.X.40.20"]
+        SIM["sim Modbus<br/>10.X.40.30"]
+    end
+    KALI1 -.-> DC
+    KALI1 -.-> WS1
+    KALI2 -.-> PLC
+    ANALYST -->|SOC HTTPS| SO
+    DC --- SNIFF
+    WS1 --- SNIFF
+    HMI --- PLC
+    HMI --- SIM
+```
+
+> Replace `X` with your range's second octet (`ludus range list`).
+
+## VM Details
+
+| VM Name | Template | IP | Role |
+|---|---|---|---|
+| `{{ range_id }}-kali01` | kali-x64-desktop-template | 10.X.99.1 | Attack box + Sliver C2 |
+| `{{ range_id }}-kali02` | kali-x64-desktop-template | 10.X.99.2 | Attack box |
+| `{{ range_id }}-dc01` | win2019-server-x64-template | 10.X.10.10 | primary-dc `meow.local` + Sysmon + Fleet + Velociraptor client |
+| `{{ range_id }}-ws01` | win11-25h2-x64-enterprise-template | 10.X.10.11 | domain member workstation |
+| `{{ range_id }}-ws02` | win11-25h2-x64-enterprise-template | 10.X.10.12 | domain member workstation |
+| `{{ range_id }}-analyst01` | win11-25h2-x64-enterprise-template | 10.X.10.13 | analyst desktop |
+| `{{ range_id }}-velo` | debian-12-x64-server-template | 10.X.10.20 | Velociraptor server |
+| `{{ range_id }}-openvas` | debian-12-x64-server-template | 10.X.10.21 | Greenbone / OpenVAS |
+| `{{ range_id }}-so` | securityonion-3.3-x64-template | 10.X.20.20 | Standalone Security Onion 3.3 |
+| `{{ range_id }}-hmi` | debian-12-x64-server-template | 10.X.40.10 | FUXA HMI |
+| `{{ range_id }}-plc` | debian-12-x64-server-template | 10.X.40.20 | OpenPLC Runtime v4 |
+| `{{ range_id }}-sim` | debian-12-x64-server-template | 10.X.40.30 | Modbus tank/pump simulator |
+
+**RAM required:** ~62 GB  
+**Domain:** `meow.local`
+
+## Credentials
+
+| Account | Username | Password | Scope |
+|---|---|---|---|
+| OS | onion | onion | SO SSH |
+| SOC | onion@ludus.local | MeowMeow123 | Security Onion Console |
+| Velociraptor | admin | MeowMeow123 | GUI `https://10.X.10.20:8889` |
+| OpenVAS | admin | MeowMeow123 | GSA `https://10.X.10.21` |
+| Domain admin | `MEOW\domainadmin` | `password` | `meow.local` |
+| Domain user | `MEOW\domainuser` | `password` | `meow.local` |
+| Windows local | `localuser` | `password` | DC / Win11 local admin |
+| Kali | kali | kali | attack boxes |
+| Debian | debian | debian | velo / openvas / OT hosts |
+
+Sliver: on kali01 run `sliver`. Operator configs are written under `/home/kali/.sliver-client/configs/`. Multiplayer listens on tcp/31337 on kali01. This blueprint does not generate implants.
+
+FUXA: `http://10.X.40.10:1881`. Connect Modbus devices to the PLC and the process simulator after deploy. OpenPLC editor port is tcp/8443. Process simulator holding registers (0-based): 0 tank level, 1 pump, 2 setpoint, 3 inlet valve.
+
+Red VLAN 99 cannot open the SOC UI. VLAN 10 analysts can.
+
+## Still missing
+
+- Caldera, Ludus, and the range console are host-side and are not VMs in this range.
+- Security Onion still sniffs only VLAN 10.
+- FUXA starts with an empty project; operators add the Modbus connections.
+- Adaptix remains on the Security Onion lab blueprints. This range uses Sliver.
+
+## Requirements
+
+- Ludus v2.0+
+- Templates: `securityonion-3.3-x64-template`, `win2019-server-x64-template`, `win11-25h2-x64-enterprise-template`, `kali-x64-desktop-template`, `debian-12-x64-server-template`
+- Source roles listed in `requirements.yml`
+- Testing Mode off (or install hosts allowlisted) for first-time package downloads

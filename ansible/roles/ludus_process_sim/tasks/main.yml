@@ -1,0 +1,59 @@
+---
+- name: Install process simulator packages
+  ansible.builtin.apt:
+    name:
+      - python3
+      - python3-venv
+      - python3-pip
+    state: present
+    update_cache: true
+  become: true
+
+- name: Create process simulator directory
+  ansible.builtin.file:
+    path: "{{ ludus_process_sim_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  become: true
+
+- name: Create process simulator virtualenv
+  ansible.builtin.command: python3 -m venv {{ ludus_process_sim_venv }}
+  args:
+    creates: "{{ ludus_process_sim_venv }}/bin/python"
+  become: true
+
+- name: Install pinned pymodbus
+  ansible.builtin.pip:
+    name: "pymodbus=={{ ludus_process_sim_pymodbus_version }}"
+    virtualenv: "{{ ludus_process_sim_venv }}"
+  become: true
+
+- name: Install process simulator program
+  ansible.builtin.copy:
+    src: process_sim.py
+    dest: "{{ ludus_process_sim_dir }}/process_sim.py"
+    owner: root
+    group: root
+    mode: "0755"
+  become: true
+  notify: Restart process simulator
+
+- name: Install process simulator systemd unit
+  ansible.builtin.template:
+    src: process-sim.service.j2
+    dest: /etc/systemd/system/ludus-process-sim.service
+    owner: root
+    group: root
+    mode: "0644"
+  become: true
+  notify: Restart process simulator
+
+- name: Enable and start process simulator
+  ansible.builtin.systemd:
+    name: ludus-process-sim
+    enabled: true
+    state: started
+    daemon_reload: true
+  become: true

@@ -1,0 +1,12 @@
+---
+# Official Bishop Fox release binaries. Override to pin a different tag.
+ludus_sliver_version: "v1.7.9"
+ludus_sliver_server_url: "https://github.com/BishopFox/sliver/releases/download/{{ ludus_sliver_version }}/sliver-server_linux-amd64"
+ludus_sliver_client_url: "https://github.com/BishopFox/sliver/releases/download/{{ ludus_sliver_version }}/sliver-client_linux-amd64"
+ludus_sliver_server_path: /root/sliver-server
+ludus_sliver_client_path: /usr/local/bin/sliver-client
+ludus_sliver_service_name: sliver
+ludus_sliver_operator_lhost: localhost
+ludus_sliver_cache_dir: /tmp/ludus-sliver-cache
+
+ludus_controller_remote_tmp: "{{ lookup('ansible.builtin.pipe', 'bash ' ~ ((role_path + '/files/controller-remote-tmp.sh') | quote)) | trim }}"

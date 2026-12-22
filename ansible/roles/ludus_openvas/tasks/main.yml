@@ -1,0 +1,95 @@
+---
+- name: Install Docker download prerequisites
+  ansible.builtin.apt:
+    name:
+      - ca-certificates
+      - curl
+    state: present
+    update_cache: true
+  become: true
+
+- name: Check for Docker Compose plugin
+  ansible.builtin.command: docker compose version
+  register: ludus_openvas_compose
+  failed_when: false
+  changed_when: false
+  become: true
+
+- name: Download Docker install script
+  ansible.builtin.get_url:
+    url: https://get.docker.com
+    dest: /tmp/get-docker.sh
+    mode: "0755"
+  when: ludus_openvas_compose.rc != 0
+  become: true
+
+- name: Install Docker Engine and Compose plugin
+  ansible.builtin.command: sh /tmp/get-docker.sh
+  when: ludus_openvas_compose.rc != 0
+  become: true
+
+- name: Enable and start Docker
+  ansible.builtin.systemd:
+    name: docker
+    enabled: true
+    state: started
+  become: true
+
+- name: Create Greenbone install directory
+  ansible.builtin.file:
+    path: "{{ ludus_openvas_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  become: true
+
+- name: Install Greenbone Community compose file
+  ansible.builtin.copy:
+    src: compose.yaml
+    dest: "{{ ludus_openvas_dir }}/compose.yaml"
+    owner: root
+    group: root
+    mode: "0644"
+  become: true
+
+- name: Pull Greenbone Community images
+  ansible.builtin.command: docker compose -f {{ ludus_openvas_dir }}/compose.yaml pull
+  args:
+    chdir: "{{ ludus_openvas_dir }}"
+  become: true
+  register: ludus_openvas_pull
+  changed_when: "'Downloaded' in ludus_openvas_pull.stderr or 'Pull complete' in ludus_openvas_pull.stdout"
+
+- name: Start Greenbone Community containers
+  ansible.builtin.command: docker compose -f {{ ludus_openvas_dir }}/compose.yaml up -d
+  args:
+    chdir: "{{ ludus_openvas_dir }}"
+  become: true
+  register: ludus_openvas_up
+  changed_when: "'Started' in ludus_openvas_up.stderr or 'Created' in ludus_openvas_up.stderr or 'Running' not in ludus_openvas_up.stderr"
+
+- name: Wait for Greenbone UI on tcp/443
+  ansible.builtin.uri:
+    url: https://127.0.0.1/
+    validate_certs: false
+    status_code: [200, 301, 302, 401]
+  register: ludus_openvas_ui
+  retries: "{{ ludus_openvas_ui_wait_retries }}"
+  delay: "{{ ludus_openvas_ui_wait_delay }}"
+  until: ludus_openvas_ui.status is defined
+  become: true
+
+- name: Set Greenbone admin password
+  ansible.builtin.command: >
+    docker compose -f {{ ludus_openvas_dir }}/compose.yaml
+    exec -T -u gvmd gvmd gvmd --user={{ ludus_openvas_admin_user }}
+    --new-password={{ ludus_openvas_admin_password }}
+  args:
+    chdir: "{{ ludus_openvas_dir }}"
+  become: true
+  no_log: true
+  register: ludus_openvas_password
+  retries: 20
+  delay: 15
+  until: ludus_openvas_password.rc == 0

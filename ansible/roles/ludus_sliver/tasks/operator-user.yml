@@ -1,0 +1,39 @@
+---
+- name: Resolve local username from home directory
+  ansible.builtin.set_fact:
+    ludus_sliver_operator_name: "{{ ludus_sliver_home.path | basename }}"
+
+- name: Check local user exists
+  ansible.builtin.command: "id -u {{ ludus_sliver_operator_name }}"
+  register: ludus_sliver_user_id
+  failed_when: false
+  changed_when: false
+
+- name: Create operator config for local user
+  when: ludus_sliver_user_id.rc == 0
+  become: true
+  block:
+    - name: Ensure user operator config directory
+      ansible.builtin.file:
+        path: "{{ ludus_sliver_home.path }}/.sliver-client/configs"
+        state: directory
+        owner: "{{ ludus_sliver_operator_name }}"
+        group: "{{ ludus_sliver_operator_name }}"
+        mode: "0700"
+
+    - name: Generate user operator config
+      ansible.builtin.command: >
+        {{ ludus_sliver_server_path }} operator
+        --name {{ ludus_sliver_operator_name }}
+        --lhost {{ ludus_sliver_operator_lhost }}
+        --permissions all
+        --save {{ ludus_sliver_home.path }}/.sliver-client/configs
+      args:
+        creates: "{{ ludus_sliver_home.path }}/.sliver-client/configs/{{ ludus_sliver_operator_name }}_{{ ludus_sliver_operator_lhost }}.cfg"
+
+    - name: Own user Sliver client directory
+      ansible.builtin.file:
+        path: "{{ ludus_sliver_home.path }}/.sliver-client"
+        owner: "{{ ludus_sliver_operator_name }}"
+        group: "{{ ludus_sliver_operator_name }}"
+        recurse: true

@@ -1,0 +1,15 @@
+# Vendored roles live under ansible/roles/. This blueprint uses only those roles.
+roles:
+  - name: ryokubaka.ludus_securityonion
+  - name: ryokubaka.ludus_so_elastic_security
+  - name: ryokubaka.ludus_so_elastic_agent
+  - name: ryokubaka.ludus_sysmon
+  - name: ryokubaka.ludus_sliver
+  - name: ryokubaka.ludus_velociraptor_server
+  - name: ryokubaka.ludus_velociraptor_client
+  - name: ryokubaka.ludus_openvas
+  - name: ryokubaka.ludus_openplc
+  - name: ryokubaka.ludus_fuxa_hmi
+  - name: ryokubaka.ludus_process_sim
+
+collections: []

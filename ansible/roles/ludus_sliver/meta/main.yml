@@ -1,0 +1,19 @@
+---
+galaxy_info:
+  role_name: ludus_sliver
+  author: ryokubaka
+  description: >
+    Install Sliver C2 server and client from official Linux release binaries,
+    run the server as a systemd daemon, and write operator configs for local users.
+  license: AGPL-3.0-or-later
+  min_ansible_version: "2.14"
+  version: "1.0.0"
+  platforms:
+    - name: Debian
+      versions:
+        - all
+  galaxy_tags:
+    - kali
+    - sliver
+    - ludus
+dependencies: []

@@ -1,0 +1,13 @@
+---
+ludus_velociraptor_version: "v0.77.5"
+ludus_velociraptor_linux_url: "https://github.com/Velocidex/velociraptor/releases/download/{{ ludus_velociraptor_version }}/velociraptor-{{ ludus_velociraptor_version }}-linux-amd64.gz"
+ludus_velociraptor_install_dir: /opt/velociraptor
+ludus_velociraptor_frontend_port: 8000
+ludus_velociraptor_gui_port: 8889
+ludus_velociraptor_admin_user: admin
+ludus_velociraptor_admin_password: MeowMeow123
+ludus_velociraptor_cache_dir: /tmp/ludus-velociraptor-cache
+# Empty uses this VM's Ludus ansible_host / default IPv4.
+ludus_velociraptor_server_ip: ""
+
+ludus_controller_remote_tmp: "{{ lookup('ansible.builtin.pipe', 'bash ' ~ ((role_path + '/files/controller-remote-tmp.sh') | quote)) | trim }}"

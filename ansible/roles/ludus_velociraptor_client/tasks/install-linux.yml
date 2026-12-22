@@ -1,0 +1,69 @@
+---
+- name: Download Velociraptor Linux archive on controller
+  ansible.builtin.get_url:
+    url: "{{ ludus_velociraptor_linux_url }}"
+    dest: "{{ ludus_velociraptor_cache_dir }}/velociraptor-{{ ludus_velociraptor_version }}-linux-amd64.gz"
+    mode: "0644"
+  delegate_to: localhost
+  connection: local
+  become: false
+  vars:
+    ansible_connection: local
+    ansible_remote_tmp: "{{ ludus_controller_remote_tmp }}"
+    ansible_shell_type: sh
+
+- name: Unpack Velociraptor Linux binary on controller
+  ansible.builtin.shell: >
+    gunzip -c {{ ludus_velociraptor_cache_dir }}/velociraptor-{{ ludus_velociraptor_version }}-linux-amd64.gz
+    > {{ ludus_velociraptor_cache_dir }}/velociraptor-{{ ludus_velociraptor_version }}-linux-amd64
+    && chmod 0755 {{ ludus_velociraptor_cache_dir }}/velociraptor-{{ ludus_velociraptor_version }}-linux-amd64
+  args:
+    creates: "{{ ludus_velociraptor_cache_dir }}/velociraptor-{{ ludus_velociraptor_version }}-linux-amd64"
+  delegate_to: localhost
+  connection: local
+  become: false
+  vars:
+    ansible_connection: local
+    ansible_remote_tmp: "{{ ludus_controller_remote_tmp }}"
+    ansible_shell_type: sh
+
+- name: Ensure Velociraptor directory
+  ansible.builtin.file:
+    path: "{{ ludus_velociraptor_install_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  become: true
+
+- name: Install Velociraptor Linux binary
+  ansible.builtin.copy:
+    src: "{{ ludus_velociraptor_cache_dir }}/velociraptor-{{ ludus_velociraptor_version }}-linux-amd64"
+    dest: "{{ ludus_velociraptor_install_dir }}/velociraptor"
+    owner: root
+    group: root
+    mode: "0755"
+  become: true
+
+- name: Install Velociraptor client config
+  ansible.builtin.copy:
+    dest: "{{ ludus_velociraptor_install_dir }}/client.config.yaml"
+    content: "{{ ludus_velociraptor_client_config }}"
+    owner: root
+    group: root
+    mode: "0644"
+  become: true
+
+- name: Build Velociraptor client Debian package
+  ansible.builtin.command: >
+    {{ ludus_velociraptor_install_dir }}/velociraptor debian client
+    --config {{ ludus_velociraptor_install_dir }}/client.config.yaml
+    --output {{ ludus_velociraptor_install_dir }}
+  args:
+    creates: "{{ ludus_velociraptor_install_dir }}/velociraptor_client_{{ ludus_velociraptor_version | regex_replace('^v', '') }}_amd64.deb"
+  become: true
+
+- name: Install Velociraptor client package
+  ansible.builtin.apt:
+    deb: "{{ ludus_velociraptor_install_dir }}/velociraptor_client_{{ ludus_velociraptor_version | regex_replace('^v', '') }}_amd64.deb"
+  become: true

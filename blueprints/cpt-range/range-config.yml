@@ -1,0 +1,310 @@
+# yaml-language-server: $schema=https://docs.ludus.cloud/schemas/range-config.json
+# CPT range — one Ludus range per slot.
+# VLAN 10 IT, 20 SOC, 40 OT, 99 red. Caldera, Ludus, and the range console stay outside.
+
+network:
+  inter_vlan_default: DROP
+  rules:
+    - name: Allow red to IT
+      vlan_src: 99
+      vlan_dst: 10
+      protocol: all
+      ports: all
+      action: ACCEPT
+    - name: Allow IT to red
+      vlan_src: 10
+      vlan_dst: 99
+      protocol: all
+      ports: all
+      action: ACCEPT
+    - name: Allow red to OT
+      vlan_src: 99
+      vlan_dst: 40
+      protocol: all
+      ports: all
+      action: ACCEPT
+    - name: Allow OT to red
+      vlan_src: 40
+      vlan_dst: 99
+      protocol: all
+      ports: all
+      action: ACCEPT
+    - name: Allow IT to OT
+      vlan_src: 10
+      vlan_dst: 40
+      protocol: all
+      ports: all
+      action: ACCEPT
+    - name: Allow IT to SO SOC HTTPS
+      vlan_src: 10
+      vlan_dst: 20
+      protocol: tcp
+      ports: 443
+      action: ACCEPT
+    - name: Allow IT to SO Fleet
+      vlan_src: 10
+      vlan_dst: 20
+      protocol: tcp
+      ports: "8220,5055,8443"
+      action: ACCEPT
+    - name: Allow WireGuard to SO SOC HTTPS
+      vlan_src: wireguard
+      vlan_dst: 20
+      protocol: tcp
+      ports: 443
+      action: ACCEPT
+    - name: Allow WireGuard to SO SSH
+      vlan_src: wireguard
+      vlan_dst: 20
+      protocol: tcp
+      ports: 22
+      action: ACCEPT
+    - name: Allow WireGuard to Velociraptor GUI
+      vlan_src: wireguard
+      vlan_dst: 10
+      protocol: tcp
+      ports: 8889
+      action: ACCEPT
+    - name: Allow WireGuard to OpenVAS HTTPS
+      vlan_src: wireguard
+      vlan_dst: 10
+      protocol: tcp
+      ports: 443
+      action: ACCEPT
+    - name: Allow WireGuard to FUXA HMI
+      vlan_src: wireguard
+      vlan_dst: 40
+      protocol: tcp
+      ports: 1881
+      action: ACCEPT
+    - name: Allow WireGuard to OpenPLC
+      vlan_src: wireguard
+      vlan_dst: 40
+      protocol: tcp
+      ports: 8443
+      action: ACCEPT
+
+ludus:
+  - vm_name: "{{ range_id }}-so"
+    hostname: "so33"
+    template: securityonion-3.3-x64-template
+    vlan: 20
+    ip_last_octet: 20
+    ram_min_gb: 20
+    ram_gb: 20
+    cpus: 8
+    linux: true
+    ansible_groups:
+      - rhel
+    testing:
+      snapshot: false
+      block_internet: true
+    roles:
+      - name: ryokubaka.ludus_securityonion
+      - name: ryokubaka.ludus_so_elastic_security
+    role_vars:
+      ludus_so_install_type: standalone
+      ludus_so_expect_version: "3.3"
+      ludus_so_allow_cidr: "0.0.0.0/0"
+      ludus_so_web_user: "onion@ludus.local"
+      ludus_so_web_password: "MeowMeow123"
+
+  - vm_name: "{{ range_id }}-dc01"
+    hostname: "DC01"
+    template: win2019-server-x64-template
+    vlan: 10
+    ip_last_octet: 10
+    ram_gb: 4
+    cpus: 2
+    windows:
+      sysprep: false
+    domain:
+      fqdn: meow.local
+      role: primary-dc
+    testing:
+      snapshot: true
+      block_internet: true
+    roles:
+      - name: ryokubaka.ludus_sysmon
+      - name: ryokubaka.ludus_so_elastic_agent
+        depends_on:
+          - vm_name: "{{ range_id }}-so"
+            role: ryokubaka.ludus_securityonion
+      - name: ryokubaka.ludus_velociraptor_client
+        depends_on:
+          - vm_name: "{{ range_id }}-velo"
+            role: ryokubaka.ludus_velociraptor_server
+
+  - vm_name: "{{ range_id }}-ws01"
+    hostname: "WS01"
+    template: win11-25h2-x64-enterprise-template
+    vlan: 10
+    ip_last_octet: 11
+    ram_gb: 4
+    cpus: 2
+    windows:
+      sysprep: true
+    domain:
+      fqdn: meow.local
+      role: member
+    testing:
+      snapshot: true
+      block_internet: true
+    roles:
+      - name: ryokubaka.ludus_sysmon
+      - name: ryokubaka.ludus_so_elastic_agent
+        depends_on:
+          - vm_name: "{{ range_id }}-so"
+            role: ryokubaka.ludus_securityonion
+      - name: ryokubaka.ludus_velociraptor_client
+        depends_on:
+          - vm_name: "{{ range_id }}-velo"
+            role: ryokubaka.ludus_velociraptor_server
+
+  - vm_name: "{{ range_id }}-ws02"
+    hostname: "WS02"
+    template: win11-25h2-x64-enterprise-template
+    vlan: 10
+    ip_last_octet: 12
+    ram_gb: 4
+    cpus: 2
+    windows:
+      sysprep: true
+    domain:
+      fqdn: meow.local
+      role: member
+    testing:
+      snapshot: true
+      block_internet: true
+    roles:
+      - name: ryokubaka.ludus_sysmon
+      - name: ryokubaka.ludus_so_elastic_agent
+        depends_on:
+          - vm_name: "{{ range_id }}-so"
+            role: ryokubaka.ludus_securityonion
+      - name: ryokubaka.ludus_velociraptor_client
+        depends_on:
+          - vm_name: "{{ range_id }}-velo"
+            role: ryokubaka.ludus_velociraptor_server
+
+  - vm_name: "{{ range_id }}-analyst01"
+    hostname: "ANALYST01"
+    template: win11-25h2-x64-enterprise-template
+    vlan: 10
+    ip_last_octet: 13
+    ram_gb: 4
+    cpus: 2
+    windows:
+      sysprep: true
+    domain:
+      fqdn: meow.local
+      role: member
+    testing:
+      snapshot: true
+      block_internet: true
+    roles:
+      - name: ryokubaka.ludus_sysmon
+      - name: ryokubaka.ludus_so_elastic_agent
+        depends_on:
+          - vm_name: "{{ range_id }}-so"
+            role: ryokubaka.ludus_securityonion
+      - name: ryokubaka.ludus_velociraptor_client
+        depends_on:
+          - vm_name: "{{ range_id }}-velo"
+            role: ryokubaka.ludus_velociraptor_server
+
+  - vm_name: "{{ range_id }}-velo"
+    hostname: "velo"
+    template: debian-12-x64-server-template
+    vlan: 10
+    ip_last_octet: 20
+    ram_gb: 4
+    cpus: 2
+    linux: true
+    testing:
+      snapshot: true
+      block_internet: true
+    roles:
+      - name: ryokubaka.ludus_velociraptor_server
+
+  - vm_name: "{{ range_id }}-openvas"
+    hostname: "openvas"
+    template: debian-12-x64-server-template
+    vlan: 10
+    ip_last_octet: 21
+    ram_gb: 8
+    cpus: 4
+    linux: true
+    testing:
+      snapshot: false
+      block_internet: true
+    roles:
+      - name: ryokubaka.ludus_openvas
+
+  - vm_name: "{{ range_id }}-hmi"
+    hostname: "hmi"
+    template: debian-12-x64-server-template
+    vlan: 40
+    ip_last_octet: 10
+    ram_gb: 2
+    cpus: 2
+    linux: true
+    testing:
+      snapshot: true
+      block_internet: true
+    roles:
+      - name: ryokubaka.ludus_fuxa_hmi
+
+  - vm_name: "{{ range_id }}-plc"
+    hostname: "plc"
+    template: debian-12-x64-server-template
+    vlan: 40
+    ip_last_octet: 20
+    ram_gb: 2
+    cpus: 2
+    linux: true
+    testing:
+      snapshot: true
+      block_internet: true
+    roles:
+      - name: ryokubaka.ludus_openplc
+
+  - vm_name: "{{ range_id }}-sim"
+    hostname: "sim"
+    template: debian-12-x64-server-template
+    vlan: 40
+    ip_last_octet: 30
+    ram_gb: 2
+    cpus: 1
+    linux: true
+    testing:
+      snapshot: true
+      block_internet: true
+    roles:
+      - name: ryokubaka.ludus_process_sim
+
+  - vm_name: "{{ range_id }}-kali01"
+    hostname: "kali01"
+    template: kali-x64-desktop-template
+    vlan: 99
+    ip_last_octet: 1
+    ram_gb: 4
+    cpus: 2
+    linux: true
+    testing:
+      snapshot: false
+      block_internet: true
+    roles:
+      - name: ryokubaka.ludus_sliver
+
+  - vm_name: "{{ range_id }}-kali02"
+    hostname: "kali02"
+    template: kali-x64-desktop-template
+    vlan: 99
+    ip_last_octet: 2
+    ram_gb: 4
+    cpus: 2
+    linux: true
+    testing:
+      snapshot: false
+      block_internet: true

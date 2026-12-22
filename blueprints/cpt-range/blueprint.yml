@@ -1,0 +1,19 @@
+manifest_version: 1
+id: cpt-range
+name: "Cyber Protection Team Range"
+description: One Ludus range with a red VLAN (Kali + Sliver), IT VLAN (meow.local, Velociraptor, OpenVAS, analyst desktop), SOC VLAN (Security Onion 3.3), and OT VLAN (FUXA HMI, OpenPLC, process simulator).
+version: 0.1.0
+config: range-config.yml
+
+tags:
+  - cpt
+  - securityonion
+  - sliver
+  - velociraptor
+  - openvas
+  - ot
+  - kali
+  - windows
+  - ad
+
+min_ludus_version: "2.0.0"

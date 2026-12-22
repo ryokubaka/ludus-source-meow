@@ -21,6 +21,9 @@ bump is not a patch. Do not invent a version heading on a feature branch.
 
 ## [Unreleased]
 
+- [Add] **`cpt-range` blueprint** — One Ludus range with red Kali + Sliver, IT `meow.local` / Velociraptor / OpenVAS / analyst desktop, Security Onion 3.3, and OT FUXA / OpenPLC / process simulator. Caldera, Ludus, and the range console stay outside the range.
+- [Add] Roles `ludus_sliver`, `ludus_velociraptor_server`, `ludus_velociraptor_client`, `ludus_openvas`, `ludus_openplc`, `ludus_fuxa_hmi`, and `ludus_process_sim`.
+
 ## [1.2.24] - 2026-12-22
 
 - [Add] **`ludus_securityonion` 1.2.25** — Allow `ludus_so_sniff_tag` to be empty so the sniff NIC stays untagged and Security Onion can capture every VLAN on the range bridge. A missing value still defaults to VLAN 10. An existing tagged `net1` is rewritten when the desired tag changes.

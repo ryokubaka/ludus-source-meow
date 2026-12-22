@@ -1,0 +1,13 @@
+[Unit]
+Description=Ludus OT process simulator
+After=network.target
+
+[Service]
+Type=simple
+Restart=on-failure
+RestartSec=3
+WorkingDirectory={{ ludus_process_sim_dir }}
+ExecStart={{ ludus_process_sim_venv }}/bin/python {{ ludus_process_sim_dir }}/process_sim.py --port {{ ludus_process_sim_port }}
+
+[Install]
+WantedBy=multi-user.target

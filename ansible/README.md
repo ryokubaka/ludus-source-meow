@@ -14,6 +14,13 @@ Place each role under [`roles/`](./roles/) — either a normal directory or a **
 | [`ludus_sysmon`](./roles/ludus_sysmon/) | 1.0.5 | Install Sysmon64 on Windows hosts (SO `windows-endpoints` already collects the Sysmon channel) |
 | [`ludus_adaptix_deps`](./roles/ludus_adaptix_deps/) | 1.0.2 | Install Qt6 Svg/Qml/private-dev, expose private Gui headers, and fix Extension-Kit git ownership so Adaptix v1.2 client builds and redeploys |
 | [`ludus_adaptix_c2_fix`](./roles/ludus_adaptix_c2_fix/) | 1.0.0 | After `badsectorlabs.ludus_adaptix_c2` on Adaptix v1.2+: YAML teamserver profile (token TTLs + renamed extender paths) and a systemd unit without `MemoryDenyWriteExecute` |
+| [`ludus_sliver`](./roles/ludus_sliver/) | 1.0.0 | Install Sliver from official Linux release binaries and run the daemon |
+| [`ludus_velociraptor_server`](./roles/ludus_velociraptor_server/) | 1.0.0 | Velociraptor server with frontend/GUI bound on all interfaces |
+| [`ludus_velociraptor_client`](./roles/ludus_velociraptor_client/) | 1.0.0 | Enroll Windows/Linux Velociraptor clients |
+| [`ludus_openvas`](./roles/ludus_openvas/) | 1.0.0 | Greenbone Community Edition / OpenVAS containers |
+| [`ludus_openplc`](./roles/ludus_openplc/) | 1.0.0 | OpenPLC Runtime v4 |
+| [`ludus_fuxa_hmi`](./roles/ludus_fuxa_hmi/) | 1.0.0 | FUXA web HMI |
+| [`ludus_process_sim`](./roles/ludus_process_sim/) | 1.0.0 | Modbus TCP process simulator |
 
 Galaxy / third-party roles used by blueprints (declared in blueprint `requirements.yml`, not vendored here):
 

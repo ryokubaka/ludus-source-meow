@@ -1,0 +1,5 @@
+---
+ludus_openplc_repo: "https://github.com/Autonomy-Logic/openplc-runtime.git"
+ludus_openplc_version: "v4.0.4"
+ludus_openplc_dir: /opt/openplc-runtime
+ludus_openplc_service: openplc-runtime
