@@ -2,7 +2,7 @@
 
 | Workflow | When | What |
 |---|---|---|
-| [`ci.yml`](./ci.yml) | PRs and pushes to `main` | Release-script unit tests + `bash -n` on `.sh` files. On `main` (and not a `chore(release):` commit), tag and publish from `CHANGELOG.md`. |
+| [`ci.yml`](./ci.yml) | PRs and pushes to `main` | Release-script unit tests, Elastic Security role unit tests, and `bash -n` on `.sh` files. On `main` (and not a `chore(release):` commit), tag and publish from `CHANGELOG.md`. |
 
 ## Release job
 
