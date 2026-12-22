@@ -1,4 +1,4 @@
-# ludus_so_elastic_security (1.0.14)
+# ludus_so_elastic_security (1.0.15)
 
 Apply to the **Security Onion manager** VM after `ryokubaka.ludus_securityonion`.
 
@@ -17,7 +17,7 @@ This role turns that into a deterministic post-setup pass: trial → Defend dete
 3. **Elastic Defend** — on `elastic-defend-endpoints` / `endpoints-initial`, set preset `EDRComplete` and malware/ransomware/memory/behavior to **detect** (configurable)
 4. **Windows logs** — enable AppLocker, Packaged app, and Windows Defender channels on `windows-endpoints` (Sysmon stays on; install Sysmon with `ludus_sysmon`)
 5. **Detection rules** — Fleet package `security_detection_engine`, then the same “Add Elastic rules” install path, then bulk-enable. Installs in chunks and retries when Kibana drops the connection
-6. **Admin grants** — SOC `superuser` plus Elasticsearch role `ludus-all` with Kibana feature `.all` privileges. Then `FORCE_SYNC=1 so-user sync` so the SOC email exists in the Elasticsearch file realm (required for Hunt/Alerts `run_as`). Do not hand-edit `users_roles` — that leaves no `users` entry and SOC returns HTTP 500 on `/api/events/`
+6. **Admin grants** — SOC `superuser` plus Elasticsearch role `ludus-all` with Kibana feature `.all` privileges. On Elastic 9.4 that includes the Alerts and Rules features. Security Onion 2.4 / Elastic 9.0 has no Alerts or Rules feature, so the grant uses the Security (`feature_siem*`) `.all` privilege instead. Then `FORCE_SYNC=1 so-user sync` so the SOC email exists in the Elasticsearch file realm (required for Hunt/Alerts `run_as`). Do not hand-edit `users_roles` — that leaves no `users` entry and SOC returns HTTP 500 on `/api/events/`
 
 ## endpoints-initial on Security Onion 3.3
 
@@ -82,6 +82,7 @@ List `ludus_securityonion` before this role so setup finishes first.
 
 - Marker: `/etc/ludus-so-elastic-security-complete`. Rule install still runs when needed even if a stale marker exists.
 - Elastic 9.4 needs `securitySolutionRules` enable privileges; `so_elastic` alone is not enough. The role grants `ludus_so_detection_rules` and can fall back to `POST /api/alerting/rules/_bulk_enable`.
+- Security Onion 2.4 (Elastic 9.0) does not advertise `securitySolutionAlerts` or `securitySolutionRules`. Admin grant requires those `.all` privileges only when the stack lists the features.
 - Rules Kibana rejects (often ML rules with no ML node) stay disabled and are reported as `unenableable`. The role fails if nothing was enabled, or if other disabled rules remain.
 - Trial is ~30 days. Agents pick up Defend policy on the next check-in.
 - Do not also grant Kibana base `all` on the ES role — that causes Kibana to ignore feature privileges. Default space should have no disabled features or Detection & Response stays hidden.

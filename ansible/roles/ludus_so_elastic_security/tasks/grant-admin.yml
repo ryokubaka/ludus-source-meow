@@ -5,12 +5,24 @@
 # disabled. Grant every feature .all privilege without the base privilege, allow
 # the restricted alerts index, and leave the default space with nothing disabled.
 #
+# Security Onion 2.4 ships Elastic 9.0, which has no Alerts or Rules feature.
+# Those stacks keep rules and alerts under the Security feature (feature_siem*).
+# The privilege selector requires Alerts/Rules .all only when the stack
+# advertises those features.
+#
 # SOC Hunt/Alerts query Elasticsearch with es-security-runas-user set to the
 # logged-in email. That only works when so-user has synced the Kratos identity
 # into the Elasticsearch file realm (users + users_roles). Do not append the
 # email to users_roles by hand — sed on every "superuser:" line corrupts
 # so_logstash/so_beats mappings and never creates the users entry, which leaves
 # Hunt returning HTTP 500 (so_elastic unauthorized to run as <email>).
+
+- name: Install Kibana privilege selector
+  ansible.builtin.copy:
+    src: select-kibana-admin-privileges.sh
+    dest: /usr/local/sbin/ludus-so-select-kibana-privileges
+    mode: "0755"
+  become: true
 
 - name: Grant SOC superuser and every Kibana privilege
   ansible.builtin.shell: |
@@ -23,28 +35,8 @@
     BODY=/tmp/ludus-all-role.json
 
     priv_json=$(curl -sS -k -K "$CFG" 'https://localhost:9200/_security/privilege/kibana-.kibana')
-    if ! jq -e '.["kibana-.kibana"] | type == "object"' >/dev/null <<<"$priv_json"; then
-      echo "Kibana privilege lookup failed: $(printf '%s' "$priv_json" | head -c 400)" >&2
-      exit 1
-    fi
-    # Feature privileges only. The base "all" privilege makes Kibana ignore
-    # them, and a .read entry can hide the matching .all entry.
-    privs=$(jq -c '
-      .["kibana-.kibana"]
-      | keys
-      | map(select(endswith(".all") and (startswith("reserved") | not)))
-    ' <<<"$priv_json")
-    echo "security_solution_all=$(jq -r '[.[] | select(test("securitySolution"))] | join(",")' <<<"$privs")"
-    if ! jq -e 'map(select(test("securitySolutionAlerts"))) | length > 0' >/dev/null <<<"$privs"; then
-      echo "this stack did not advertise a Security Alerts .all privilege" >&2
-      jq -r '.["kibana-.kibana"] | keys[] | select(test("securitySolution"))' <<<"$priv_json" >&2
-      exit 1
-    fi
-    if ! jq -e 'map(select(test("securitySolutionRules"))) | length > 0' >/dev/null <<<"$privs"; then
-      echo "this stack did not advertise a Security Rules .all privilege" >&2
-      jq -r '.["kibana-.kibana"] | keys[] | select(test("securitySolution"))' <<<"$priv_json" >&2
-      exit 1
-    fi
+    privs=$(/usr/local/sbin/ludus-so-select-kibana-privileges <<<"$priv_json")
+    echo "security_solution_all=$(jq -r '[.[] | select(test("securitySolution") or test("^feature_siem"))] | join(",")' <<<"$privs")"
     jq -n --argjson privs "$privs" '{
       cluster: ["all"],
       indices: [{

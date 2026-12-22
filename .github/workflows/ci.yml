@@ -25,10 +25,15 @@ jobs:
           package-manager-cache: false
       - name: Release script unit tests
         run: node --test scripts/release.test.mjs
+      - name: Elastic Security role unit tests
+        run: |
+          set -euo pipefail
+          python3 ansible/roles/ludus_so_elastic_security/tests/test-select-kibana-admin-privileges.py
+          python3 ansible/roles/ludus_so_elastic_security/tests/test-install-prebuilt-rules.py
       - name: Shell syntax
         run: |
           set -euo pipefail
-          find scripts templates -name '*.sh' -print0 | xargs -0 -r bash -n
+          find scripts templates ansible/roles -name '*.sh' -print0 | xargs -0 -r bash -n
 
   release:
     needs: [test]
