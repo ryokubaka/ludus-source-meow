@@ -1,4 +1,4 @@
-# ludus_securityonion (1.2.21)
+# ludus_securityonion (1.2.25)
 
 Automates Security Onion **lab** installs on Ludus and keeps the SOC grid healthy afterward.
 
@@ -11,7 +11,7 @@ Works with plain Ludus CLI/API deploy. No LUX required (LUX may also attach snif
 Ludus clones VMs with a single NIC. Security Onion standalone needs:
 
 1. A **management** NIC (already present)
-2. A **sniff** NIC on the target VLAN with no IP (Ludus never adds this)
+2. A **sniff** NIC on the target VLAN (or untagged, to see every VLAN) with no IP (Ludus never adds this)
 3. The range bridge in **hub mode** (`bridge-ageing 0`) so the sniff NIC sees all VLAN frames
 4. A completed `so-setup`, then sensors bound to `bond0`
 5. A Fleet Server policy named `FleetServer_<hostname>` before `so-boot-highstate` waits on `:8220`
@@ -42,7 +42,7 @@ Controller helpers that write under `delegate_to: localhost` use `files/controll
 ### First install (no setup marker)
 
 1. **Version assert** — optional `ludus_so_expect_version` (e.g. `3.3`)
-2. **Attach sniff NIC** — Proxmox API `net1` on the sniff bridge/tag (SDN `rN` or classic `vmbr10XX`)
+2. **Attach sniff NIC** — Proxmox API `net1` on the sniff bridge (SDN `rN` or classic `vmbr10XX`). Default tag is VLAN 10; empty `ludus_so_sniff_tag` leaves the NIC untagged
 3. **Wait for guest NICs** — mgmt + sniff appear under `/sys/class/net`
 4. **Sanitize sniff** — strip DHCP/default route on sniff so Ansible SSH does not break
 5. **DNS preflight** — Ludus router must resolve `repo.securityonion.net`
@@ -68,7 +68,7 @@ Helper installed on the guest: `/usr/local/sbin/ludus-so-ensure-fleet-policy` (a
 | Variable | Default | Purpose |
 |---|---|---|
 | `ludus_so_attach_sniff_nic` | `true` | Attach `net1` via Proxmox API before waiting |
-| `ludus_so_sniff_tag` | `10` | 802.1Q tag on sniff NIC (targets VLAN in SO labs) |
+| `ludus_so_sniff_tag` | `10` | 802.1Q tag on sniff NIC (targets VLAN in SO labs). Empty (`""`) leaves `net1` untagged so SO can sniff every VLAN on the range bridge |
 | `ludus_so_sniff_mtu` | `""` | Optional Proxmox `net1` MTU (empty = inherit bridge, usually 1500) |
 | `ludus_so_bond_mtu` | `1500` | Monitor/bond MTU for `so-setup` (virtio labs; do not use 9000 without jumbo bridge) |
 | `ludus_so_install_type` | `standalone` | `standalone` or `eval` |

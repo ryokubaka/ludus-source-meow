@@ -13,7 +13,7 @@ ansible/
 ├── roles/                   Roles (dirs or git submodules pinned to tags)
 └── collections/             Collections (dirs with galaxy.yml, or submodules)
 source.yml                   Source metadata
-scripts/                     release.mjs (changelog → tag / GitHub Release)
+scripts/                     release.mjs (changelog → tag / GitHub Release); changelog-pr.mjs (PR title / summary)
 .gitattributes               Shell script line endings (LF) and related git attrs
 .gitmodules                  Submodule definitions (absolute upstream URLs)
 ```
@@ -179,7 +179,9 @@ When ready: push remote, `ludus source rm meow`, then `ludus source add https://
 
 ## Changelog
 
-Put user-facing notes under `CHANGELOG.md` **`[Unreleased]`**. Do not add a `## [X.Y.Z]` heading on a feature branch.
+Put user-facing notes under `CHANGELOG.md` **`[Unreleased]`**. Each bullet is `- [Tag] **Title** — …` with one of `[Add]`, `[Improve]`, `[Fix]`, `[Docs]`. Do not add a `## [X.Y.Z]` heading on a feature branch.
+
+When a pull request opens, [`.github/workflows/pr-summary.yml`](./.github/workflows/pr-summary.yml) sets the title to `Unreleased - Title, title, and title` and writes `## Summary` from those bullets. Delete `<!-- meow-pr-summary -->` in the description to keep a hand-edited body.
 
 After merge to `main`, [`.github/workflows/ci.yml`](./.github/workflows/ci.yml) runs `node scripts/release.mjs ci`:
 
@@ -187,7 +189,7 @@ After merge to `main`, [`.github/workflows/ci.yml`](./.github/workflows/ci.yml) 
 2. Promote `[Unreleased]` to the next **patch** (`v1.1.2` → `v1.1.3`), commit `chore(release): vX.Y.Z`, tag, and create the GitHub Release.
 3. For a minor or major bump, put `<!-- release: minor -->` or `<!-- release: major -->` in Unreleased.
 
-Local check: `node --test scripts/release.test.mjs` and `node scripts/release.mjs plan`.
+Local check: `node --test scripts/release.test.mjs scripts/changelog.test.mjs`, `node scripts/release.mjs plan`, and `node scripts/check-changelog.mjs`.
 
 ## Blueprint README
 
