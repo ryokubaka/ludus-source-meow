@@ -16,19 +16,40 @@
       or ludus_so_range_number_override).
   when: ludus_so_range_number_resolved | default('') | string | length == 0
 
-- name: Set range bridge and sniff net1 spec
+- name: Set range bridge for sniff NIC
   ansible.builtin.set_fact:
     ludus_so_vmbr: "vmbr{{ 1000 + (ludus_so_range_number_resolved | int) }}"
-    ludus_so_net1_base: >-
-      virtio,bridge=vmbr{{ 1000 + (ludus_so_range_number_resolved | int) }},tag={{ ludus_so_sniff_tag }},firewall=0
 
-- name: Append optional MTU to sniff net1 spec
+- name: Build sniff net1 spec
+  ansible.builtin.command:
+    argv:
+      - "{{ ansible_playbook_python | default('python3') }}"
+      - "{{ role_path }}/files/sniff_net1.py"
+      - spec
+      - --bridge
+      - "{{ ludus_so_vmbr }}"
+      - --tag
+      - "{{ ludus_so_sniff_tag | default('', true) | string }}"
+      - --mtu
+      - "{{ ludus_so_sniff_mtu | default('', true) | string }}"
+  delegate_to: localhost
+  connection: local
+  vars:
+    ansible_connection: local
+    ansible_remote_tmp: "{{ ludus_controller_remote_tmp }}"
+    ansible_python_interpreter: "{{ ansible_playbook_python }}"
+  become: false
+  changed_when: false
+  register: ludus_so_net1_spec_build
+
+- name: Record sniff net1 spec
   ansible.builtin.set_fact:
-    ludus_so_net1_spec: >-
+    ludus_so_net1_spec: "{{ ludus_so_net1_spec_build.stdout | trim }}"
+    ludus_so_sniff_tag_label: >-
       {{
-        ludus_so_net1_base ~ (',mtu=' ~ (ludus_so_sniff_mtu | string))
-        if ludus_so_sniff_mtu | default('') | string | length > 0
-        else ludus_so_net1_base
+        'untagged'
+        if (ludus_so_sniff_tag | default('', true) | string | trim | length == 0)
+        else ('tag ' ~ (ludus_so_sniff_tag | string))
       }}
 
 - name: Resolve Proxmox node hint for this VM
@@ -230,60 +251,71 @@
     - ludus_cluster_mode | default(false) | bool
 
 - name: Rebuild sniff net1 spec for the selected bridge
+  ansible.builtin.command:
+    argv:
+      - "{{ ansible_playbook_python | default('python3') }}"
+      - "{{ role_path }}/files/sniff_net1.py"
+      - spec
+      - --bridge
+      - "{{ ludus_so_vmbr }}"
+      - --tag
+      - "{{ ludus_so_sniff_tag | default('', true) | string }}"
+      - --mtu
+      - "{{ ludus_so_sniff_mtu | default('', true) | string }}"
+  delegate_to: localhost
+  connection: local
+  vars:
+    ansible_connection: local
+    ansible_remote_tmp: "{{ ludus_controller_remote_tmp }}"
+    ansible_python_interpreter: "{{ ansible_playbook_python }}"
+  become: false
+  changed_when: false
+  register: ludus_so_net1_spec_rebuild
+
+- name: Record rebuilt sniff net1 spec
   ansible.builtin.set_fact:
-    ludus_so_net1_spec: >-
-      {{
-        'virtio,bridge=' ~ ludus_so_vmbr ~ ',tag=' ~ (ludus_so_sniff_tag | string) ~ ',firewall=0'
-        ~ (
-          (',mtu=' ~ (ludus_so_sniff_mtu | string))
-          if ludus_so_sniff_mtu | default('') | string | length > 0
-          else ''
-        )
-      }}
+    ludus_so_net1_spec: "{{ ludus_so_net1_spec_rebuild.stdout | trim }}"
+
+# Proxmox returns virtio=AA:BB:…,bridge=… — never equals our virtio,bridge=… template.
+# Compare parsed bridge/tag/MTU so a blank VLAN does not look for the substring tag=.
+- name: Compare existing sniff net1 with the desired spec
+  ansible.builtin.command:
+    argv:
+      - "{{ ansible_playbook_python | default('python3') }}"
+      - "{{ role_path }}/files/sniff_net1.py"
+      - inspect
+      - --existing
+      - "{{ ludus_so_existing_net1 }}"
+      - --bridge
+      - "{{ ludus_so_vmbr }}"
+      - --tag
+      - "{{ ludus_so_sniff_tag | default('', true) | string }}"
+      - --mtu
+      - "{{ ludus_so_sniff_mtu | default('', true) | string }}"
+  delegate_to: localhost
+  connection: local
+  vars:
+    ansible_connection: local
+    ansible_remote_tmp: "{{ ludus_controller_remote_tmp }}"
+    ansible_python_interpreter: "{{ ansible_playbook_python }}"
+  become: false
+  changed_when: false
+  register: ludus_so_net1_inspect
+
+- name: Record sniff net1 drift
+  ansible.builtin.set_fact:
+    ludus_so_net1_drift: "{{ ludus_so_net1_inspect.stdout | from_json }}"
+    ludus_so_net1_needs_bridge_fix: "{{ (ludus_so_net1_inspect.stdout | from_json).needs_bridge_fix }}"
+    ludus_so_net1_needs_tag_fix: "{{ (ludus_so_net1_inspect.stdout | from_json).needs_tag_fix }}"
+    ludus_so_net1_has_bad_mtu: "{{ (ludus_so_net1_inspect.stdout | from_json).has_bad_mtu }}"
+    ludus_so_net1_needs_spec_update: "{{ (ludus_so_net1_inspect.stdout | from_json).needs_spec_update }}"
 
 - name: Fail when net1 is an unrelated NIC
   ansible.builtin.fail:
     msg: >-
       VM {{ inventory_hostname }} (VMID {{ ludus_so_pve_vmid }}) net1={{ ludus_so_existing_net1 }};
-      expected bridge {{ ludus_so_vmbr }} tag {{ ludus_so_sniff_tag }}.
-  when:
-    - ludus_so_existing_net1 | length > 0
-    - ('bridge=' ~ ludus_so_vmbr) not in ludus_so_existing_net1
-    - ('tag=' ~ (ludus_so_sniff_tag | string)) not in ludus_so_existing_net1
-
-- name: Detect sniff net1 attached to the wrong bridge
-  ansible.builtin.set_fact:
-    ludus_so_net1_needs_bridge_fix: >-
-      {{
-        ludus_so_existing_net1 | length > 0
-        and ('bridge=' ~ ludus_so_vmbr) not in ludus_so_existing_net1
-        and ('tag=' ~ (ludus_so_sniff_tag | string)) in ludus_so_existing_net1
-      }}
-
-- name: Detect sniff net1 with wrong jumbo MTU (Ludus bridges are 1500)
-  ansible.builtin.set_fact:
-    ludus_so_net1_has_bad_mtu: >-
-      {{
-        ludus_so_existing_net1 | length > 0
-        and (
-          'mtu=9000' in ludus_so_existing_net1
-          or 'mtu=9216' in ludus_so_existing_net1
-        )
-      }}
-
-# Proxmox returns virtio=AA:BB:…,bridge=… — never equals our virtio,bridge=… template.
-# Only rewrite when an optional MTU override is set and missing/wrong on net1.
-- name: Detect sniff net1 spec drift (optional MTU override only)
-  ansible.builtin.set_fact:
-    ludus_so_net1_needs_spec_update: >-
-      {{
-        ludus_so_existing_net1 | length > 0
-        and (ludus_so_sniff_mtu | default('') | string | length > 0)
-        and ('bridge=' ~ ludus_so_vmbr) in ludus_so_existing_net1
-        and ('tag=' ~ (ludus_so_sniff_tag | string)) in ludus_so_existing_net1
-        and ('mtu=' ~ (ludus_so_sniff_mtu | string)) not in ludus_so_existing_net1
-        and not (ludus_so_net1_has_bad_mtu | default(false) | bool)
-      }}
+      expected bridge {{ ludus_so_vmbr }} {{ ludus_so_sniff_tag_label }}.
+  when: ludus_so_net1_drift.unrelated | bool
 
 - name: Add sniff net1 on Proxmox
   ansible.builtin.uri:
@@ -369,6 +401,27 @@
   register: ludus_so_net1_bridge_fix
   when: ludus_so_net1_needs_bridge_fix | default(false) | bool
 
+- name: Align sniff net1 VLAN tag on Proxmox
+  ansible.builtin.uri:
+    url: "{{ ludus_so_proxmox_url }}/api2/json/nodes/{{ ludus_so_pve_node }}/qemu/{{ ludus_so_pve_vmid }}/config"
+    method: PUT
+    headers:
+      Authorization: "{{ ludus_so_pve_auth }}"
+    body_format: form-urlencoded
+    body:
+      net1: "{{ ludus_so_net1_spec }}"
+    status_code: [200]
+    validate_certs: false
+  delegate_to: localhost
+  connection: local
+  vars:
+    ansible_connection: local
+    ansible_remote_tmp: "{{ ludus_controller_remote_tmp }}"
+    ansible_python_interpreter: "{{ ansible_playbook_python }}"
+  become: false
+  register: ludus_so_net1_tag_fix
+  when: ludus_so_net1_needs_tag_fix | default(false) | bool
+
 - name: Record whether net1 was newly hot-plugged
   ansible.builtin.set_fact:
     ludus_so_net1_was_added: "{{ (ludus_so_existing_net1 | length == 0) or (ludus_so_net1_needs_bridge_fix | default(false) | bool) }}"
@@ -376,6 +429,7 @@
       {{
         (ludus_so_net1_has_bad_mtu | default(false) | bool)
         or (ludus_so_net1_needs_spec_update | default(false) | bool)
+        or (ludus_so_net1_needs_tag_fix | default(false) | bool)
       }}
 
 - name: Report sniff net1 status

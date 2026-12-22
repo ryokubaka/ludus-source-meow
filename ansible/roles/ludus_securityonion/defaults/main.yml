@@ -29,7 +29,8 @@ ludus_so_proxmox_api_secret: ""
 # Optional Proxmox VM name when inventory_hostname is short (GOAD: "so")
 ludus_so_proxmox_vm_name: ""
 
-# VLAN tag on the range bridge for sniff traffic (targets VLAN in SO lab blueprints)
+# VLAN tag on the range bridge for sniff traffic (targets VLAN in SO lab blueprints).
+# Set to "" to leave net1 untagged so the guest sees every VLAN on that bridge.
 ludus_so_sniff_tag: 10
 
 # Optional Proxmox net1 MTU override (empty = inherit Ludus vmbr, usually 1500).
