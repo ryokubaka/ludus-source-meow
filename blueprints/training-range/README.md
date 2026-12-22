@@ -1,6 +1,6 @@
-# Cyber Protection Team Range
+# Cyber Training Exercise Range
 
-One Ludus range for a cyber protection team slot. Red, IT, SOC, and OT sit on separate VLANs with inter-VLAN DROP. Caldera, the Ludus server, and the range console stay outside this range.
+One Ludus range for a cyber training exercise slot. Red, IT, SOC, and OT sit on separate VLANs with inter-VLAN DROP. This source does not install Caldera or a range console.
 
 Security Onion sniff `net1` still tags VLAN 10 only, so Zeek/Suricata see IT traffic. OT, SOC, and red are not on that sniff NIC (see source issue `#11`).
 
@@ -9,18 +9,18 @@ Security Onion sniff `net1` still tags VLAN 10 only, so Zeek/Suricata see IT tra
 ```bash
 ludus source add https://github.com/ryokubaka/ludus-source-meow --all
 ludus templates build -n securityonion-3.3-x64-template,win2019-server-x64-template,win11-25h2-x64-enterprise-template,kali-x64-desktop-template,debian-12-x64-server-template
-ludus blueprint apply ryokubaka-ludus-source-meow/cpt-range
+ludus blueprint apply ryokubaka-ludus-source-meow/training-range
 ludus range deploy
 ```
 
-Testing Mode blocks guest internet after deploy. Leave Testing Mode off until Security Onion, Velociraptor, OpenVAS, OpenPLC, FUXA, and Sliver have finished their first install.
+Testing Mode blocks guest internet after deploy. Leave Testing Mode off until Security Onion, Velociraptor, OpenVAS, OpenPLC, FUXA, and Adaptix have finished their first install.
 
 ## Network Diagram
 
 ```mermaid
 graph TB
     subgraph VLAN99["VLAN 99 - Red"]
-        KALI1["kali01 + Sliver<br/>10.X.99.1"]
+        KALI1["kali01 + Adaptix<br/>10.X.99.1"]
         KALI2["kali02<br/>10.X.99.2"]
     end
     subgraph VLAN10["VLAN 10 - IT"]
@@ -56,7 +56,7 @@ graph TB
 
 | VM Name | Template | IP | Role |
 |---|---|---|---|
-| `{{ range_id }}-kali01` | kali-x64-desktop-template | 10.X.99.1 | Attack box + Sliver C2 |
+| `{{ range_id }}-kali01` | kali-x64-desktop-template | 10.X.99.1 | Attack box + Adaptix C2 |
 | `{{ range_id }}-kali02` | kali-x64-desktop-template | 10.X.99.2 | Attack box |
 | `{{ range_id }}-dc01` | win2019-server-x64-template | 10.X.10.10 | primary-dc `meow.local` + Sysmon + Fleet + Velociraptor client |
 | `{{ range_id }}-ws01` | win11-25h2-x64-enterprise-template | 10.X.10.11 | domain member workstation |
@@ -85,8 +85,9 @@ graph TB
 | Windows local | `localuser` | `password` | DC / Win11 local admin |
 | Kali | kali | kali | attack boxes |
 | Debian | debian | debian | velo / openvas / OT hosts |
+| Adaptix | any username | `pass` | teamserver `localhost:4321` /endpoint |
 
-Sliver: on kali01 run `sliver`. Operator configs are written under `/home/kali/.sliver-client/configs/`. Multiplayer listens on tcp/31337 on kali01. This blueprint does not generate implants.
+Adaptix: on kali01 run `adaptixclient`, connect to `https://127.0.0.1:4321/endpoint` (password `pass`). WireGuard can reach kali01 `:4321`.
 
 FUXA: `http://10.X.40.10:1881`. Connect Modbus devices to the PLC and the process simulator after deploy. OpenPLC editor port is tcp/8443. Process simulator holding registers (0-based): 0 tank level, 1 pump, 2 setpoint, 3 inlet valve.
 
@@ -94,14 +95,13 @@ Red VLAN 99 cannot open the SOC UI. VLAN 10 analysts can.
 
 ## Still missing
 
-- Caldera, Ludus, and the range console are host-side and are not VMs in this range.
 - Security Onion still sniffs only VLAN 10.
 - FUXA starts with an empty project; operators add the Modbus connections.
-- Adaptix remains on the Security Onion lab blueprints. This range uses Sliver.
 
 ## Requirements
 
 - Ludus v2.0+
 - Templates: `securityonion-3.3-x64-template`, `win2019-server-x64-template`, `win11-25h2-x64-enterprise-template`, `kali-x64-desktop-template`, `debian-12-x64-server-template`
 - Source roles listed in `requirements.yml`
+- Galaxy role: `badsectorlabs.ludus_adaptix_c2` (declared in `requirements.yml`)
 - Testing Mode off (or install hosts allowlisted) for first-time package downloads

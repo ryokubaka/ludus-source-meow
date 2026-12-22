@@ -21,7 +21,6 @@ Dummy-friendly notes for Ludus sources. Official product docs stay at [docs.ludu
 | Sysmon on Windows | [`ludus_sysmon`](../ansible/roles/ludus_sysmon/README.md) |
 | Adaptix Qt deps | [`ludus_adaptix_deps`](../ansible/roles/ludus_adaptix_deps/README.md) |
 | Adaptix v1.2 runtime fix | [`ludus_adaptix_c2_fix`](../ansible/roles/ludus_adaptix_c2_fix/README.md) |
-| Sliver C2 | [`ludus_sliver`](../ansible/roles/ludus_sliver/README.md) |
 | Velociraptor server | [`ludus_velociraptor_server`](../ansible/roles/ludus_velociraptor_server/README.md) |
 | Velociraptor client | [`ludus_velociraptor_client`](../ansible/roles/ludus_velociraptor_client/README.md) |
 | OpenVAS / Greenbone | [`ludus_openvas`](../ansible/roles/ludus_openvas/README.md) |

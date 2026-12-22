@@ -21,8 +21,8 @@ bump is not a patch. Do not invent a version heading on a feature branch.
 
 ## [Unreleased]
 
-- [Add] **`cpt-range` blueprint** — One Ludus range with red Kali + Sliver, IT `meow.local` / Velociraptor / OpenVAS / analyst desktop, Security Onion 3.3, and OT FUXA / OpenPLC / process simulator. Caldera, Ludus, and the range console stay outside the range.
-- [Add] Roles `ludus_sliver`, `ludus_velociraptor_server`, `ludus_velociraptor_client`, `ludus_openvas`, `ludus_openplc`, `ludus_fuxa_hmi`, and `ludus_process_sim`.
+- [Add] **`training-range` blueprint** — One Ludus range for a cyber training exercise: red Kali + Adaptix, IT `meow.local` / Velociraptor / OpenVAS / analyst desktop, Security Onion 3.3, and OT FUXA / OpenPLC / process simulator.
+- [Add] Roles `ludus_velociraptor_server`, `ludus_velociraptor_client`, `ludus_openvas`, `ludus_openplc`, `ludus_fuxa_hmi`, and `ludus_process_sim`.
 
 ## [1.2.23] - 2026-11-18
 
