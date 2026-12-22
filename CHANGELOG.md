@@ -21,6 +21,8 @@ bump is not a patch. Do not invent a version heading on a feature branch.
 
 ## [Unreleased]
 
+## [1.2.24] - 2026-12-22
+
 - [Add] **`ludus_securityonion` 1.2.25** — Allow `ludus_so_sniff_tag` to be empty so the sniff NIC stays untagged and Security Onion can capture every VLAN on the range bridge. A missing value still defaults to VLAN 10. An existing tagged `net1` is rewritten when the desired tag changes.
 - [Add] **Pull request summary** — Opening a pull request fills the title and `## Summary` from `CHANGELOG.md`. Later pushes refresh that text while the `meow-pr-summary` marker is still in the description.
 - [Fix] **`ludus_so_elastic_security` 1.0.15** — Grant the SOC admin role on Security Onion 2.4. Elastic 9.0 has no Alerts or Rules Kibana features, so requiring those `.all` privileges failed `grant-admin` with `this stack did not advertise a Security Alerts .all privilege`. The grant still requires Alerts and Rules `.all` on Elastic 9.4.
