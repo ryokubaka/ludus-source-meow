@@ -1,0 +1,50 @@
+---
+- name: Detect Windows endpoint
+  ansible.builtin.set_fact:
+    ludus_velociraptor_client_is_windows: >-
+      {{
+        (
+          (ansible_connection | default('') | lower) in ['winrm', 'psrp']
+          or (ansible_shell_type | default('') | lower) == 'powershell'
+          or (ansible_os_family | default('') | lower) == 'windows'
+          or (ansible_facts.os_family | default('') | lower) == 'windows'
+        ) | bool
+      }}
+
+- name: Fail when Velociraptor server is missing from inventory
+  ansible.builtin.fail:
+    msg: >
+      Velociraptor server '{{ ludus_velociraptor_server }}' is not in inventory.
+      Deploy the server VM before enrolling clients.
+  when: ludus_velociraptor_server not in hostvars
+
+- name: Read Velociraptor client config from the server
+  ansible.builtin.slurp:
+    src: "{{ ludus_velociraptor_install_dir }}/client.config.yaml"
+  register: ludus_velociraptor_client_config_slurp
+  delegate_to: "{{ ludus_velociraptor_server }}"
+
+- name: Set Velociraptor client config fact
+  ansible.builtin.set_fact:
+    ludus_velociraptor_client_config: "{{ ludus_velociraptor_client_config_slurp.content | b64decode }}"
+
+- name: Ensure Velociraptor cache directory on controller
+  ansible.builtin.file:
+    path: "{{ ludus_velociraptor_cache_dir }}"
+    state: directory
+    mode: "0755"
+  delegate_to: localhost
+  connection: local
+  become: false
+  vars:
+    ansible_connection: local
+    ansible_remote_tmp: "{{ ludus_controller_remote_tmp }}"
+    ansible_shell_type: sh
+
+- name: Enroll Windows Velociraptor client
+  when: ludus_velociraptor_client_is_windows | bool
+  ansible.builtin.include_tasks: install-windows.yml
+
+- name: Enroll Linux Velociraptor client
+  when: not (ludus_velociraptor_client_is_windows | bool)
+  ansible.builtin.include_tasks: install-linux.yml

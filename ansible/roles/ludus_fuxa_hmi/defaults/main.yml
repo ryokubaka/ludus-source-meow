@@ -1,0 +1,4 @@
+---
+ludus_fuxa_dir: /opt/fuxa
+ludus_fuxa_image: "frangoteam/fuxa:latest"
+ludus_fuxa_port: 1881

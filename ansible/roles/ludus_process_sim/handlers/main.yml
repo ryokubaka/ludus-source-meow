@@ -1,0 +1,7 @@
+---
+- name: Restart process simulator
+  ansible.builtin.systemd:
+    name: ludus-process-sim
+    state: restarted
+    daemon_reload: true
+  become: true

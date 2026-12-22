@@ -1,0 +1,72 @@
+---
+- name: Install Docker download prerequisites
+  ansible.builtin.apt:
+    name:
+      - ca-certificates
+      - curl
+    state: present
+    update_cache: true
+  become: true
+
+- name: Check for Docker Compose plugin
+  ansible.builtin.command: docker compose version
+  register: ludus_fuxa_compose
+  failed_when: false
+  changed_when: false
+  become: true
+
+- name: Download Docker install script
+  ansible.builtin.get_url:
+    url: https://get.docker.com
+    dest: /tmp/get-docker.sh
+    mode: "0755"
+  when: ludus_fuxa_compose.rc != 0
+  become: true
+
+- name: Install Docker Engine and Compose plugin
+  ansible.builtin.command: sh /tmp/get-docker.sh
+  when: ludus_fuxa_compose.rc != 0
+  become: true
+
+- name: Enable and start Docker
+  ansible.builtin.systemd:
+    name: docker
+    enabled: true
+    state: started
+  become: true
+
+- name: Create FUXA install directory
+  ansible.builtin.file:
+    path: "{{ ludus_fuxa_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  become: true
+
+- name: Install FUXA compose file
+  ansible.builtin.copy:
+    src: compose.yaml
+    dest: "{{ ludus_fuxa_dir }}/compose.yaml"
+    owner: root
+    group: root
+    mode: "0644"
+  become: true
+
+- name: Start FUXA
+  ansible.builtin.command: docker compose -f {{ ludus_fuxa_dir }}/compose.yaml up -d
+  args:
+    chdir: "{{ ludus_fuxa_dir }}"
+  become: true
+  register: ludus_fuxa_up
+  changed_when: ludus_fuxa_up.rc == 0
+
+- name: Wait for FUXA UI on tcp/1881
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:{{ ludus_fuxa_port }}/"
+    status_code: [200, 301, 302]
+  register: ludus_fuxa_ui
+  retries: 30
+  delay: 5
+  until: ludus_fuxa_ui.status is defined
+  become: true

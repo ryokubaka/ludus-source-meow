@@ -1,0 +1,55 @@
+---
+- name: Download Velociraptor Windows archive on controller
+  ansible.builtin.get_url:
+    url: "{{ ludus_velociraptor_windows_url }}"
+    dest: "{{ ludus_velociraptor_cache_dir }}/velociraptor-{{ ludus_velociraptor_version }}-windows-amd64.exe.gz"
+    mode: "0644"
+  delegate_to: localhost
+  connection: local
+  become: false
+  vars:
+    ansible_connection: local
+    ansible_remote_tmp: "{{ ludus_controller_remote_tmp }}"
+    ansible_shell_type: sh
+
+- name: Unpack Velociraptor Windows binary on controller
+  ansible.builtin.shell: >
+    gunzip -c {{ ludus_velociraptor_cache_dir }}/velociraptor-{{ ludus_velociraptor_version }}-windows-amd64.exe.gz
+    > {{ ludus_velociraptor_cache_dir }}/velociraptor-{{ ludus_velociraptor_version }}-windows-amd64.exe
+  args:
+    creates: "{{ ludus_velociraptor_cache_dir }}/velociraptor-{{ ludus_velociraptor_version }}-windows-amd64.exe"
+  delegate_to: localhost
+  connection: local
+  become: false
+  vars:
+    ansible_connection: local
+    ansible_remote_tmp: "{{ ludus_controller_remote_tmp }}"
+    ansible_shell_type: sh
+
+- name: Create Ludus directory on Windows
+  ansible.windows.win_file:
+    path: "{{ ludus_velociraptor_windows_dir }}"
+    state: directory
+
+- name: Copy Velociraptor Windows binary
+  ansible.windows.win_copy:
+    src: "{{ ludus_velociraptor_cache_dir }}/velociraptor-{{ ludus_velociraptor_version }}-windows-amd64.exe"
+    dest: "{{ ludus_velociraptor_windows_dir }}\\velociraptor.exe"
+
+- name: Copy Velociraptor client config
+  ansible.windows.win_copy:
+    dest: "{{ ludus_velociraptor_windows_dir }}\\client.config.yaml"
+    content: "{{ ludus_velociraptor_client_config }}"
+
+- name: Check Velociraptor Windows service
+  ansible.windows.win_service:
+    name: Velociraptor
+  register: ludus_velociraptor_win_service
+  failed_when: false
+
+- name: Install Velociraptor Windows service
+  ansible.windows.win_shell: >
+    & "{{ ludus_velociraptor_windows_dir }}\velociraptor.exe"
+    --config "{{ ludus_velociraptor_windows_dir }}\client.config.yaml"
+    service install
+  when: ludus_velociraptor_win_service.name is not defined

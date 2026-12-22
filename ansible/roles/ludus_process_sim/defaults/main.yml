@@ -1,0 +1,5 @@
+---
+ludus_process_sim_dir: /opt/ludus-process-sim
+ludus_process_sim_venv: /opt/ludus-process-sim/venv
+ludus_process_sim_port: 502
+ludus_process_sim_pymodbus_version: "3.8.6"

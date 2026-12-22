@@ -1,0 +1,22 @@
+---
+galaxy_info:
+  role_name: ludus_velociraptor_client
+  author: ryokubaka
+  description: >
+    Enroll Windows or Debian endpoints into the range Velociraptor server
+    using the client config written by ludus_velociraptor_server.
+  license: AGPL-3.0-or-later
+  min_ansible_version: "2.14"
+  version: "1.0.0"
+  platforms:
+    - name: Debian
+      versions:
+        - all
+    - name: Windows
+      versions:
+        - all
+  galaxy_tags:
+    - velociraptor
+    - dfir
+    - ludus
+dependencies: []

@@ -1,0 +1,170 @@
+---
+- name: Resolve Velociraptor server IP
+  ansible.builtin.set_fact:
+    ludus_velociraptor_server_ip_resolved: >-
+      {{
+        ludus_velociraptor_server_ip
+        | default(ansible_host, true)
+        | default(ansible_default_ipv4.address, true)
+        | default('', true)
+      }}
+
+- name: Fail when Velociraptor server IP is unknown
+  ansible.builtin.fail:
+    msg: Cannot resolve an IP for the Velociraptor server. Set ludus_velociraptor_server_ip.
+  when: ludus_velociraptor_server_ip_resolved | length == 0
+
+- name: Ensure Velociraptor directories
+  ansible.builtin.file:
+    path: "{{ ludus_velociraptor_install_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  become: true
+
+- name: Ensure Velociraptor cache directory on controller
+  ansible.builtin.file:
+    path: "{{ ludus_velociraptor_cache_dir }}"
+    state: directory
+    mode: "0755"
+  delegate_to: localhost
+  connection: local
+  become: false
+  vars:
+    ansible_connection: local
+    ansible_remote_tmp: "{{ ludus_controller_remote_tmp }}"
+    ansible_shell_type: sh
+
+- name: Download Velociraptor Linux archive on controller
+  ansible.builtin.get_url:
+    url: "{{ ludus_velociraptor_linux_url }}"
+    dest: "{{ ludus_velociraptor_cache_dir }}/velociraptor-{{ ludus_velociraptor_version }}-linux-amd64.gz"
+    mode: "0644"
+  delegate_to: localhost
+  connection: local
+  become: false
+  vars:
+    ansible_connection: local
+    ansible_remote_tmp: "{{ ludus_controller_remote_tmp }}"
+    ansible_shell_type: sh
+
+- name: Unpack Velociraptor Linux binary on controller
+  ansible.builtin.shell: >
+    gunzip -c {{ ludus_velociraptor_cache_dir }}/velociraptor-{{ ludus_velociraptor_version }}-linux-amd64.gz
+    > {{ ludus_velociraptor_cache_dir }}/velociraptor-{{ ludus_velociraptor_version }}-linux-amd64
+    && chmod 0755 {{ ludus_velociraptor_cache_dir }}/velociraptor-{{ ludus_velociraptor_version }}-linux-amd64
+  args:
+    creates: "{{ ludus_velociraptor_cache_dir }}/velociraptor-{{ ludus_velociraptor_version }}-linux-amd64"
+  delegate_to: localhost
+  connection: local
+  become: false
+  vars:
+    ansible_connection: local
+    ansible_remote_tmp: "{{ ludus_controller_remote_tmp }}"
+    ansible_shell_type: sh
+
+- name: Install Velociraptor binary
+  ansible.builtin.copy:
+    src: "{{ ludus_velociraptor_cache_dir }}/velociraptor-{{ ludus_velociraptor_version }}-linux-amd64"
+    dest: "{{ ludus_velociraptor_install_dir }}/velociraptor"
+    owner: root
+    group: root
+    mode: "0755"
+  become: true
+
+- name: Check for existing Velociraptor server config
+  ansible.builtin.stat:
+    path: "{{ ludus_velociraptor_install_dir }}/server.config.yaml"
+  register: ludus_velociraptor_server_config
+  become: true
+
+- name: Generate Velociraptor server config
+  ansible.builtin.command:
+    argv:
+      - "{{ ludus_velociraptor_install_dir }}/velociraptor"
+      - config
+      - generate
+      - --merge
+      - "{{ ludus_velociraptor_merge_json | to_json }}"
+    creates: "{{ ludus_velociraptor_install_dir }}/server.config.yaml"
+  vars:
+    ludus_velociraptor_merge_json:
+      Client:
+        server_urls:
+          - "https://{{ ludus_velociraptor_server_ip_resolved }}:{{ ludus_velociraptor_frontend_port }}/"
+        use_self_signed_ssl: true
+      API:
+        bind_address: "0.0.0.0"
+      GUI:
+        bind_address: "0.0.0.0"
+        bind_port: "{{ ludus_velociraptor_gui_port | int }}"
+      Frontend:
+        hostname: "{{ ludus_velociraptor_server_ip_resolved }}"
+        bind_address: "0.0.0.0"
+        bind_port: "{{ ludus_velociraptor_frontend_port | int }}"
+  register: ludus_velociraptor_generated
+  when: not ludus_velociraptor_server_config.stat.exists
+  become: true
+
+- name: Write generated Velociraptor server config
+  ansible.builtin.copy:
+    dest: "{{ ludus_velociraptor_install_dir }}/server.config.yaml"
+    content: "{{ ludus_velociraptor_generated.stdout }}"
+    owner: root
+    group: root
+    mode: "0600"
+  when:
+    - not ludus_velociraptor_server_config.stat.exists
+    - ludus_velociraptor_generated.stdout is defined
+  become: true
+
+- name: Export Velociraptor client config
+  ansible.builtin.command: >
+    {{ ludus_velociraptor_install_dir }}/velociraptor
+    --config {{ ludus_velociraptor_install_dir }}/server.config.yaml
+    config client
+  register: ludus_velociraptor_client_config
+  changed_when: false
+  become: true
+
+- name: Write Velociraptor client config
+  ansible.builtin.copy:
+    dest: "{{ ludus_velociraptor_install_dir }}/client.config.yaml"
+    content: "{{ ludus_velociraptor_client_config.stdout }}"
+    owner: root
+    group: root
+    mode: "0644"
+  become: true
+
+- name: Build Velociraptor server Debian package
+  ansible.builtin.command: >
+    {{ ludus_velociraptor_install_dir }}/velociraptor debian server
+    --config {{ ludus_velociraptor_install_dir }}/server.config.yaml
+    --output {{ ludus_velociraptor_install_dir }}
+  args:
+    creates: "{{ ludus_velociraptor_install_dir }}/velociraptor-server-{{ ludus_velociraptor_version | regex_replace('^v', '') }}.amd64.deb"
+  become: true
+
+- name: Install Velociraptor server package
+  ansible.builtin.apt:
+    deb: "{{ ludus_velociraptor_install_dir }}/velociraptor-server-{{ ludus_velociraptor_version | regex_replace('^v', '') }}.amd64.deb"
+  become: true
+
+- name: Add Velociraptor administrator
+  ansible.builtin.command: >
+    {{ ludus_velociraptor_install_dir }}/velociraptor
+    --config /etc/velociraptor/server.config.yaml
+    user add --role administrator
+    {{ ludus_velociraptor_admin_user }}
+    {{ ludus_velociraptor_admin_password }}
+  become: true
+  no_log: true
+  notify: Restart velociraptor_server
+
+- name: Enable and start Velociraptor server
+  ansible.builtin.systemd:
+    name: velociraptor_server
+    enabled: true
+    state: started
+  become: true

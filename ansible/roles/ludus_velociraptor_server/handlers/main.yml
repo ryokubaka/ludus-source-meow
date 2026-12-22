@@ -1,0 +1,6 @@
+---
+- name: Restart velociraptor_server
+  ansible.builtin.systemd:
+    name: velociraptor_server
+    state: restarted
+  become: true
