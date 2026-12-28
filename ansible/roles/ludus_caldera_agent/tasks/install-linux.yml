@@ -23,6 +23,7 @@
       platform: "linux"
       file: "sandcat.go"
     timeout: 300
+    force: true
     mode: "0755"
   register: ludus_caldera_linux_download
   until: ludus_caldera_linux_download is succeeded

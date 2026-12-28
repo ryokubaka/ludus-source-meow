@@ -103,6 +103,9 @@
         hostname: "{{ ludus_velociraptor_server_ip_resolved }}"
         bind_address: "0.0.0.0"
         bind_port: "{{ ludus_velociraptor_frontend_port | int }}"
+      Datastore:
+        location: "{{ ludus_velociraptor_install_dir }}/datastore"
+        filestore_directory: "{{ ludus_velociraptor_install_dir }}/filestore"
   register: ludus_velociraptor_generated
   when: not ludus_velociraptor_server_config.stat.exists
   become: true
@@ -119,14 +122,58 @@
     - ludus_velociraptor_generated.stdout is defined
   become: true
 
+- name: Build Velociraptor server Debian package
+  ansible.builtin.command: >
+    {{ ludus_velociraptor_install_dir }}/velociraptor debian server
+    --config {{ ludus_velociraptor_install_dir }}/server.config.yaml
+    --output {{ ludus_velociraptor_install_dir }}
+  args:
+    creates: "{{ ludus_velociraptor_install_dir }}/velociraptor-server-{{ ludus_velociraptor_version | regex_replace('^v', '') }}.amd64.deb"
+  become: true
+
+- name: Ensure Velociraptor service group
+  ansible.builtin.group:
+    name: velociraptor
+    system: true
+    state: present
+  become: true
+
+- name: Ensure Velociraptor service user
+  ansible.builtin.user:
+    name: velociraptor
+    group: velociraptor
+    system: true
+    home: /etc/velociraptor
+    create_home: false
+    shell: /bin/false
+  become: true
+
+- name: Ensure Velociraptor datastore directories
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: velociraptor
+    group: velociraptor
+    mode: "0700"
+  loop:
+    - "{{ ludus_velociraptor_install_dir }}/datastore"
+    - "{{ ludus_velociraptor_install_dir }}/filestore"
+  become: true
+
+- name: Install Velociraptor server package
+  ansible.builtin.apt:
+    deb: "{{ ludus_velociraptor_install_dir }}/velociraptor-server-{{ ludus_velociraptor_version | regex_replace('^v', '') }}.amd64.deb"
+  become: true
+
 - name: Export Velociraptor client config
   ansible.builtin.command: >
     {{ ludus_velociraptor_install_dir }}/velociraptor
-    --config {{ ludus_velociraptor_install_dir }}/server.config.yaml
+    --config /etc/velociraptor/server.config.yaml
     config client
   register: ludus_velociraptor_client_config
   changed_when: false
   become: true
+  become_user: velociraptor
 
 - name: Write Velociraptor client config
   ansible.builtin.copy:
@@ -137,20 +184,6 @@
     mode: "0644"
   become: true
 
-- name: Build Velociraptor server Debian package
-  ansible.builtin.command: >
-    {{ ludus_velociraptor_install_dir }}/velociraptor debian server
-    --config {{ ludus_velociraptor_install_dir }}/server.config.yaml
-    --output {{ ludus_velociraptor_install_dir }}
-  args:
-    creates: "{{ ludus_velociraptor_install_dir }}/velociraptor-server-{{ ludus_velociraptor_version | regex_replace('^v', '') }}.amd64.deb"
-  become: true
-
-- name: Install Velociraptor server package
-  ansible.builtin.apt:
-    deb: "{{ ludus_velociraptor_install_dir }}/velociraptor-server-{{ ludus_velociraptor_version | regex_replace('^v', '') }}.amd64.deb"
-  become: true
-
 - name: Add Velociraptor administrator
   ansible.builtin.command: >
     {{ ludus_velociraptor_install_dir }}/velociraptor
@@ -159,6 +192,7 @@
     {{ ludus_velociraptor_admin_user }}
     {{ ludus_velociraptor_admin_password }}
   become: true
+  become_user: velociraptor
   no_log: true
   notify: Restart velociraptor_server
 
