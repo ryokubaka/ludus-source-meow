@@ -49,7 +49,7 @@ def main() -> None:
                     level = min(100, level + 1)
                 elif level > setpoint:
                     level = max(0, level - 1)
-            holding.setValues(1, [level, pump, setpoint, inlet])
+            holding.setValues(1, [level])
             time.sleep(1)
 
     threading.Thread(target=loop, daemon=True).start()
