@@ -13,7 +13,7 @@ ludus blueprint apply ryokubaka-ludus-source-meow/training-range
 ludus range deploy
 ```
 
-Testing Mode blocks guest internet after deploy. Leave Testing Mode off until Security Onion, Velociraptor, OpenVAS, OpenPLC, FUXA, and Adaptix have finished their first install.
+Testing Mode blocks guest internet after deploy. Leave Testing Mode off until Security Onion, Velociraptor, OpenVAS, OpenPLC, FUXA, the process simulator, Caldera, and Adaptix have finished their first install.
 
 ## Network Diagram
 
@@ -60,14 +60,14 @@ graph TB
 | `{{ range_id }}-kali01` | kali-x64-desktop-template | 10.X.99.1 | Attack box + Adaptix C2 |
 | `{{ range_id }}-kali02` | kali-x64-desktop-template | 10.X.99.2 | Attack box |
 | `{{ range_id }}-caldera` | debian-12-x64-server-template | 10.X.99.10 | MITRE Caldera 5.2.0 server (`:8888`, red REST API) |
-| `{{ range_id }}-dc01` | win2019-server-x64-template | 10.X.10.10 | primary-dc `meow.local` + Sysmon + Fleet + Velociraptor client |
-| `{{ range_id }}-ws01` | win11-25h2-x64-enterprise-template | 10.X.10.11 | domain member workstation |
-| `{{ range_id }}-ws02` | win11-25h2-x64-enterprise-template | 10.X.10.12 | domain member workstation |
-| `{{ range_id }}-analyst01` | win11-25h2-x64-enterprise-template | 10.X.10.13 | analyst desktop |
+| `{{ range_id }}-dc01` | win2019-server-x64-template | 10.X.10.10 | primary-dc `meow.local` + Sysmon + Fleet + Velociraptor client + Sandcat |
+| `{{ range_id }}-ws01` | win11-25h2-x64-enterprise-template | 10.X.10.11 | domain member workstation + Sysmon + Fleet + Velociraptor client + Sandcat |
+| `{{ range_id }}-ws02` | win11-25h2-x64-enterprise-template | 10.X.10.12 | domain member workstation + Sysmon + Fleet + Velociraptor client + Sandcat |
+| `{{ range_id }}-analyst01` | win11-25h2-x64-enterprise-template | 10.X.10.13 | analyst desktop + Sysmon + Fleet + Velociraptor client |
 | `{{ range_id }}-velo` | debian-12-x64-server-template | 10.X.10.20 | Velociraptor server |
 | `{{ range_id }}-openvas` | debian-12-x64-server-template | 10.X.10.21 | Greenbone / OpenVAS |
 | `{{ range_id }}-so` | securityonion-3.3-x64-template | 10.X.20.20 | Standalone Security Onion 3.3 |
-| `{{ range_id }}-hmi` | debian-12-x64-server-template | 10.X.40.10 | FUXA HMI |
+| `{{ range_id }}-hmi` | debian-12-x64-server-template | 10.X.40.10 | FUXA HMI + Sandcat |
 | `{{ range_id }}-plc` | debian-12-x64-server-template | 10.X.40.20 | OpenPLC Runtime v4 |
 | `{{ range_id }}-sim` | debian-12-x64-server-template | 10.X.40.30 | Modbus tank/pump simulator |
 

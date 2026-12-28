@@ -9,8 +9,8 @@ Velociraptor clients need the deployment-specific `client.config.yaml` from the 
 ## Task flow
 
 1. Read `client.config.yaml` from `{{ range_id }}-velo`
-2. Windows: copy the `.exe` and run `service install`
-3. Linux: build and install the client `.deb`
+2. Windows: copy the `.exe` and config, then run `service install` when the service is missing or the binary or config changed
+3. Linux: rebuild and install the client `.deb` when the binary or config changed
 
 ## Variables
 

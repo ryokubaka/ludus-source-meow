@@ -9,7 +9,7 @@ Velociraptor's generated config binds the GUI and frontend to localhost. Range c
 ## Task flow
 
 1. Download and unpack `velociraptor-<version>-linux-amd64.gz` on the controller
-2. Generate `server.config.yaml` once, with frontend/GUI bound to `0.0.0.0`
+2. Generate `server.config.yaml` once, with frontend/GUI bound to `0.0.0.0` and the datastore under `/opt/velociraptor`
 3. Build and install the server `.deb`
 4. Add the administrator and export `client.config.yaml`
 
