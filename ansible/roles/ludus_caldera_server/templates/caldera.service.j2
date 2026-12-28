@@ -6,7 +6,7 @@ Wants=network-online.target
 [Service]
 Type=simple
 WorkingDirectory={{ ludus_caldera_dir }}
-ExecStart={{ ludus_caldera_venv }}/bin/python server.py --insecure --build
+ExecStart={{ ludus_caldera_venv }}/bin/python server.py
 Restart=on-failure
 RestartSec=5
 Environment=PYTHONUNBUFFERED=1

@@ -8,10 +8,11 @@
   ansible.windows.win_shell: |
     $ProgressPreference = 'SilentlyContinue'
     $url = "{{ ludus_caldera_server_url }}/file/download"
-    $wc = New-Object System.Net.WebClient
-    $wc.Headers.Add("platform", "windows")
-    $wc.Headers.Add("file", "sandcat.go")
-    $wc.DownloadFile($url, "{{ ludus_caldera_windows_binary }}")
+    $headers = @{
+      platform = "windows"
+      file = "sandcat.go"
+    }
+    Invoke-WebRequest -Uri $url -Headers $headers -OutFile "{{ ludus_caldera_windows_binary }}" -TimeoutSec 300 -UseBasicParsing
   args:
     creates: "{{ ludus_caldera_windows_binary }}"
 

@@ -23,6 +23,8 @@
       - python3-dev
       - build-essential
       - golang-go
+      - nodejs
+      - npm
       - qemu-guest-agent
     state: present
     update_cache: true
@@ -34,7 +36,6 @@
     enabled: true
     state: started
   become: true
-  failed_when: false
 
 - name: Clone MITRE Caldera with recursive submodules
   ansible.builtin.git:
@@ -61,6 +62,13 @@
     mode: "0600"
   become: true
   notify: Restart Caldera
+
+- name: Build Caldera Magma frontend
+  ansible.builtin.shell: npm install && npm run build
+  args:
+    chdir: "{{ ludus_caldera_dir }}/plugins/magma"
+    creates: "{{ ludus_caldera_dir }}/plugins/magma/dist"
+  become: true
 
 - name: Install Caldera systemd unit
   ansible.builtin.template:

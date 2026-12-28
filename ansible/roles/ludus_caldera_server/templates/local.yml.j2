@@ -1,19 +1,54 @@
-host: {{ ludus_caldera_host }}
-port: {{ ludus_caldera_port }}
+ability_refresh: 60
+api_key_blue: "{{ ludus_caldera_api_key_blue }}"
+api_key_red: "{{ ludus_caldera_api_key_red }}"
+app.contact.dns.domain: mycaldera.caldera
+app.contact.dns.socket: 0.0.0.0:8853
+app.contact.gist: API_KEY
+app.contact.html: /weather
 app.contact.http: http://{{ ludus_caldera_advertise_ip }}:{{ ludus_caldera_port }}
-api_key_red: {{ ludus_caldera_api_key_red }}
-api_key_blue: {{ ludus_caldera_api_key_blue }}
-crypt_salt: {{ ludus_caldera_crypt_salt }}
-encryption_key: {{ ludus_caldera_encryption_key }}
-users:
-  red:
-    red: {{ ludus_caldera_red_password }}
-  blue:
-    blue: {{ ludus_caldera_blue_password }}
+app.contact.slack.api_key: SLACK_TOKEN
+app.contact.slack.bot_id: SLACK_BOT_ID
+app.contact.slack.channel_id: SLACK_CHANNEL_ID
+app.contact.tunnel.ssh.host_key_file: REPLACE_WITH_KEY_FILE_PATH
+app.contact.tunnel.ssh.host_key_passphrase: REPLACE_WITH_KEY_FILE_PASSPHRASE
+app.contact.tunnel.ssh.socket: 0.0.0.0:8022
+app.contact.tunnel.ssh.user_name: sandcat
+app.contact.tunnel.ssh.user_password: s4ndc4t!
+app.contact.ftp.host: 0.0.0.0
+app.contact.ftp.port: 2222
+app.contact.ftp.pword: caldera
+app.contact.ftp.server.dir: ftp_dir
+app.contact.ftp.user: caldera_user
+app.contact.tcp: 0.0.0.0:7010
+app.contact.udp: 0.0.0.0:7011
+app.contact.websocket: 0.0.0.0:7012
+objects.planners.default: atomic
+crypt_salt: "{{ ludus_caldera_crypt_salt }}"
+encryption_key: "{{ ludus_caldera_encryption_key }}"
+exfil_dir: /tmp
+reachable_host_traits:
+  - remote.host.fqdn
+  - remote.host.ip
+host: {{ ludus_caldera_host }}
 plugins:
 {% for plugin in ludus_caldera_plugins %}
   - {{ plugin }}
 {% endfor %}
-exfil_dir: /tmp
+port: {{ ludus_caldera_port }}
 reports_dir: /tmp
-ability_refresh: 60
+auth.login.handler.module: default
+requirements:
+  go:
+    command: go version
+    type: installed_program
+    version: 1.19
+  python:
+    attr: version
+    module: sys
+    type: python_module
+    version: 3.8.0
+users:
+  red:
+    red: "{{ ludus_caldera_red_password }}"
+  blue:
+    blue: "{{ ludus_caldera_blue_password }}"

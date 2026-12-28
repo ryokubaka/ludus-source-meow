@@ -1,9 +1,8 @@
 ---
-- name: Ensure curl and QEMU guest agent are installed on Linux target
+- name: Ensure curl is installed on Linux target
   ansible.builtin.apt:
     name:
       - curl
-      - qemu-guest-agent
     state: present
   become: true
 
@@ -23,7 +22,12 @@
     headers:
       platform: "linux"
       file: "sandcat.go"
+    timeout: 300
     mode: "0755"
+  register: ludus_caldera_linux_download
+  until: ludus_caldera_linux_download is succeeded
+  retries: 3
+  delay: 10
   become: true
 
 - name: Install Sandcat systemd service

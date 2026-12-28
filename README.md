@@ -47,16 +47,16 @@ Upstream Security Onion is not meant for unattended installs. These roles automa
 | [`starter-lab`](./blueprints/starter-lab/) | Starter Lab | 2 | Minimal Kali + Debian target — skeleton for new blueprints |
 | [`securityonion-lab`](./blueprints/securityonion-lab/) | Security Onion 2.4 Lab | 4 | Standalone SO 2.4 + `meow.local` DC/Win11 + Kali Adaptix |
 | [`securityonion3-lab`](./blueprints/securityonion3-lab/) | Security Onion 3 Lab | 4 | Standalone SO 3.3.0 + same topology as above |
-| [`training-range`](./blueprints/training-range/) | Cyber Training Exercise Range | 13 | One range per slot: red Kali + Adaptix, IT AD/Velociraptor/OpenVAS/analyst, SO 3.3, OT HMI/OpenPLC/sim |
+| [`training-range`](./blueprints/training-range/) | Cyber Training Exercise Range | 13 | One range per slot: red Kali + Adaptix + Caldera 5.2.0, IT AD/Velociraptor/OpenVAS/analyst + Sandcat, SO 3.3, OT HMI/OpenPLC/sim + Sandcat |
 
 Both SO labs use the same VLAN layout: **10** = sniffed AD targets, **20** = SO/SOC, **99** = Kali. `training-range` adds VLAN **40** for OT. See each blueprint README for diagrams, credentials, and RAM.
 
 ### `training-range` deploys
 
-- VLAN 99: two Kali attack boxes; Adaptix C2 on `kali01` (same role stack as the SO labs)
-- VLAN 10: `meow.local` DC, two Win11 workstations, analyst desktop, Velociraptor, OpenVAS
+- VLAN 99: two Kali attack boxes; Adaptix C2 on `kali01` (same role stack as the SO labs); MITRE Caldera 5.2.0 on `caldera` (`10.X.99.10:8888`)
+- VLAN 10: `meow.local` DC, two Win11 workstations, analyst desktop, Velociraptor, OpenVAS; Sandcat agents on `dc01` / `ws01` / `ws02`
 - VLAN 20: Security Onion 3.3 standalone
-- VLAN 40: FUXA HMI, OpenPLC Runtime v4, Modbus process simulator
+- VLAN 40: FUXA HMI, OpenPLC Runtime v4, Modbus process simulator; Sandcat agent on `hmi`
 - Inter-VLAN DROP, Sysmon, and Fleet agents on the Windows hosts
 
 ### `training-range` still missing
@@ -96,6 +96,8 @@ Roles are vendored under [`ansible/roles/`](./ansible/roles/). Full tables and s
 | [`ludus_openplc`](./ansible/roles/ludus_openplc/) | 1.0.0 | Debian | OpenPLC Runtime v4 |
 | [`ludus_fuxa_hmi`](./ansible/roles/ludus_fuxa_hmi/) | 1.0.0 | Debian | FUXA web HMI on 1881 |
 | [`ludus_process_sim`](./ansible/roles/ludus_process_sim/) | 1.0.0 | Debian | Modbus TCP tank/pump simulator |
+| [`ludus_caldera_server`](./ansible/roles/ludus_caldera_server/) | 1.0.0 | Debian | MITRE Caldera 5.2.0 on the slot red VLAN, REST on 8888, qemu-guest-agent for LUX |
+| [`ludus_caldera_agent`](./ansible/roles/ludus_caldera_agent/) | 1.0.0 | Windows/Debian | Enroll Sandcat agents against the slot Caldera server |
 
 ### Recommended order on an SO lab
 

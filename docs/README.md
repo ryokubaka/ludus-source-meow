@@ -27,6 +27,8 @@ Dummy-friendly notes for Ludus sources. Official product docs stay at [docs.ludu
 | OpenPLC | [`ludus_openplc`](../ansible/roles/ludus_openplc/README.md) |
 | FUXA HMI | [`ludus_fuxa_hmi`](../ansible/roles/ludus_fuxa_hmi/README.md) |
 | Process simulator | [`ludus_process_sim`](../ansible/roles/ludus_process_sim/README.md) |
+| Caldera server | [`ludus_caldera_server`](../ansible/roles/ludus_caldera_server/README.md) |
+| Caldera Sandcat agent | [`ludus_caldera_agent`](../ansible/roles/ludus_caldera_agent/README.md) |
 
 ## Official Ludus (go deeper)
 
