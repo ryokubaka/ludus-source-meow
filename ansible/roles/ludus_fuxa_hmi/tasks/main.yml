@@ -68,5 +68,5 @@
   register: ludus_fuxa_ui
   retries: 30
   delay: 5
-  until: ludus_fuxa_ui.status is defined
+  until: (ludus_fuxa_ui.status | default(-1)) in [200, 301, 302]
   become: true

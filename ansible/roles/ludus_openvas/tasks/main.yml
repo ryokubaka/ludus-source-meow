@@ -77,7 +77,7 @@
   register: ludus_openvas_ui
   retries: "{{ ludus_openvas_ui_wait_retries }}"
   delay: "{{ ludus_openvas_ui_wait_delay }}"
-  until: ludus_openvas_ui.status is defined
+  until: (ludus_openvas_ui.status | default(-1)) in [200, 301, 302, 401]
   become: true
 
 - name: Set Greenbone admin password

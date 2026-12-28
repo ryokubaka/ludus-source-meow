@@ -49,7 +49,7 @@
     dest: "{{ ludus_caldera_dir }}"
     version: "{{ ludus_caldera_version }}"
     recursive: true
-    force: false
+    force: true
   become: true
 
 - name: Create Python virtual environment and install Caldera requirements
@@ -102,6 +102,9 @@
     state: started
     daemon_reload: true
   become: true
+
+- name: Flush handlers before verifying Caldera REST API
+  ansible.builtin.meta: flush_handlers
 
 - name: Wait for Caldera REST API to listen
   ansible.builtin.uri:
