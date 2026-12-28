@@ -1,0 +1,23 @@
+---
+galaxy_info:
+  role_name: ludus_caldera_agent
+  author: ryokubaka
+  description: >
+    Install and start the MITRE Caldera Sandcat agent on Windows and Linux
+    exercise target VMs, pointing back to the slot's Caldera server on VLAN 99.
+  license: AGPL-3.0-or-later
+  min_ansible_version: "2.14"
+  version: "1.0.0"
+  platforms:
+    - name: Windows
+      versions:
+        - all
+    - name: Debian
+      versions:
+        - all
+  galaxy_tags:
+    - caldera
+    - sandcat
+    - exercise
+    - ludus
+dependencies: []

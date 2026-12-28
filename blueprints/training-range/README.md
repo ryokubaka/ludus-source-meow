@@ -1,6 +1,6 @@
 # Cyber Training Exercise Range
 
-One Ludus range for a cyber training exercise slot. Red, IT, SOC, and OT sit on separate VLANs with inter-VLAN DROP. This source does not install Caldera or a range console.
+One Ludus range for a cyber training exercise slot. Red, IT, SOC, and OT sit on separate VLANs with inter-VLAN DROP. Includes a per-slot MITRE Caldera 5.2.0 server (`10.X.99.10:8888`) and Sandcat agents on blue IT/OT targets for LUX manual-approval orchestration.
 
 Security Onion sniff `net1` still tags VLAN 10 only, so Zeek/Suricata see IT traffic. OT, SOC, and red are not on that sniff NIC (see source issue `#11`).
 
@@ -22,6 +22,7 @@ graph TB
     subgraph VLAN99["VLAN 99 - Red"]
         KALI1["kali01 + Adaptix<br/>10.X.99.1"]
         KALI2["kali02<br/>10.X.99.2"]
+        CALDERA["caldera 5.2.0<br/>10.X.99.10:8888"]
     end
     subgraph VLAN10["VLAN 10 - IT"]
         DC["dc01 meow.local<br/>10.X.10.10"]
@@ -58,6 +59,7 @@ graph TB
 |---|---|---|---|
 | `{{ range_id }}-kali01` | kali-x64-desktop-template | 10.X.99.1 | Attack box + Adaptix C2 |
 | `{{ range_id }}-kali02` | kali-x64-desktop-template | 10.X.99.2 | Attack box |
+| `{{ range_id }}-caldera` | debian-12-x64-server-template | 10.X.99.10 | MITRE Caldera 5.2.0 server (`:8888`, red REST API) |
 | `{{ range_id }}-dc01` | win2019-server-x64-template | 10.X.10.10 | primary-dc `meow.local` + Sysmon + Fleet + Velociraptor client |
 | `{{ range_id }}-ws01` | win11-25h2-x64-enterprise-template | 10.X.10.11 | domain member workstation |
 | `{{ range_id }}-ws02` | win11-25h2-x64-enterprise-template | 10.X.10.12 | domain member workstation |

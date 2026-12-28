@@ -1,0 +1,15 @@
+[Unit]
+Description=MITRE Caldera Adversary Emulation Server
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory={{ ludus_caldera_dir }}
+ExecStart={{ ludus_caldera_venv }}/bin/python server.py --insecure --build
+Restart=on-failure
+RestartSec=5
+Environment=PYTHONUNBUFFERED=1
+
+[Install]
+WantedBy=multi-user.target

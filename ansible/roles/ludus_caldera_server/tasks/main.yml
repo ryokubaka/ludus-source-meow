@@ -1,0 +1,94 @@
+---
+- name: Resolve Caldera advertise IP
+  ansible.builtin.set_fact:
+    ludus_caldera_advertise_ip: >-
+      {{
+        ludus_caldera_server_ip
+        | default(ansible_host, true)
+        | default(ansible_default_ipv4.address, true)
+        | default('127.0.0.1', true)
+      }}
+    ludus_caldera_crypt_salt: "{{ ('caldera-salt-' + inventory_hostname) | hash('sha256') | truncate(32, True, '') }}"
+    ludus_caldera_encryption_key: "{{ ('caldera-enc-' + inventory_hostname) | hash('sha256') | truncate(32, True, '') }}"
+
+- name: Install Caldera OS prerequisites and QEMU guest agent
+  ansible.builtin.apt:
+    name:
+      - git
+      - ca-certificates
+      - curl
+      - python3
+      - python3-venv
+      - python3-pip
+      - python3-dev
+      - build-essential
+      - golang-go
+      - qemu-guest-agent
+    state: present
+    update_cache: true
+  become: true
+
+- name: Ensure QEMU guest agent is enabled and running
+  ansible.builtin.systemd:
+    name: qemu-guest-agent
+    enabled: true
+    state: started
+  become: true
+  failed_when: false
+
+- name: Clone MITRE Caldera with recursive submodules
+  ansible.builtin.git:
+    repo: "{{ ludus_caldera_repo }}"
+    dest: "{{ ludus_caldera_dir }}"
+    version: "{{ ludus_caldera_version }}"
+    recursive: true
+    force: false
+  become: true
+
+- name: Create Python virtual environment and install Caldera requirements
+  ansible.builtin.pip:
+    requirements: "{{ ludus_caldera_dir }}/requirements.txt"
+    virtualenv: "{{ ludus_caldera_venv }}"
+    virtualenv_command: python3 -m venv
+  become: true
+
+- name: Write Caldera local configuration
+  ansible.builtin.template:
+    src: local.yml.j2
+    dest: "{{ ludus_caldera_dir }}/conf/local.yml"
+    owner: root
+    group: root
+    mode: "0600"
+  become: true
+  notify: Restart Caldera
+
+- name: Install Caldera systemd unit
+  ansible.builtin.template:
+    src: caldera.service.j2
+    dest: "/etc/systemd/system/{{ ludus_caldera_service }}.service"
+    owner: root
+    group: root
+    mode: "0644"
+  become: true
+  notify: Restart Caldera
+
+- name: Enable and start Caldera service
+  ansible.builtin.systemd:
+    name: "{{ ludus_caldera_service }}"
+    enabled: true
+    state: started
+    daemon_reload: true
+  become: true
+
+- name: Wait for Caldera REST API to listen
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:{{ ludus_caldera_port }}/api/v2/agents"
+    method: GET
+    headers:
+      KEY: "{{ ludus_caldera_api_key_red }}"
+    status_code: 200
+  register: ludus_caldera_health
+  until: ludus_caldera_health.status == 200
+  retries: 30
+  delay: 5
+  become: true

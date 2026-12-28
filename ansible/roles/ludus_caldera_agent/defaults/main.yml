@@ -1,0 +1,10 @@
+---
+ludus_caldera_server: "{{ range_id }}-caldera"
+ludus_caldera_port: 8888
+ludus_caldera_agent_group: "blue"
+ludus_caldera_windows_dir: "C:\\ProgramData\\Caldera"
+ludus_caldera_windows_binary: "C:\\ProgramData\\Caldera\\sandcat.exe"
+ludus_caldera_windows_task: "CalderaSandcatAgent"
+ludus_caldera_linux_dir: "/opt/caldera-agent"
+ludus_caldera_linux_binary: "/opt/caldera-agent/sandcat"
+ludus_caldera_linux_service: "caldera-sandcat"

@@ -1,0 +1,19 @@
+host: {{ ludus_caldera_host }}
+port: {{ ludus_caldera_port }}
+app.contact.http: http://{{ ludus_caldera_advertise_ip }}:{{ ludus_caldera_port }}
+api_key_red: {{ ludus_caldera_api_key_red }}
+api_key_blue: {{ ludus_caldera_api_key_blue }}
+crypt_salt: {{ ludus_caldera_crypt_salt }}
+encryption_key: {{ ludus_caldera_encryption_key }}
+users:
+  red:
+    red: {{ ludus_caldera_red_password }}
+  blue:
+    blue: {{ ludus_caldera_blue_password }}
+plugins:
+{% for plugin in ludus_caldera_plugins %}
+  - {{ plugin }}
+{% endfor %}
+exfil_dir: /tmp
+reports_dir: /tmp
+ability_refresh: 60

@@ -1,0 +1,7 @@
+---
+- name: Restart Caldera
+  ansible.builtin.systemd:
+    name: "{{ ludus_caldera_service }}"
+    state: restarted
+    daemon_reload: true
+  become: true

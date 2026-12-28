@@ -1,0 +1,29 @@
+---
+- name: Ensure Caldera agent directory on Windows
+  ansible.windows.win_file:
+    path: "{{ ludus_caldera_windows_dir }}"
+    state: directory
+
+- name: Download Sandcat Windows binary from slot Caldera server
+  ansible.windows.win_shell: |
+    $ProgressPreference = 'SilentlyContinue'
+    $url = "{{ ludus_caldera_server_url }}/file/download"
+    $wc = New-Object System.Net.WebClient
+    $wc.Headers.Add("platform", "windows")
+    $wc.Headers.Add("file", "sandcat.go")
+    $wc.DownloadFile($url, "{{ ludus_caldera_windows_binary }}")
+  args:
+    creates: "{{ ludus_caldera_windows_binary }}"
+
+- name: Register and start Sandcat scheduled task as SYSTEM
+  ansible.windows.win_shell: |
+    $taskName = "{{ ludus_caldera_windows_task }}"
+    $action = New-ScheduledTaskAction -Execute "{{ ludus_caldera_windows_binary }}" -Argument "-server {{ ludus_caldera_server_url }} -group {{ ludus_caldera_agent_group }} -v"
+    $trigger = New-ScheduledTaskTrigger -AtStartup
+    $principal = New-ScheduledTaskPrincipal -UserId "NT AUTHORITY\SYSTEM" -LogonType ServiceAccount -RunLevel Highest
+    $settings = New-ScheduledTaskSettingsSet -RestartCount 999 -RestartInterval (New-TimeSpan -Minutes 1) -ExecutionTimeLimit (New-TimeSpan -Seconds 0) -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries
+    Register-ScheduledTask -TaskName $taskName -Action $action -Trigger $trigger -Principal $principal -Settings $settings -Force | Out-Null
+    $state = (Get-ScheduledTask -TaskName $taskName).State
+    if ($state -ne 'Running') {
+      Start-ScheduledTask -TaskName $taskName
+    }

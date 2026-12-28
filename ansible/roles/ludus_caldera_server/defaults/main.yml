@@ -1,0 +1,18 @@
+---
+ludus_caldera_repo: "https://github.com/mitre/caldera.git"
+ludus_caldera_version: "5.2.0"
+ludus_caldera_dir: "/opt/caldera"
+ludus_caldera_venv: "/opt/caldera/.venv"
+ludus_caldera_host: "0.0.0.0"
+ludus_caldera_port: 8888
+ludus_caldera_api_key_red: "LUX-CALDERA-RED-KEY-CHANGE-ME"
+ludus_caldera_api_key_blue: "LUX-CALDERA-BLUE-KEY-CHANGE-ME"
+ludus_caldera_red_password: "MeowRedPassword123!"
+ludus_caldera_blue_password: "MeowBluePassword123!"
+ludus_caldera_service: "caldera"
+ludus_caldera_plugins:
+  - stockpile
+  - sandcat
+  - atomic
+  - response
+  - debrief

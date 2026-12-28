@@ -1,0 +1,44 @@
+---
+- name: Ensure curl and QEMU guest agent are installed on Linux target
+  ansible.builtin.apt:
+    name:
+      - curl
+      - qemu-guest-agent
+    state: present
+  become: true
+
+- name: Ensure Caldera agent directory on Linux
+  ansible.builtin.file:
+    path: "{{ ludus_caldera_linux_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  become: true
+
+- name: Download Sandcat Linux binary from slot Caldera server
+  ansible.builtin.get_url:
+    url: "{{ ludus_caldera_server_url }}/file/download"
+    dest: "{{ ludus_caldera_linux_binary }}"
+    headers:
+      platform: "linux"
+      file: "sandcat.go"
+    mode: "0755"
+  become: true
+
+- name: Install Sandcat systemd service
+  ansible.builtin.template:
+    src: sandcat.service.j2
+    dest: "/etc/systemd/system/{{ ludus_caldera_linux_service }}.service"
+    owner: root
+    group: root
+    mode: "0644"
+  become: true
+
+- name: Enable and start Sandcat service
+  ansible.builtin.systemd:
+    name: "{{ ludus_caldera_linux_service }}"
+    enabled: true
+    state: started
+    daemon_reload: true
+  become: true

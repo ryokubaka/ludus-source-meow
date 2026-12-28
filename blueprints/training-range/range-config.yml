@@ -1,6 +1,6 @@
 # yaml-language-server: $schema=https://docs.ludus.cloud/schemas/range-config.json
-# Cyber training exercise range — one Ludus range per slot.
-# VLAN 10 IT, 20 SOC, 40 OT, 99 red. Host-side tools stay outside this range.
+# Cyber training exercise range — one Ludus range per blue-team slot.
+# VLAN 10 IT, 20 SOC, 40 OT, 99 Red (Kali + Adaptix + Caldera 5.2.0).
 
 network:
   inter_vlan_default: DROP
@@ -65,6 +65,12 @@ network:
       protocol: tcp
       ports: "4321"
       action: ACCEPT
+    - name: Allow WireGuard to Caldera REST API
+      vlan_src: wireguard
+      vlan_dst: 99
+      protocol: tcp
+      ports: "8888"
+      action: ACCEPT
     - name: Allow WireGuard to Velociraptor GUI
       vlan_src: wireguard
       vlan_dst: 10
@@ -91,6 +97,26 @@ network:
       action: ACCEPT
 
 ludus:
+  - vm_name: "{{ range_id }}-caldera"
+    hostname: "caldera"
+    template: debian-12-x64-server-template
+    vlan: 99
+    ip_last_octet: 10
+    ram_gb: 4
+    cpus: 2
+    linux: true
+    ansible_groups:
+      - exercise_cell_red
+      - exercise_zone_red
+    testing:
+      snapshot: true
+      block_internet: true
+    roles:
+      - name: ryokubaka.ludus_caldera_server
+    role_vars:
+      ludus_caldera_version: "5.2.0"
+      ludus_caldera_port: 8888
+
   - vm_name: "{{ range_id }}-so"
     hostname: "so33"
     template: securityonion-3.3-x64-template
@@ -102,6 +128,8 @@ ludus:
     linux: true
     ansible_groups:
       - rhel
+      - exercise_cell_blue
+      - exercise_zone_soc
     testing:
       snapshot: false
       block_internet: true
@@ -127,6 +155,9 @@ ludus:
     domain:
       fqdn: meow.local
       role: primary-dc
+    ansible_groups:
+      - exercise_cell_blue
+      - exercise_zone_it
     testing:
       snapshot: true
       block_internet: true
@@ -140,6 +171,12 @@ ludus:
         depends_on:
           - vm_name: "{{ range_id }}-velo"
             role: ryokubaka.ludus_velociraptor_server
+      - name: ryokubaka.ludus_caldera_agent
+        depends_on:
+          - vm_name: "{{ range_id }}-caldera"
+            role: ryokubaka.ludus_caldera_server
+    role_vars:
+      ludus_caldera_agent_group: "blue-it"
 
   - vm_name: "{{ range_id }}-ws01"
     hostname: "WS01"
@@ -153,6 +190,9 @@ ludus:
     domain:
       fqdn: meow.local
       role: member
+    ansible_groups:
+      - exercise_cell_blue
+      - exercise_zone_it
     testing:
       snapshot: true
       block_internet: true
@@ -166,6 +206,12 @@ ludus:
         depends_on:
           - vm_name: "{{ range_id }}-velo"
             role: ryokubaka.ludus_velociraptor_server
+      - name: ryokubaka.ludus_caldera_agent
+        depends_on:
+          - vm_name: "{{ range_id }}-caldera"
+            role: ryokubaka.ludus_caldera_server
+    role_vars:
+      ludus_caldera_agent_group: "blue-it"
 
   - vm_name: "{{ range_id }}-ws02"
     hostname: "WS02"
@@ -179,6 +225,9 @@ ludus:
     domain:
       fqdn: meow.local
       role: member
+    ansible_groups:
+      - exercise_cell_blue
+      - exercise_zone_it
     testing:
       snapshot: true
       block_internet: true
@@ -192,6 +241,12 @@ ludus:
         depends_on:
           - vm_name: "{{ range_id }}-velo"
             role: ryokubaka.ludus_velociraptor_server
+      - name: ryokubaka.ludus_caldera_agent
+        depends_on:
+          - vm_name: "{{ range_id }}-caldera"
+            role: ryokubaka.ludus_caldera_server
+    role_vars:
+      ludus_caldera_agent_group: "blue-it"
 
   - vm_name: "{{ range_id }}-analyst01"
     hostname: "ANALYST01"
@@ -205,6 +260,9 @@ ludus:
     domain:
       fqdn: meow.local
       role: member
+    ansible_groups:
+      - exercise_cell_blue
+      - exercise_zone_it
     testing:
       snapshot: true
       block_internet: true
@@ -227,6 +285,9 @@ ludus:
     ram_gb: 4
     cpus: 2
     linux: true
+    ansible_groups:
+      - exercise_cell_blue
+      - exercise_zone_it
     testing:
       snapshot: true
       block_internet: true
@@ -241,6 +302,9 @@ ludus:
     ram_gb: 8
     cpus: 4
     linux: true
+    ansible_groups:
+      - exercise_cell_blue
+      - exercise_zone_it
     testing:
       snapshot: false
       block_internet: true
@@ -255,11 +319,20 @@ ludus:
     ram_gb: 2
     cpus: 2
     linux: true
+    ansible_groups:
+      - exercise_cell_blue
+      - exercise_zone_ot
     testing:
       snapshot: true
       block_internet: true
     roles:
       - name: ryokubaka.ludus_fuxa_hmi
+      - name: ryokubaka.ludus_caldera_agent
+        depends_on:
+          - vm_name: "{{ range_id }}-caldera"
+            role: ryokubaka.ludus_caldera_server
+    role_vars:
+      ludus_caldera_agent_group: "blue-ot"
 
   - vm_name: "{{ range_id }}-plc"
     hostname: "plc"
@@ -269,6 +342,9 @@ ludus:
     ram_gb: 2
     cpus: 2
     linux: true
+    ansible_groups:
+      - exercise_cell_blue
+      - exercise_zone_ot
     testing:
       snapshot: true
       block_internet: true
@@ -283,6 +359,9 @@ ludus:
     ram_gb: 2
     cpus: 1
     linux: true
+    ansible_groups:
+      - exercise_cell_blue
+      - exercise_zone_ot
     testing:
       snapshot: true
       block_internet: true
@@ -297,6 +376,9 @@ ludus:
     ram_gb: 4
     cpus: 2
     linux: true
+    ansible_groups:
+      - exercise_cell_red
+      - exercise_zone_red
     testing:
       snapshot: false
       block_internet: true
@@ -319,6 +401,9 @@ ludus:
     ram_gb: 4
     cpus: 2
     linux: true
+    ansible_groups:
+      - exercise_cell_red
+      - exercise_zone_red
     testing:
       snapshot: false
       block_internet: true

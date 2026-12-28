@@ -1,0 +1,45 @@
+---
+- name: Detect Windows endpoint
+  ansible.builtin.set_fact:
+    ludus_caldera_agent_is_windows: >-
+      {{
+        (
+          (ansible_connection | default('') | lower) in ['winrm', 'psrp']
+          or (ansible_shell_type | default('') | lower) == 'powershell'
+          or (ansible_os_family | default('') | lower) == 'windows'
+          or (ansible_facts.os_family | default('') | lower) == 'windows'
+        ) | bool
+      }}
+
+- name: Resolve Caldera server URL from inventory
+  ansible.builtin.set_fact:
+    ludus_caldera_server_url: >-
+      {{
+        ludus_caldera_url
+        | default(
+            'http://'
+            + (
+                hostvars[ludus_caldera_server].ansible_host
+                | default(hostvars[ludus_caldera_server].ansible_default_ipv4.address, true)
+              )
+            + ':'
+            + (ludus_caldera_port | string),
+            true
+          )
+      }}
+  when: ludus_caldera_url is defined or ludus_caldera_server in hostvars
+
+- name: Fail when Caldera server URL cannot be resolved
+  ansible.builtin.fail:
+    msg: >
+      Caldera server '{{ ludus_caldera_server }}' is not in inventory and ludus_caldera_url is unset.
+      Deploy the Caldera server VM before installing agents.
+  when: ludus_caldera_server_url is not defined or (ludus_caldera_server_url | length == 0)
+
+- name: Install Windows Sandcat agent
+  when: ludus_caldera_agent_is_windows | bool
+  ansible.builtin.include_tasks: install-windows.yml
+
+- name: Install Linux Sandcat agent
+  when: not (ludus_caldera_agent_is_windows | bool)
+  ansible.builtin.include_tasks: install-linux.yml
