@@ -21,6 +21,8 @@ bump is not a patch. Do not invent a version heading on a feature branch.
 
 ## [Unreleased]
 
+<!-- release: minor -->
+
 - [Add] **`training-range` blueprint** — One Ludus range for a cyber training exercise: red Kali + Adaptix + per-slot MITRE Caldera 5.2.0, IT `meow.local` / Velociraptor / OpenVAS / analyst desktop, Sandcat agents on the DC, workstations, and HMI, Security Onion 3.3, and OT FUXA / OpenPLC / process simulator.
 - [Add] **Training-range roles** — `ludus_velociraptor_server`, `ludus_velociraptor_client`, `ludus_openvas`, `ludus_openplc`, `ludus_fuxa_hmi`, `ludus_process_sim`, `ludus_caldera_server`, and `ludus_caldera_agent`.
 
