@@ -37,6 +37,12 @@
     state: started
   become: true
 
+- name: Remove in-tree Magma build marker
+  ansible.builtin.file:
+    path: "{{ ludus_caldera_dir }}/plugins/magma/.magma-built"
+    state: absent
+  become: true
+
 - name: Clone MITRE Caldera with recursive submodules
   ansible.builtin.git:
     repo: "{{ ludus_caldera_repo }}"
@@ -66,13 +72,16 @@
 - name: Build Caldera Magma frontend
   ansible.builtin.shell: |
     set -eu
-    rm -rf dist .magma-built
-    npm install && npm run build
-    test -f dist/index.html
-    touch .magma-built
+    rm -rf dist
+    rm -f "{{ ludus_caldera_magma_built_marker }}"
+    if ! (npm install && npm run build && test -f dist/index.html); then
+      rm -rf dist
+      exit 1
+    fi
+    touch "{{ ludus_caldera_magma_built_marker }}"
   args:
     chdir: "{{ ludus_caldera_dir }}/plugins/magma"
-    creates: "{{ ludus_caldera_dir }}/plugins/magma/.magma-built"
+    creates: "{{ ludus_caldera_magma_built_marker }}"
   become: true
   notify: Restart Caldera
 

@@ -71,7 +71,7 @@ graph TB
 | `{{ range_id }}-plc` | debian-12-x64-server-template | 10.X.40.20 | OpenPLC Runtime v4 |
 | `{{ range_id }}-sim` | debian-12-x64-server-template | 10.X.40.30 | Modbus tank/pump simulator |
 
-**RAM required:** ~62 GB  
+**RAM required:** ~66 GB  
 **Domain:** `meow.local`
 
 ## Credentials

@@ -3,6 +3,7 @@ ludus_caldera_repo: "https://github.com/mitre/caldera.git"
 ludus_caldera_version: "5.2.0"
 ludus_caldera_dir: "/opt/caldera"
 ludus_caldera_venv: "/opt/caldera/.venv"
+ludus_caldera_magma_built_marker: "/var/lib/caldera-magma-built"
 ludus_caldera_host: "0.0.0.0"
 ludus_caldera_port: 8888
 ludus_caldera_api_key_red: "LUX-CALDERA-RED-KEY-CHANGE-ME"
