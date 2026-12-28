@@ -6,20 +6,58 @@
 
 - name: Download Sandcat Windows binary from slot Caldera server
   ansible.windows.win_shell: |
+    $ErrorActionPreference = 'Stop'
     $ProgressPreference = 'SilentlyContinue'
+    $dest = "{{ ludus_caldera_windows_binary }}"
+    $tmp = "$dest.tmp"
     $url = "{{ ludus_caldera_server_url }}/file/download"
     $headers = @{
       platform = "windows"
       file = "sandcat.go"
     }
-    Invoke-WebRequest -Uri $url -Headers $headers -OutFile "{{ ludus_caldera_windows_binary }}" -TimeoutSec 300 -UseBasicParsing
-  args:
-    creates: "{{ ludus_caldera_windows_binary }}"
+    if (Test-Path $tmp) {
+      Remove-Item -Force $tmp
+    }
+    Invoke-WebRequest -Uri $url -Headers $headers -OutFile $tmp -TimeoutSec 300 -UseBasicParsing
+    if (-not (Test-Path $tmp) -or ((Get-Item $tmp).Length -le 0)) {
+      throw "Sandcat download produced an empty file"
+    }
+  register: ludus_caldera_windows_download
+  until: ludus_caldera_windows_download is succeeded
+  retries: 5
+  delay: 15
 
 - name: Register and start Sandcat scheduled task as SYSTEM
   ansible.windows.win_shell: |
+    $ErrorActionPreference = 'Stop'
+    $dest = "{{ ludus_caldera_windows_binary }}"
+    $tmp = "$dest.tmp"
     $taskName = "{{ ludus_caldera_windows_task }}"
-    $action = New-ScheduledTaskAction -Execute "{{ ludus_caldera_windows_binary }}" -Argument "-server {{ ludus_caldera_server_url }} -group {{ ludus_caldera_agent_group }} -v"
+    $desiredArgs = "-server {{ ludus_caldera_server_url }} -group {{ ludus_caldera_agent_group }} -v"
+    $needReplace = $true
+    if ((Test-Path $dest) -and (Test-Path $tmp)) {
+      $needReplace = ((Get-FileHash -Path $dest).Hash -ne (Get-FileHash -Path $tmp).Hash)
+    }
+    $task = Get-ScheduledTask -TaskName $taskName -ErrorAction SilentlyContinue
+    $argsChanged = $true
+    if ($null -ne $task) {
+      $argsChanged = ($task.Actions[0].Arguments -ne $desiredArgs)
+    }
+    if ($needReplace -or $argsChanged) {
+      if ($null -ne $task -and $task.State -eq 'Running') {
+        Stop-ScheduledTask -TaskName $taskName
+      }
+      Get-Process -Name sandcat -ErrorAction SilentlyContinue | Stop-Process -Force
+    }
+    if ($needReplace) {
+      if (-not (Test-Path $tmp) -or ((Get-Item $tmp).Length -le 0)) {
+        throw "Sandcat temporary binary is missing or empty"
+      }
+      Move-Item -Force $tmp $dest
+    } elseif (Test-Path $tmp) {
+      Remove-Item -Force $tmp
+    }
+    $action = New-ScheduledTaskAction -Execute $dest -Argument $desiredArgs
     $trigger = New-ScheduledTaskTrigger -AtStartup
     $principal = New-ScheduledTaskPrincipal -UserId "NT AUTHORITY\SYSTEM" -LogonType ServiceAccount -RunLevel Highest
     $settings = New-ScheduledTaskSettingsSet -RestartCount 999 -RestartInterval (New-TimeSpan -Minutes 1) -ExecutionTimeLimit (New-TimeSpan -Seconds 0) -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries

@@ -37,12 +37,21 @@
     owner: root
     group: root
     mode: "0644"
+  register: ludus_caldera_linux_unit
   become: true
 
 - name: Enable and start Sandcat service
   ansible.builtin.systemd:
     name: "{{ ludus_caldera_linux_service }}"
     enabled: true
-    state: started
+    state: >-
+      {{
+        'restarted'
+        if (
+          (ludus_caldera_linux_download.changed | bool)
+          or (ludus_caldera_linux_unit.changed | bool)
+        )
+        else 'started'
+      }}
     daemon_reload: true
   become: true

@@ -64,11 +64,17 @@
   notify: Restart Caldera
 
 - name: Build Caldera Magma frontend
-  ansible.builtin.shell: npm install && npm run build
+  ansible.builtin.shell: |
+    set -eu
+    rm -rf dist .magma-built
+    npm install && npm run build
+    test -f dist/index.html
+    touch .magma-built
   args:
     chdir: "{{ ludus_caldera_dir }}/plugins/magma"
-    creates: "{{ ludus_caldera_dir }}/plugins/magma/dist"
+    creates: "{{ ludus_caldera_dir }}/plugins/magma/.magma-built"
   become: true
+  notify: Restart Caldera
 
 - name: Install Caldera systemd unit
   ansible.builtin.template:

@@ -86,10 +86,16 @@ graph TB
 | Domain user | `MEOW\domainuser` | `password` | `meow.local` |
 | Windows local | `localuser` | `password` | DC / Win11 local admin |
 | Kali | kali | kali | attack boxes |
-| Debian | debian | debian | velo / openvas / OT hosts |
+| Debian | debian | debian | velo / openvas / caldera / OT hosts |
+| Caldera red | red | MeowRedPassword123! | UI `http://10.X.99.10:8888` |
+| Caldera blue | blue | MeowBluePassword123! | UI `http://10.X.99.10:8888` |
+| Caldera API red | — | `LUX-CALDERA-RED-KEY-CHANGE-ME` | REST `KEY` header |
+| Caldera API blue | — | `LUX-CALDERA-BLUE-KEY-CHANGE-ME` | REST `KEY` header |
 | Adaptix | any username | `pass` | teamserver `localhost:4321` /endpoint |
 
 Adaptix: on kali01 run `adaptixclient`, connect to `https://127.0.0.1:4321/endpoint` (password `pass`). WireGuard can reach kali01 `:4321`.
+
+Caldera: `http://10.X.99.10:8888`. WireGuard can reach the REST API on `:8888`.
 
 FUXA: `http://10.X.40.10:1881`. Connect Modbus devices to the PLC and the process simulator after deploy. OpenPLC editor port is tcp/8443. Process simulator holding registers (0-based): 0 tank level, 1 pump, 2 setpoint, 3 inlet valve.
 

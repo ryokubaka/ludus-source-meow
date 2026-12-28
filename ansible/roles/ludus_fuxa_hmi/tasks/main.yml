@@ -45,8 +45,8 @@
   become: true
 
 - name: Install FUXA compose file
-  ansible.builtin.copy:
-    src: compose.yaml
+  ansible.builtin.template:
+    src: compose.yaml.j2
     dest: "{{ ludus_fuxa_dir }}/compose.yaml"
     owner: root
     group: root

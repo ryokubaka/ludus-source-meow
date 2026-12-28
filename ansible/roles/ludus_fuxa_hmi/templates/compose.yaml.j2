@@ -1,0 +1,17 @@
+services:
+  fuxa:
+    image: {{ ludus_fuxa_image }}
+    restart: unless-stopped
+    ports:
+      - "{{ ludus_fuxa_port }}:1881"
+    volumes:
+      - fuxa_appdata:/usr/src/app/FUXA/server/_appdata
+      - fuxa_db:/usr/src/app/FUXA/server/_db
+      - fuxa_logs:/usr/src/app/FUXA/server/_logs
+      - fuxa_images:/usr/src/app/FUXA/server/_images
+
+volumes:
+  fuxa_appdata:
+  fuxa_db:
+  fuxa_logs:
+  fuxa_images:
