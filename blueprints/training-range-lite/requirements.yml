@@ -1,0 +1,6 @@
+# Vendored roles live under ansible/roles/.
+roles:
+  - name: ryokubaka.ludus_caldera_server
+  - name: ryokubaka.ludus_caldera_agent
+
+collections: []

@@ -1,10 +1,20 @@
 ---
-- name: Ensure curl is installed on Linux target
+- name: Ensure curl and QEMU guest agent are installed on Linux target
   ansible.builtin.apt:
     name:
       - curl
+      - qemu-guest-agent
     state: present
+    update_cache: true
   become: true
+
+- name: Ensure QEMU guest agent is enabled and running
+  ansible.builtin.systemd:
+    name: qemu-guest-agent
+    enabled: true
+    state: started
+  become: true
+  failed_when: false
 
 - name: Ensure Caldera agent directory on Linux
   ansible.builtin.file:

@@ -1,0 +1,15 @@
+manifest_version: 1
+id: training-range-lite
+name: "Cyber Training Exercise Range (Lite)"
+description: Lightweight 3-VM Debian 12 cyber training exercise range (~7 GB RAM, 6 vCPUs) with a Red VLAN (Caldera 5.2.0 server) and a Blue IT VLAN (Caldera Sandcat target + Blue analyst host) for fast deployment, testing, and smaller hosts.
+version: 0.1.0
+config: range-config.yml
+
+tags:
+  - training
+  - exercise
+  - lite
+  - caldera
+  - linux
+
+min_ludus_version: "2.0.0"

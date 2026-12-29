@@ -1,0 +1,96 @@
+# yaml-language-server: $schema=https://docs.ludus.cloud/schemas/range-config.json
+# Cyber training exercise range (lite) — 3 Debian 12 VMs.
+# VLAN 10 Blue IT (Sandcat target + analyst), VLAN 99 Red (Caldera 5.2.0).
+# Caldera uses 3 GB: Magma --build peaked at a 2 GiB cgroup cap in testing.
+
+network:
+  inter_vlan_default: DROP
+  rules:
+    - name: Allow red to IT
+      vlan_src: 99
+      vlan_dst: 10
+      protocol: all
+      ports: all
+      action: ACCEPT
+    - name: Allow IT to red
+      vlan_src: 10
+      vlan_dst: 99
+      protocol: all
+      ports: all
+      action: ACCEPT
+    - name: Allow WireGuard to Caldera REST API
+      vlan_src: wireguard
+      vlan_dst: 99
+      protocol: tcp
+      ports: "8888"
+      action: ACCEPT
+    - name: Allow WireGuard to IT SSH
+      vlan_src: wireguard
+      vlan_dst: 10
+      protocol: tcp
+      ports: 22
+      action: ACCEPT
+    - name: Allow WireGuard to red SSH
+      vlan_src: wireguard
+      vlan_dst: 99
+      protocol: tcp
+      ports: 22
+      action: ACCEPT
+
+ludus:
+  - vm_name: "{{ range_id }}-caldera"
+    hostname: "caldera"
+    template: debian-12-x64-server-template
+    vlan: 99
+    ip_last_octet: 10
+    ram_gb: 3
+    cpus: 2
+    linux: true
+    ansible_groups:
+      - exercise_cell_red
+      - exercise_zone_red
+    testing:
+      snapshot: true
+      block_internet: true
+    roles:
+      - name: ryokubaka.ludus_caldera_server
+    role_vars:
+      ludus_caldera_version: "5.2.0"
+      ludus_caldera_port: 8888
+
+  - vm_name: "{{ range_id }}-target01"
+    hostname: "target01"
+    template: debian-12-x64-server-template
+    vlan: 10
+    ip_last_octet: 10
+    ram_gb: 2
+    cpus: 2
+    linux: true
+    ansible_groups:
+      - exercise_cell_blue
+      - exercise_zone_it
+    testing:
+      snapshot: true
+      block_internet: true
+    roles:
+      - name: ryokubaka.ludus_caldera_agent
+        depends_on:
+          - vm_name: "{{ range_id }}-caldera"
+            role: ryokubaka.ludus_caldera_server
+    role_vars:
+      ludus_caldera_agent_group: "blue-it"
+
+  - vm_name: "{{ range_id }}-analyst01"
+    hostname: "analyst01"
+    template: debian-12-x64-server-template
+    vlan: 10
+    ip_last_octet: 11
+    ram_gb: 2
+    cpus: 2
+    linux: true
+    ansible_groups:
+      - exercise_cell_blue
+      - exercise_zone_it
+    testing:
+      snapshot: true
+      block_internet: true
