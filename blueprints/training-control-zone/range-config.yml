@@ -19,6 +19,14 @@ network:
       ports: 22
       action: ACCEPT
 
+router:
+  iptables_commands:
+    - >-
+      iptables -I LUDUS_DEFAULTS 1 -p tcp
+      -d 10.{{ range_second_octet }}.99.10 --dport 8888
+      -m comment --comment "Allow other ranges to Caldera 8888"
+      -j ACCEPT
+
 ludus:
   - vm_name: "{{ range_id }}-caldera"
     hostname: "caldera"

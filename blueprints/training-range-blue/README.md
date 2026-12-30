@@ -61,7 +61,7 @@ role_vars:
 - `ludus_caldera_server_url` is required. The agent role does not look up a local `caldera` host when this URL is set.
 - `ludus_caldera_agent_group` defaults to `{{ range_id | lower }}-blue` in the role. This blueprint sets `{{ range_id }}-blue` so Ludus range-id substitution still works. One Control Zone then shows `ex1-blue` vs `ex2-blue`.
 
-Ask a Ludus admin to route this range to `10.<ctrl_range_num>.99.10` before deploy. Attach the Control Zone range as the Shared Control Range in LUX as described in the Control Zone README.
+This range allows VLAN 10 to open TCP `8888` toward the Control Zone address. The Control Zone blueprint admits that port on its router WAN. Attach the Control Zone range as the Shared Control Range in LUX as described in the Control Zone README.
 
 ## Credentials
 
@@ -78,5 +78,5 @@ Caldera UI and API credentials live on the Control Zone range, not here.
 - Source roles listed in `requirements.yml`
 - A deployed [`training-control-zone`](../training-control-zone/) range
 - `ludus_caldera_server_url` edited to `http://10.<ctrl_range_num>.99.10:8888`
-- Inter-range routing from this range to that Caldera address
+- Control Zone router WAN TCP `8888` admit from that blueprint
 - Testing Mode off (or install hosts allowlisted) for first-time package downloads

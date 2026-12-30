@@ -84,7 +84,7 @@ Both SO labs use the same VLAN layout: **10** = sniffed AD targets, **20** = SO/
 
 - 1 Debian 12 VM, ~3 GB RAM, 2 vCPUs
 - VLAN 99: shared MITRE Caldera 5.2.0 on `caldera` (`10.X.99.10:8888`)
-- `exercise_cell_red` / `exercise_zone_control`; WireGuard TCP 8888 and SSH 22; `inter_vlan_default: DROP`
+- `exercise_cell_red` / `exercise_zone_control`; WireGuard TCP 8888 and SSH 22; `inter_vlan_default: DROP`; router WAN admits TCP 8888 to Caldera for Blue-range Sandcat
 
 ## Templates
 

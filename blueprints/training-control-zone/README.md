@@ -53,9 +53,10 @@ Ansible groups: `exercise_cell_red`, `exercise_zone_control`.
 
 - `inter_vlan_default: DROP`
 - WireGuard may open Caldera REST/UI on TCP `8888` and SSH on TCP `22`
+- The Control Zone router admits WAN TCP `8888` to `10.X.99.10` so Blue-range Sandcat can enroll
 - No Blue or IT VLANs live in this range
 
-Ludus isolates ranges by default. Blue-range Sandcat agents reach `10.<ctrl_range_num>.99.10:8888` only after the Ludus host routes between those `/16` networks. Ask a Ludus admin to allow that path (range interconnect / router FORWARD) before the first agent deploy. WireGuard operators still use the rules above.
+Ludus range routers reject other inbound WAN traffic by default. This blueprint inserts an allow for TCP `8888` to Caldera above that WAN deny. Blue-range agents reach `10.<ctrl_range_num>.99.10:8888` over the Ludus host routes between range `/16` networks. WireGuard operators still use the rules above.
 
 ## Connect a Blue range
 
@@ -96,4 +97,4 @@ Do not put a Caldera VM in the Blue range. `ludus_caldera_agent` uses the explic
 - Template: `debian-12-x64-server-template`
 - Source roles listed in `requirements.yml`
 - Testing Mode off (or install hosts allowlisted) for first-time package downloads
-- Inter-range routing from each Blue range to `10.<ctrl_range_num>.99.10:8888`
+- Blue-range egress TCP `8888` to `10.<ctrl_range_num>.99.10`
