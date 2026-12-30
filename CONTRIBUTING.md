@@ -73,9 +73,9 @@ Vendored copies under `ansible/roles/` or `ansible/collections/` win — Ludus i
 ### Must Have
 
 - `{{ range_id }}` prefix on every `vm_name`
-- `{{ range_second_octet }}` for any IP references inside `role_vars`
+- `{{ range_second_octet }}` for any IP references inside `role_vars` that belong to **this** range. A URL that points at another range may use an operator-replaced placeholder (for example `http://10.CTRL.99.10:8888`) when that range number is unknown at authoring time
 - Templates from a built Ludus template list
-- **No `router:` block** — Ludus provisions the router
+- Ludus provisions the router. A `router.iptables_commands` list is allowed when a blueprint must admit traffic that default WAN or inter-VLAN rules would drop
 - Deploys successfully end-to-end
 
 ### Should Have
@@ -86,7 +86,7 @@ Vendored copies under `ansible/roles/` or `ansible/collections/` win — Ludus i
 
 ### Must NOT Have
 
-- Hardcoded IPs / range IDs
+- Hardcoded IPs / range IDs, except an operator-replaced cross-range placeholder such as `10.CTRL.99.10`
 - Real credentials or secrets
 
 ## Ansible Roles (vendored)

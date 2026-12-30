@@ -30,6 +30,7 @@ bump is not a patch. Do not invent a version heading on a feature branch.
 - [Add] **Training-range roles** — `ludus_velociraptor_server`, `ludus_velociraptor_client`, `ludus_openvas`, `ludus_openplc`, `ludus_fuxa_hmi`, `ludus_process_sim`, `ludus_caldera_server`, and `ludus_caldera_agent` 1.1.0. The agent role accepts `ludus_caldera_server_url` with no local Caldera VM and defaults the Sandcat group to `{{ range_id | lower }}-blue`.
 - [Add] **Linux Sandcat guest agent** — `ludus_caldera_agent` installs and starts `qemu-guest-agent` on Linux targets so LUX out-of-band grading works.
 - [Fix] **Velociraptor on Debian 12** — Linux server and client roles download the official `linux-amd64-musl` 0.77.5 binary. The glibc build needs `GLIBC_2.38`, so `config generate` failed on the Debian 12 template (`glibc` 2.36) and the GUI never started.
+- [Docs] **Range-config authoring** — `CONTRIBUTING.md` allows `router.iptables_commands` when a blueprint must admit traffic Ludus defaults drop, and a cross-range URL placeholder in `role_vars` when the other range number is unknown at authoring time.
 
 ## [1.2.24] - 2026-12-22
 
