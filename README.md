@@ -105,7 +105,7 @@ Roles are vendored under [`ansible/roles/`](./ansible/roles/). Full tables and s
 | [`ludus_fuxa_hmi`](./ansible/roles/ludus_fuxa_hmi/) | 1.0.0 | Debian | FUXA web HMI on 1881 |
 | [`ludus_process_sim`](./ansible/roles/ludus_process_sim/) | 1.0.0 | Debian | Modbus TCP tank/pump simulator |
 | [`ludus_caldera_server`](./ansible/roles/ludus_caldera_server/) | 1.0.0 | Debian | MITRE Caldera 5.2.0 on the slot red VLAN, REST on 8888, qemu-guest-agent for LUX |
-| [`ludus_caldera_agent`](./ansible/roles/ludus_caldera_agent/) | 1.0.0 | Windows/Debian | Enroll Sandcat agents against the slot Caldera server |
+| [`ludus_caldera_agent`](./ansible/roles/ludus_caldera_agent/) | 1.0.0 | Windows/Debian | Enroll Sandcat agents against the slot Caldera server; Linux targets also get qemu-guest-agent |
 
 ### Recommended order on an SO lab
 

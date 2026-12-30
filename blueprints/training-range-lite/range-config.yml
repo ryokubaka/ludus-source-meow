@@ -1,7 +1,7 @@
 # yaml-language-server: $schema=https://docs.ludus.cloud/schemas/range-config.json
 # Cyber training exercise range (lite) — 3 Debian 12 VMs.
 # VLAN 10 Blue IT (Sandcat target + analyst), VLAN 99 Red (Caldera 5.2.0).
-# Caldera uses 3 GB: Magma --build peaked at a 2 GiB cgroup cap in testing.
+# Caldera uses 3 GB: Magma npm run build peaked at a 2 GiB cgroup cap in testing.
 
 network:
   inter_vlan_default: DROP

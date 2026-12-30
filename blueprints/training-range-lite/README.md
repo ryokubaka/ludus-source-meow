@@ -1,6 +1,6 @@
 # Cyber Training Exercise Range (Lite)
 
-Slim 3-VM subset of [`training-range`](../training-range/) for fast deploys, role testing, and smaller Ludus hosts. Every guest is Debian 12. Red VLAN 99 runs MITRE Caldera 5.2.0. Blue IT VLAN 10 has a Sandcat target and an analyst host. Inter-VLAN default is DROP; VLAN 99 and VLAN 10 can reach each other. WireGuard can open Caldera `:8888` and SSH on both VLANs.
+Slim 3-VM subset of [`training-range`](../training-range/) for fast deploys, role testing, and smaller Ludus hosts. Every guest is Debian 12. Red VLAN 99 runs MITRE Caldera 5.2.0. Blue IT VLAN 10 has a Sandcat target with `qemu-guest-agent` and an analyst host. Inter-VLAN default is DROP; VLAN 99 and VLAN 10 can reach each other. WireGuard can open Caldera `:8888` and SSH on both VLANs.
 
 This lite range keeps the same Caldera server/agent roles, `blue-it` Sandcat group, and exercise cell/zone markers as the full range. It drops Kali, Adaptix, Windows AD, Security Onion, Velociraptor, OpenVAS, and the OT VLAN.
 
@@ -37,13 +37,13 @@ graph TB
 | VM Name | Template | IP | Role |
 |---|---|---|---|
 | `{{ range_id }}-caldera` | debian-12-x64-server-template | 10.X.99.10 | MITRE Caldera 5.2.0 server (`:8888`, red REST API) |
-| `{{ range_id }}-target01` | debian-12-x64-server-template | 10.X.10.10 | Blue IT Sandcat agent (`blue-it`) |
+| `{{ range_id }}-target01` | debian-12-x64-server-template | 10.X.10.10 | Blue IT Sandcat agent (`blue-it`) + qemu-guest-agent |
 | `{{ range_id }}-analyst01` | debian-12-x64-server-template | 10.X.10.11 | Blue analyst host |
 
 **RAM required:** ~7 GB (Caldera 3 GB + target 2 GB + analyst 2 GB)  
 **vCPUs:** 6
 
-Caldera is 3 GB because `ludus_caldera_server` starts `server.py --build`, and a 2 GiB guest hits the memory cap while Magma compiles the Vue UI.
+Caldera is 3 GB because `ludus_caldera_server` compiles the Magma Vue UI with `npm run build` during deploy, and a 2 GiB guest hits the memory cap during that build.
 
 ## Credentials
 

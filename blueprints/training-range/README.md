@@ -67,7 +67,7 @@ graph TB
 | `{{ range_id }}-velo` | debian-12-x64-server-template | 10.X.10.20 | Velociraptor server |
 | `{{ range_id }}-openvas` | debian-12-x64-server-template | 10.X.10.21 | Greenbone / OpenVAS |
 | `{{ range_id }}-so` | securityonion-3.3-x64-template | 10.X.20.20 | Standalone Security Onion 3.3 |
-| `{{ range_id }}-hmi` | debian-12-x64-server-template | 10.X.40.10 | FUXA HMI + Sandcat |
+| `{{ range_id }}-hmi` | debian-12-x64-server-template | 10.X.40.10 | FUXA HMI + Sandcat + qemu-guest-agent |
 | `{{ range_id }}-plc` | debian-12-x64-server-template | 10.X.40.20 | OpenPLC Runtime v4 |
 | `{{ range_id }}-sim` | debian-12-x64-server-template | 10.X.40.30 | Modbus tank/pump simulator |
 

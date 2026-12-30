@@ -21,7 +21,7 @@ Place each role under [`roles/`](./roles/) — either a normal directory or a **
 | [`ludus_fuxa_hmi`](./roles/ludus_fuxa_hmi/) | 1.0.0 | FUXA web HMI |
 | [`ludus_process_sim`](./roles/ludus_process_sim/) | 1.0.0 | Modbus TCP process simulator |
 | [`ludus_caldera_server`](./roles/ludus_caldera_server/) | 1.0.0 | MITRE Caldera 5.2.0 server on the training-range red VLAN (`:8888`) with qemu-guest-agent for LUX |
-| [`ludus_caldera_agent`](./roles/ludus_caldera_agent/) | 1.0.0 | Sandcat agent enrollment against the slot Caldera server |
+| [`ludus_caldera_agent`](./roles/ludus_caldera_agent/) | 1.0.0 | Sandcat agent enrollment against the slot Caldera server; Linux targets also get qemu-guest-agent |
 
 Galaxy / third-party roles used by blueprints (declared in blueprint `requirements.yml`, not vendored here):
 

@@ -26,6 +26,7 @@ bump is not a patch. Do not invent a version heading on a feature branch.
 - [Add] **`training-range` blueprint** — One Ludus range for a cyber training exercise: red Kali + Adaptix + per-slot MITRE Caldera 5.2.0, IT `meow.local` / Velociraptor / OpenVAS / analyst desktop, Sandcat agents on the DC, workstations, and HMI, Security Onion 3.3, and OT FUXA / OpenPLC / process simulator.
 - [Add] **`training-range-lite` blueprint** — Lightweight 3-VM Debian 12 cyber training exercise range (~7 GB RAM, 6 vCPUs) with Red VLAN Caldera 5.2.0 server and Blue VLAN Sandcat target + analyst host for fast deployment and smaller hosts.
 - [Add] **Training-range roles** — `ludus_velociraptor_server`, `ludus_velociraptor_client`, `ludus_openvas`, `ludus_openplc`, `ludus_fuxa_hmi`, `ludus_process_sim`, `ludus_caldera_server`, and `ludus_caldera_agent`.
+- [Add] **Linux Sandcat guest agent** — `ludus_caldera_agent` installs and starts `qemu-guest-agent` on Linux targets so LUX out-of-band grading works.
 - [Fix] **Velociraptor on Debian 12** — Linux server and client roles download the official `linux-amd64-musl` 0.77.5 binary. The glibc build needs `GLIBC_2.38`, so `config generate` failed on the Debian 12 template (`glibc` 2.36) and the GUI never started.
 
 ## [1.2.24] - 2026-12-22
