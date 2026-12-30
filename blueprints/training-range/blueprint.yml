@@ -2,7 +2,7 @@ manifest_version: 1
 id: training-range
 name: "Cyber Training Exercise Range"
 description: One Ludus range with a red VLAN (Kali + Adaptix + Caldera 5.2.0), IT VLAN (meow.local, Velociraptor, OpenVAS, analyst desktop, Sandcat agents), SOC VLAN (Security Onion 3.3), and OT VLAN (FUXA HMI, OpenPLC, process simulator).
-version: 0.2.0
+version: 0.3.0
 config: range-config.yml
 
 tags:

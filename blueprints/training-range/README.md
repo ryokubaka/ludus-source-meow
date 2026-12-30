@@ -2,6 +2,10 @@
 
 One Ludus range for a cyber training exercise slot. Red, IT, SOC, and OT sit on separate VLANs with inter-VLAN DROP. Includes a per-slot MITRE Caldera 5.2.0 server (`10.X.99.10:8888`) and Sandcat agents on blue IT/OT targets for LUX manual-approval orchestration.
 
+VLAN 10 may open VLAN 99 only on TCP `8888` (Sandcat beacon). Blue IT cannot port-scan the rest of the red VLAN. VLAN 99 still reaches VLAN 10 for Red operations.
+
+For Blue recon that must not find a Caldera VM in the slot range, use [`training-range-blue`](../training-range-blue/) with [`training-control-zone`](../training-control-zone/).
+
 Security Onion sniff `net1` still tags VLAN 10 only, so Zeek/Suricata see IT traffic. OT, SOC, and red are not on that sniff NIC (see source issue `#11`).
 
 ## Quick Start

@@ -1,7 +1,9 @@
 ---
 ludus_caldera_server: "{{ range_id }}-caldera"
 ludus_caldera_port: 8888
-ludus_caldera_agent_group: "blue"
+# Shared Control Zone servers separate teams by this group (ex1-blue vs ex2-blue).
+# Single-range blueprints still override with blue-it / blue-ot when needed.
+ludus_caldera_agent_group: "{{ ((range_id | default('range')) | string | lower) }}-blue"
 ludus_caldera_windows_dir: "C:\\ProgramData\\Caldera"
 ludus_caldera_windows_binary: "C:\\ProgramData\\Caldera\\sandcat.exe"
 ludus_caldera_windows_task: "CalderaSandcatAgent"

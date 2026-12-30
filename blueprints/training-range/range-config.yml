@@ -1,6 +1,7 @@
 # yaml-language-server: $schema=https://docs.ludus.cloud/schemas/range-config.json
 # Cyber training exercise range — one Ludus range per blue-team slot.
 # VLAN 10 IT, 20 SOC, 40 OT, 99 Red (Kali + Adaptix + Caldera 5.2.0).
+# VLAN 10 may reach VLAN 99 only on TCP 8888 (Sandcat beacon).
 
 network:
   inter_vlan_default: DROP
@@ -11,11 +12,11 @@ network:
       protocol: all
       ports: all
       action: ACCEPT
-    - name: Allow IT to red
+    - name: Allow IT Sandcat beacon to Caldera
       vlan_src: 10
       vlan_dst: 99
-      protocol: all
-      ports: all
+      protocol: tcp
+      ports: "8888"
       action: ACCEPT
     - name: Allow red to OT
       vlan_src: 99

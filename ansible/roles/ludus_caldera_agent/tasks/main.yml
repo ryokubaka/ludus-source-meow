@@ -11,30 +11,59 @@
         ) | bool
       }}
 
-- name: Resolve Caldera server URL from inventory
+- name: Capture explicit Caldera server URL override
+  ansible.builtin.set_fact:
+    ludus_caldera_explicit_url: >-
+      {{
+        (
+          ludus_caldera_server_url
+          if (
+            ludus_caldera_server_url is defined
+            and (ludus_caldera_server_url | string | trim | length) > 0
+          )
+          else (
+            ludus_caldera_url
+            if (
+              ludus_caldera_url is defined
+              and (ludus_caldera_url | string | trim | length) > 0
+            )
+            else ''
+          )
+        ) | trim
+      }}
+
+- name: Use explicit Caldera server URL
+  ansible.builtin.set_fact:
+    ludus_caldera_server_url: "{{ ludus_caldera_explicit_url }}"
+  when: ludus_caldera_explicit_url | length > 0
+
+- name: Resolve Caldera server URL from local inventory
   ansible.builtin.set_fact:
     ludus_caldera_server_url: >-
       {{
-        ludus_caldera_url
-        | default(
-            'http://'
-            + (
-                hostvars[ludus_caldera_server].ansible_host
-                | default(hostvars[ludus_caldera_server].ansible_default_ipv4.address, true)
-              )
-            + ':'
-            + (ludus_caldera_port | string),
-            true
+        'http://'
+        + (
+            hostvars[ludus_caldera_server].ansible_host
+            | default(hostvars[ludus_caldera_server].ansible_default_ipv4.address, true)
           )
+        + ':'
+        + (ludus_caldera_port | string)
       }}
-  when: ludus_caldera_url is defined or ludus_caldera_server in hostvars
+  when:
+    - ludus_caldera_explicit_url | length == 0
+    - ludus_caldera_server in hostvars
 
 - name: Fail when Caldera server URL cannot be resolved
   ansible.builtin.fail:
     msg: >
-      Caldera server '{{ ludus_caldera_server }}' is not in inventory and ludus_caldera_url is unset.
-      Deploy the Caldera server VM before installing agents.
-  when: ludus_caldera_server_url is not defined or (ludus_caldera_server_url | length == 0)
+      No Caldera server URL. Set ludus_caldera_server_url (for example
+      http://10.CTRL.99.10:8888 pointing at a shared Control Zone range) or
+      deploy '{{ ludus_caldera_server }}' in this range before installing agents.
+  when: ludus_caldera_server_url is not defined or (ludus_caldera_server_url | string | trim | length) == 0
+
+- name: Normalize Sandcat agent group
+  ansible.builtin.set_fact:
+    ludus_caldera_agent_group: "{{ (ludus_caldera_agent_group | string | trim | lower) }}"
 
 - name: Install Windows Sandcat agent
   when: ludus_caldera_agent_is_windows | bool

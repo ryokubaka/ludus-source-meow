@@ -1,6 +1,8 @@
 # Cyber Training Exercise Range (Lite)
 
-Slim 3-VM subset of [`training-range`](../training-range/) for fast deploys, role testing, and smaller Ludus hosts. Every guest is Debian 12. Red VLAN 99 runs MITRE Caldera 5.2.0. Blue IT VLAN 10 has a Sandcat target with `qemu-guest-agent` and an analyst host. Inter-VLAN default is DROP; VLAN 99 and VLAN 10 can reach each other. WireGuard can open Caldera `:8888` and SSH on both VLANs.
+Slim 3-VM subset of [`training-range`](../training-range/) for fast deploys, role testing, and smaller Ludus hosts. Every guest is Debian 12. Red VLAN 99 runs MITRE Caldera 5.2.0. Blue IT VLAN 10 has a Sandcat target with `qemu-guest-agent` and an analyst host. Inter-VLAN default is DROP. VLAN 99 can reach VLAN 10; VLAN 10 can reach VLAN 99 only on TCP `8888` (Sandcat beacon). WireGuard can open Caldera `:8888` and SSH on both VLANs.
+
+For a Blue-only range with no local Caldera VM, use [`training-range-blue`](../training-range-blue/) and [`training-control-zone`](../training-control-zone/).
 
 This lite range keeps the same Caldera server/agent roles, `blue-it` Sandcat group, and exercise cell/zone markers as the full range. It drops Kali, Adaptix, Windows AD, Security Onion, Velociraptor, OpenVAS, and the OT VLAN.
 

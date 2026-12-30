@@ -1,6 +1,7 @@
 # yaml-language-server: $schema=https://docs.ludus.cloud/schemas/range-config.json
 # Cyber training exercise range (lite) — 3 Debian 12 VMs.
 # VLAN 10 Blue IT (Sandcat target + analyst), VLAN 99 Red (Caldera 5.2.0).
+# VLAN 10 may reach VLAN 99 only on TCP 8888 (Sandcat beacon).
 # Caldera uses 3 GB: Magma npm run build peaked at a 2 GiB cgroup cap in testing.
 
 network:
@@ -12,11 +13,11 @@ network:
       protocol: all
       ports: all
       action: ACCEPT
-    - name: Allow IT to red
+    - name: Allow IT Sandcat beacon to Caldera
       vlan_src: 10
       vlan_dst: 99
-      protocol: all
-      ports: all
+      protocol: tcp
+      ports: "8888"
       action: ACCEPT
     - name: Allow WireGuard to Caldera REST API
       vlan_src: wireguard

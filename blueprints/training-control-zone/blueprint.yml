@@ -1,0 +1,15 @@
+manifest_version: 1
+id: training-control-zone
+name: "Cyber Training Control Zone"
+description: Dedicated out-of-scope Control Zone range with a shared MITRE Caldera 5.2.0 server on VLAN 99 so Blue Team recon inside a blue range never finds a local Caldera box.
+version: 0.1.0
+config: range-config.yml
+
+tags:
+  - training
+  - exercise
+  - caldera
+  - control
+  - linux
+
+min_ludus_version: "2.0.0"

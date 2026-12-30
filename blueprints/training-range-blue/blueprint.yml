@@ -1,0 +1,15 @@
+manifest_version: 1
+id: training-range-blue
+name: "Cyber Training Exercise Range (Blue)"
+description: Blue-only 2-VM Debian 12 training range (~4 GB RAM) with a Sandcat target and analyst host. Caldera stays in a shared Control Zone so Blue recon never finds a local Caldera VM.
+version: 0.1.0
+config: range-config.yml
+
+tags:
+  - training
+  - exercise
+  - blue
+  - caldera
+  - linux
+
+min_ludus_version: "2.0.0"

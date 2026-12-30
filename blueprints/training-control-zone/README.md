@@ -1,0 +1,99 @@
+# Cyber Training Control Zone
+
+Dedicated out-of-scope Ludus range that hosts one shared MITRE Caldera 5.2.0 server. Blue Team ranges enroll Sandcat against this server so recon inside a blue-team network never discovers a Caldera box on VLAN 99 of their own range.
+
+Pair this blueprint with [`training-range-blue`](../training-range-blue/). Keep [`training-range`](../training-range/) and [`training-range-lite`](../training-range-lite/) for single-range all-in-one deploys.
+
+## Quick Start
+
+```bash
+ludus source add https://github.com/ryokubaka/ludus-source-meow --all
+ludus templates build -n debian-12-x64-server-template
+ludus blueprint apply ryokubaka-ludus-source-meow/training-control-zone
+ludus range deploy
+```
+
+Testing Mode blocks guest internet after deploy. Leave Testing Mode off until Caldera has finished its first install.
+
+Note this range's number from `ludus range list`. Blue ranges and LUX use `10.<ctrl_range_num>.99.10:8888`.
+
+## Network Diagram
+
+```mermaid
+graph TB
+    subgraph CTRL["Control Zone range - VLAN 99"]
+        CALDERA["caldera 5.2.0<br/>10.CTRL.99.10:8888"]
+    end
+    subgraph BLUE1["Blue Team range ex1 - VLAN 10"]
+        T1["target01 Sandcat<br/>group ex1-blue"]
+    end
+    subgraph BLUE2["Blue Team range ex2 - VLAN 10"]
+        T2["target01 Sandcat<br/>group ex2-blue"]
+    end
+    T1 -->|Sandcat beacon TCP 8888| CALDERA
+    T2 -->|Sandcat beacon TCP 8888| CALDERA
+```
+
+> Replace `CTRL` with this Control Zone range's second octet (`ludus range list`).
+
+## VM Details
+
+| VM Name | Template | IP | Role |
+|---|---|---|---|
+| `{{ range_id }}-caldera` | debian-12-x64-server-template | 10.X.99.10 | Shared MITRE Caldera 5.2.0 server (`:8888`) |
+
+**RAM required:** ~3 GB  
+**vCPUs:** 2
+
+Caldera is 3 GB because `ludus_caldera_server` compiles the Magma Vue UI with `npm run build` during deploy, and a 2 GiB guest hits the memory cap during that build.
+
+Ansible groups: `exercise_cell_red`, `exercise_zone_control`.
+
+## Network rules
+
+- `inter_vlan_default: DROP`
+- WireGuard may open Caldera REST/UI on TCP `8888` and SSH on TCP `22`
+- No Blue or IT VLANs live in this range
+
+Ludus isolates ranges by default. Blue-range Sandcat agents reach `10.<ctrl_range_num>.99.10:8888` only after the Ludus host routes between those `/16` networks. Ask a Ludus admin to allow that path (range interconnect / router FORWARD) before the first agent deploy. WireGuard operators still use the rules above.
+
+## Connect a Blue range
+
+1. Deploy this Control Zone and record `<ctrl_range_num>`.
+2. On each [`training-range-blue`](../training-range-blue/) range, set:
+
+```yaml
+role_vars:
+  ludus_caldera_server_url: "http://10.<ctrl_range_num>.99.10:8888"
+  ludus_caldera_agent_group: "{{ range_id }}-blue"
+```
+
+3. Redeploy the Blue range (or re-run `ludus_caldera_agent`). `target01` downloads Sandcat from the shared server and beacons as `ex1-blue`, `ex2-blue`, and so on.
+4. Confirm agents on the Control Zone UI, filtered by group.
+
+Do not put a Caldera VM in the Blue range. `ludus_caldera_agent` uses the explicit URL and does not look up a local `caldera` host.
+
+## Attach as the Shared Control Range in LUX
+
+1. Deploy this blueprint on a dedicated Ludus range that is not assigned to a Blue Team slot.
+2. In LUX, open the exercise and attach that range as the **Shared Control Range**.
+3. Set each slot Caldera URL to `http://10.<ctrl_range_num>.99.10:8888` and the REST API key (`KEY` header) to the Control Zone red key.
+4. Leave slot Caldera transport on direct HTTP or SSH tunnel as operators prefer. Guest-agent relay is unnecessary when LUX can reach the Control Zone URL.
+5. White Cell / exercise control approve Caldera steps against agents grouped by Blue range (`ex1-blue`, `ex2-blue`, …).
+
+## Credentials
+
+| Account | Username | Password | Scope |
+|---|---|---|---|
+| Debian | debian | debian | caldera |
+| Caldera red | red | `MeowRedPassword123!` | UI `http://10.X.99.10:8888` |
+| Caldera blue | blue | `MeowBluePassword123!` | UI `http://10.X.99.10:8888` |
+| Caldera REST | `KEY` header | `LUX-CALDERA-RED-KEY-CHANGE-ME` | `/api/v2/` |
+
+## Requirements
+
+- Ludus v2.0+
+- Template: `debian-12-x64-server-template`
+- Source roles listed in `requirements.yml`
+- Testing Mode off (or install hosts allowlisted) for first-time package downloads
+- Inter-range routing from each Blue range to `10.<ctrl_range_num>.99.10:8888`
