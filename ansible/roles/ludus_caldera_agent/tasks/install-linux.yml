@@ -14,7 +14,6 @@
     enabled: true
     state: started
   become: true
-  failed_when: false
 
 - name: Ensure Caldera agent directory on Linux
   ansible.builtin.file:

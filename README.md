@@ -3,7 +3,7 @@
 Custom [Ludus](https://docs.ludus.cloud) blueprints, Packer templates, and Ansible roles.
 Modeled on the [Bad Sector Labs source layout](https://github.com/badsectorlabs/ludus-source-bsl).
 
-This source ships Security Onion labs and a cyber training exercise range blueprint.
+This source ships Security Onion labs and cyber training exercise range blueprints.
 
 Add the source; install the resources; then apply them to your range configurations and deployments.
 
@@ -36,7 +36,7 @@ New to Packer / Ludus templates? Start with [docs/templates-for-dummies.md](./do
 
 ## What this source is for
 
-Meow ships a **Security Onion lab stack** for Ludus: Packer golden images, blueprints that wire AD targets + SO + Kali, and Ansible roles that make `so-setup`, Fleet enrollment, Elastic Security, Sysmon, and Adaptix C2 survive real Ludus/Proxmox quirks. It also ships a **cyber training exercise range** with per-slot Caldera, Velociraptor, OpenVAS, and OT roles.
+Meow ships a **Security Onion lab stack** for Ludus: Packer golden images, blueprints that wire AD targets + SO + Kali, and Ansible roles that make `so-setup`, Fleet enrollment, Elastic Security, Sysmon, and Adaptix C2 survive real Ludus/Proxmox quirks. It also ships a **cyber training exercise range** with per-slot Caldera, Velociraptor, OpenVAS, and OT roles, plus a slim **training-range-lite** 3-VM Debian 12 range for fast deploys and smaller hosts.
 
 Upstream Security Onion is not meant for unattended installs. These roles automate the CI `TESTING` path for labs, then heal the failure modes that leave the SOC grid on **Fault**, agents unenrolled, or Adaptix unable to build.
 
@@ -48,8 +48,9 @@ Upstream Security Onion is not meant for unattended installs. These roles automa
 | [`securityonion-lab`](./blueprints/securityonion-lab/) | Security Onion 2.4 Lab | 4 | Standalone SO 2.4 + `meow.local` DC/Win11 + Kali Adaptix |
 | [`securityonion3-lab`](./blueprints/securityonion3-lab/) | Security Onion 3 Lab | 4 | Standalone SO 3.3.0 + same topology as above |
 | [`training-range`](./blueprints/training-range/) | Cyber Training Exercise Range | 13 | One range per slot: red Kali + Adaptix + Caldera 5.2.0, IT AD/Velociraptor/OpenVAS/analyst, Sandcat on DC/workstations/HMI, SO 3.3, OT HMI/OpenPLC/sim |
+| [`training-range-lite`](./blueprints/training-range-lite/) | Cyber Training Exercise Range (Lite) | 3 | Slim Debian 12 range: Caldera 5.2.0 on VLAN 99, Sandcat target + analyst on VLAN 10 (~7 GB RAM, 6 vCPUs) |
 
-Both SO labs use the same VLAN layout: **10** = sniffed AD targets, **20** = SO/SOC, **99** = Kali. `training-range` adds VLAN **40** for OT. See each blueprint README for diagrams, credentials, and RAM.
+Both SO labs use the same VLAN layout: **10** = sniffed AD targets, **20** = SO/SOC, **99** = Kali. `training-range` adds VLAN **40** for OT. `training-range-lite` uses VLAN **99** for Caldera and VLAN **10** for the Sandcat target and analyst. See each blueprint README for diagrams, credentials, and RAM.
 
 ### `training-range` deploys
 
@@ -63,6 +64,13 @@ Both SO labs use the same VLAN layout: **10** = sniffed AD targets, **20** = SO/
 
 - Security Onion sniff coverage beyond VLAN 10
 - A prebuilt FUXA project wired to the PLC and simulator
+
+### `training-range-lite` deploys
+
+- 3 Debian 12 VMs, ~7 GB RAM, 6 vCPUs
+- VLAN 99: MITRE Caldera 5.2.0 on `caldera` (`10.X.99.10:8888`)
+- VLAN 10: Sandcat target `target01` and analyst host `analyst01`
+- Inter-VLAN DROP with red/IT allow rules; Sandcat on `target01` with qemu-guest-agent for LUX
 
 ## Templates
 
