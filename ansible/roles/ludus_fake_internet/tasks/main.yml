@@ -143,8 +143,14 @@
   ansible.builtin.command:
     cmd: "{{ ludus_fake_internet_install_dir }}/venv/bin/hollownet pki init --state {{ ludus_fake_internet_state_dir }}"
     creates: "{{ ludus_fake_internet_state_dir }}/pki/root/root.crt"
-  become: true
-  become_user: "{{ ludus_fake_internet_user }}"
+
+- name: Ensure Hollownet state directory ownership
+  ansible.builtin.file:
+    path: "{{ ludus_fake_internet_state_dir }}"
+    state: directory
+    owner: "{{ ludus_fake_internet_user }}"
+    group: "{{ ludus_fake_internet_user }}"
+    recurse: true
 
 - name: Disable systemd-resolved stub listener if occupying port 53
   block:

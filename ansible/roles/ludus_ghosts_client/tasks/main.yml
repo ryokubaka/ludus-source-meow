@@ -102,10 +102,19 @@
         script: |
           $ErrorActionPreference = 'Stop'
           $reg = 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon'
+          $curUser = (Get-ItemProperty -Path $reg -Name 'DefaultUserName' -ErrorAction SilentlyContinue).DefaultUserName
+          $curDom = (Get-ItemProperty -Path $reg -Name 'DefaultDomainName' -ErrorAction SilentlyContinue).DefaultDomainName
+          $curAuto = (Get-ItemProperty -Path $reg -Name 'AutoAdminLogon' -ErrorAction SilentlyContinue).AutoAdminLogon
           Set-ItemProperty -Path $reg -Name 'AutoAdminLogon' -Value '1' -Type String
           Set-ItemProperty -Path $reg -Name 'DefaultDomainName' -Value '{{ ludus_ghosts_domain_name }}' -Type String
           Set-ItemProperty -Path $reg -Name 'DefaultUserName' -Value '{{ ludus_ghosts_domain_user }}' -Type String
           Set-ItemProperty -Path $reg -Name 'DefaultPassword' -Value '{{ ludus_ghosts_domain_password }}' -Type String
+          if ($curUser -ne '{{ ludus_ghosts_domain_user }}' -or $curDom -ne '{{ ludus_ghosts_domain_name }}' -or $curAuto -ne '1') {
+            $Ansible.Changed = $true
+          } else {
+            $Ansible.Changed = $false
+          }
+      register: ludus_ghosts_autologon_res
 
     - name: Register interactive logon Scheduled Task LUX-GHOSTS-Emulation
       ansible.windows.win_powershell:
@@ -122,6 +131,14 @@
           $principal = New-ScheduledTaskPrincipal -UserId $principalUser -LogonType Interactive -RunLevel Limited
           $settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Days 365) -RestartCount 5 -RestartInterval (New-TimeSpan -Minutes 2)
           Register-ScheduledTask -TaskName $taskName -Action $action -Trigger $trigger -Principal $principal -Settings $settings -Force | Out-Null
+
+    - name: Reboot workstation once so assigned domain user auto-logs in and starts GHOSTS
+      when:
+        - ludus_ghosts_configure_autologon | bool
+        - ludus_ghosts_reboot_after_autologon | default(true) | bool
+        - ludus_ghosts_autologon_res is defined and ludus_ghosts_autologon_res.changed
+      ansible.windows.win_reboot:
+        reboot_timeout: 600
 
 - name: Install and configure CMU SEI GHOSTS client on Linux
   when: ansible_os_family != 'Windows'
