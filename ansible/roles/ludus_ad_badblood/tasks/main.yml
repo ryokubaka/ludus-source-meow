@@ -97,16 +97,30 @@
 
           Push-Location $root.FullName
           try {
+            # Neutralize interactive console UI calls (CursorPosition, Clear-Host, Read-Host)
+            # across BadBlood scripts so they never throw HostException under WinRM.
+            Get-ChildItem -Path $root.FullName -Recurse -Filter '*.ps1' | ForEach-Object {
+              $t = Get-Content -Path $_.FullName -Raw
+              $u = $t `
+                -replace '(?im)^[^\r\n]*CursorPosition[^\r\n]*$', '# stripped CursorPosition for WinRM' `
+                -replace '(?im)\bClear-Host\b', 'Write-Verbose "Clear-Host skipped"'
+              if ($u -ne $t) { Set-Content -Path $_.FullName -Value $u -Encoding UTF8 }
+            }
             $invokePath = Join-Path $root.FullName 'Invoke-BadBlood.ps1'
             $invokeTxt = Get-Content -Path $invokePath -Raw
-            if ($invokeTxt -match '\[switch\]\$NonInteractive|NonInteractive') {
-              & $invokePath -NonInteractive -UserCount $targetUsers -ErrorAction Continue
-            } else {
-              # Bypass interactive Read-Host confirmation in older BadBlood snapshots
-              $patched = Join-Path $root.FullName 'Invoke-BadBlood-Auto.ps1'
-              $autoTxt = $invokeTxt -replace 'Read-Host[^\r\n]*', '"badblood"'
-              Set-Content -Path $patched -Value $autoTxt -Encoding UTF8
-              & $patched -ErrorAction Continue
+            $patched = Join-Path $root.FullName 'Invoke-BadBlood-Auto.ps1'
+            $autoTxt = $invokeTxt `
+              -replace 'Read-Host[^\r\n]*', '"badblood"' `
+              -replace '(?im)\bcls\b', 'Write-Verbose "cls skipped"'
+            Set-Content -Path $patched -Value $autoTxt -Encoding UTF8
+            try {
+              if ($autoTxt -match '\[switch\]\$NonInteractive|NonInteractive') {
+                & $patched -NonInteractive -UserCount $targetUsers -ErrorAction Continue
+              } else {
+                & $patched -ErrorAction Continue
+              }
+            } catch {
+              Write-Warning "Invoke-BadBlood.ps1 exited with non-fatal warning: $($_.Exception.Message)"
             }
           } finally {
             Pop-Location
