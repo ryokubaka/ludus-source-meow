@@ -55,6 +55,55 @@
               Copy-Item -Path (Join-Path $exe.DirectoryName '*') -Destination '{{ ludus_ghosts_win_dir }}' -Recurse -Force
               Remove-Item -Path 'C:\Windows\Temp\ghosts-extract' -Recurse -Force
 
+    - name: Check if .NET 11 Windows Desktop Runtime is installed
+      ansible.windows.win_powershell:
+        script: |
+          $dotnet = 'C:\Program Files\dotnet\dotnet.exe'
+          $has11 = $false
+          if (Test-Path $dotnet) {
+            $runtimes = & $dotnet --list-runtimes 2>$null
+            if ($runtimes -match 'Microsoft\.NETCore\.App 11\.') { $has11 = $true }
+          }
+          if ($has11) { Write-Output 'present' } else { Write-Output 'absent' }
+      register: ludus_ghosts_dotnet_check
+      changed_when: false
+
+    - name: Install .NET 11 Windows Desktop Runtime from controller cache
+      when: "'absent' in (ludus_ghosts_dotnet_check.output | default([]))"
+      block:
+        - name: Ensure controller download cache directory exists for .NET runtime
+          delegate_to: localhost
+          become: false
+          ansible.builtin.file:
+            path: "{{ ludus_ghosts_controller_cache_dir }}"
+            state: directory
+            mode: "0755"
+
+        - name: Download .NET 11 Windows Desktop Runtime on controller
+          delegate_to: localhost
+          become: false
+          ansible.builtin.get_url:
+            url: "{{ ludus_ghosts_dotnet_runtime_url }}"
+            dest: "{{ ludus_ghosts_controller_cache_dir }}/windowsdesktop-runtime-11-win-x64.exe"
+            mode: "0644"
+            timeout: 300
+
+        - name: Copy .NET 11 runtime installer to guest
+          ansible.windows.win_copy:
+            src: "{{ ludus_ghosts_controller_cache_dir }}/windowsdesktop-runtime-11-win-x64.exe"
+            dest: "C:\\Windows\\Temp\\windowsdesktop-runtime-11-win-x64.exe"
+
+        - name: Install .NET 11 Windows Desktop Runtime silently
+          ansible.windows.win_package:
+            path: "C:\\Windows\\Temp\\windowsdesktop-runtime-11-win-x64.exe"
+            state: present
+            arguments: "/install /quiet /norestart"
+
+        - name: Remove .NET 11 runtime installer
+          ansible.windows.win_file:
+            path: "C:\\Windows\\Temp\\windowsdesktop-runtime-11-win-x64.exe"
+            state: absent
+
     - name: Check if Google Chrome is already installed
       when: ludus_ghosts_install_chrome | bool
       ansible.windows.win_powershell:
@@ -219,6 +268,15 @@
         - ludus_ghosts_autologon_res is defined and ludus_ghosts_autologon_res.changed
       ansible.windows.win_reboot:
         reboot_timeout: 600
+
+    - name: Start LUX-GHOSTS-Emulation task immediately when user is already logged in
+      when: not (ludus_ghosts_autologon_res is defined and ludus_ghosts_autologon_res.changed)
+      ansible.windows.win_powershell:
+        script: |
+          if (-not (Get-Process -Name 'ghosts' -ErrorAction SilentlyContinue)) {
+            Start-ScheduledTask -TaskName 'LUX-GHOSTS-Emulation' -ErrorAction SilentlyContinue
+          }
+      changed_when: false
 
 - name: Install and configure CMU SEI GHOSTS client on Linux
   when: ansible_os_family != 'Windows'

@@ -4,6 +4,7 @@ ludus_ghosts_win_zip_url: "https://github.com/cmu-sei/GHOSTS/releases/download/{
 ludus_ghosts_linux_zip_url: "https://github.com/cmu-sei/GHOSTS/releases/download/{{ ludus_ghosts_version }}/ghosts-client-universal-linux-x64.zip"
 ludus_ghosts_chrome_msi_url: "https://dl.google.com/dl/chrome/install/googlechromestandaloneenterprise64.msi"
 ludus_ghosts_libreoffice_msi_url: "https://download.documentfoundation.org/libreoffice/stable/26.8.4/win/x86_64/LibreOffice_26.8.4_Win_x86-64.msi"
+ludus_ghosts_dotnet_runtime_url: "https://builds.dotnet.microsoft.com/dotnet/WindowsDesktop/11.0.1/windowsdesktop-runtime-11.0.1-win-x64.exe"
 ludus_ghosts_controller_cache_dir: "/tmp/lux-ghosts-cache"
 
 ludus_ghosts_win_dir: "C:\\opt\\ghosts"
