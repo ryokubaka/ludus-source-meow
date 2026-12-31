@@ -4,6 +4,9 @@
 # `training-control-zone` Caldera. Replace CTRL in `ludus_caldera_server_url` with that
 # Control Zone range number (example: range 1 -> http://10.1.99.10:8888).
 
+defaults:
+  enable_dynamic_wallpaper: false
+
 network:
   inter_vlan_default: DROP
   rules:
