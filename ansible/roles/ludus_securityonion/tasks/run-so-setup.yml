@@ -81,6 +81,13 @@
         exit 0
       fi
     fi
+    # Clean up any leftover bond0 / bond0-slave-* profiles from an earlier interrupted
+    # so-setup attempt so nmcli never returns duplicate UUIDs for bond0-slave-ens19.
+    if command -v nmcli >/dev/null 2>&1; then
+      nmcli -t -f UUID,NAME con show 2>/dev/null \
+        | awk -F: '$2 ~ /^bond0($|-slave-)/ {print $1}' \
+        | xargs -r -n1 nmcli con delete >/dev/null 2>&1 || true
+    fi
     # Truncate BOTH logs. Template first-boot often leaves sosetup.log with
     # "User cancelled setup." AND "Setup completed at ..." — that false-matches
     # completion and skips a real install (empty /opt/so, no so-firewall).
@@ -251,10 +258,10 @@
     ansible_remote_tmp: "{{ ludus_controller_remote_tmp }}"
     ansible_become: false
   register: ludus_so_setup_wait
-  until: ludus_so_setup_wait.rc | int == 0
+  until: ludus_so_setup_wait.rc | int in [0, 1]
   retries: "{{ ((ludus_so_setup_timeout | int) / (ludus_so_setup_poll | int)) | int }}"
   delay: "{{ ludus_so_setup_poll | int }}"
-  failed_when: ludus_so_setup_wait.rc | int == 1
+  failed_when: ludus_so_setup_wait.rc | int != 0
   changed_when: false
   no_log: true
 
