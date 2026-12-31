@@ -1,0 +1,25 @@
+---
+galaxy_info:
+  role_name: ludus_fake_internet_client
+  author: ryokubaka
+  description: >
+    Configure Windows and Linux range hosts (and primary AD Domain Controllers)
+    to resolve external domains via the range Hollownet Fake Internet server,
+    trust its lab Root CA, and disable browser DoH/QUIC bypasses.
+  license: AGPL-3.0-or-later
+  min_ansible_version: "2.14"
+  version: "1.0.0"
+  platforms:
+    - name: Windows
+      versions:
+        - all
+    - name: Debian
+      versions:
+        - all
+  galaxy_tags:
+    - hollownet
+    - fakeinternet
+    - dns
+    - exercise
+    - ludus
+dependencies: []

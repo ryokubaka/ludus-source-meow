@@ -1,0 +1,77 @@
+{
+  "Id": "lux-{{ ludus_ghosts_profile }}",
+  "Status": "Run",
+  "TimeLineHandlers": [
+{% if ludus_ghosts_browse_enabled | bool %}
+    {
+      "HandlerType": "{{ 'BrowserChrome' if ansible_os_family == 'Windows' else 'BrowserFirefox' }}",
+      "Initial": "{{ ludus_ghosts_browse_urls[0] }}",
+      "UtcTimeOn": "00:00:00",
+      "UtcTimeOff": "24:00:00",
+      "HandlerArgs": {
+        "is-headless": {{ 'false' if ansible_os_family == 'Windows' else 'true' }},
+        "stickiness": 60,
+        "stickiness-depth-min": 1,
+        "stickiness-depth-max": 3
+      },
+      "Loop": true,
+      "TimeLineEvents": [
+        {
+          "Command": "random",
+          "CommandArgs": {{ ludus_ghosts_browse_urls | to_json }},
+          "DelayAfter": {{ (ludus_ghosts_interval_minutes | int) * 60000 }},
+          "DelayBefore": 5000
+        }
+      ]
+    }{% if (ludus_ghosts_office_enabled | bool and ansible_os_family == 'Windows') or ansible_os_family == 'Windows' %},{% endif %}
+{% endif %}
+{% if ludus_ghosts_office_enabled | bool and ansible_os_family == 'Windows' %}
+    {
+      "HandlerType": "Command",
+      "Initial": "",
+      "UtcTimeOn": "00:00:00",
+      "UtcTimeOff": "24:00:00",
+      "Loop": true,
+      "TimeLineEvents": [
+        {
+          "Command": "powershell.exe",
+          "CommandArgs": [
+            "-NoProfile",
+            "-WindowStyle",
+            "Hidden",
+            "-ExecutionPolicy",
+            "Bypass",
+            "-File",
+            "{{ ludus_ghosts_win_dir }}\\Invoke-OfficeActivity.ps1",
+            "-Profile",
+            "{{ ludus_ghosts_profile }}"
+          ],
+          "DelayAfter": {{ [((ludus_ghosts_interval_minutes | int) * 60000), 180000] | max }},
+          "DelayBefore": 15000
+        }
+      ]
+    },
+{% endif %}
+{% if ansible_os_family == 'Windows' %}
+    {
+      "HandlerType": "Command",
+      "Initial": "",
+      "UtcTimeOn": "00:00:00",
+      "UtcTimeOff": "24:00:00",
+      "Loop": true,
+      "TimeLineEvents": [
+        {
+          "Command": "random",
+          "CommandArgs": [
+            "whoami",
+            "ipconfig",
+            "dir %USERPROFILE%\\Documents"
+          ],
+          "DelayAfter": {{ [((ludus_ghosts_interval_minutes | int) * 120000), 300000] | max }},
+          "DelayBefore": 30000
+        }
+      ]
+    }
+{% endif %}
+  ]
+}

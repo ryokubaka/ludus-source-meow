@@ -1,7 +1,7 @@
 # yaml-language-server: $schema=https://docs.ludus.cloud/schemas/range-config.json
 # Cyber training exercise range — one Ludus range per blue-team slot.
-# VLAN 10 IT, 20 SOC, 40 OT, 99 Red (Kali + Adaptix + Caldera 5.2.0).
-# VLAN 10 may reach VLAN 99 only on TCP 8888 (Sandcat beacon).
+# VLAN 10 IT, 20 SOC, 40 OT, 50 Fake Internet (Hollownet), 99 Red (Kali + Adaptix + Caldera 5.2.0).
+# VLAN 10 may reach VLAN 99 only on TCP 8888 (Sandcat beacon) and VLAN 50 on DNS/HTTP/HTTPS.
 
 network:
   inter_vlan_default: DROP
@@ -47,6 +47,36 @@ network:
       vlan_dst: 20
       protocol: tcp
       ports: "8220,5055,8443"
+      action: ACCEPT
+    - name: Allow IT DNS to Fake Internet
+      vlan_src: 10
+      vlan_dst: 50
+      protocol: udp
+      ports: 53
+      action: ACCEPT
+    - name: Allow IT DNS TCP to Fake Internet
+      vlan_src: 10
+      vlan_dst: 50
+      protocol: tcp
+      ports: 53
+      action: ACCEPT
+    - name: Allow IT Web to Fake Internet
+      vlan_src: 10
+      vlan_dst: 50
+      protocol: tcp
+      ports: "80,443"
+      action: ACCEPT
+    - name: Allow Red to Fake Internet
+      vlan_src: 99
+      vlan_dst: 50
+      protocol: tcp
+      ports: "53,80,443"
+      action: ACCEPT
+    - name: Allow WireGuard to Fake Internet
+      vlan_src: wireguard
+      vlan_dst: 50
+      protocol: tcp
+      ports: "80,443"
       action: ACCEPT
     - name: Allow WireGuard to SO SOC HTTPS
       vlan_src: wireguard
@@ -98,6 +128,23 @@ network:
       action: ACCEPT
 
 ludus:
+  - vm_name: "{{ range_id }}-inet"
+    hostname: "inet"
+    template: debian-12-x64-server-template
+    vlan: 50
+    ip_last_octet: 10
+    ram_gb: 2
+    cpus: 2
+    linux: true
+    ansible_groups:
+      - exercise_cell_control
+      - exercise_zone_inet
+    testing:
+      snapshot: true
+      block_internet: true
+    roles:
+      - name: ryokubaka.ludus_fake_internet
+
   - vm_name: "{{ range_id }}-caldera"
     hostname: "caldera"
     template: debian-12-x64-server-template
@@ -164,6 +211,12 @@ ludus:
       block_internet: true
     roles:
       - name: ryokubaka.ludus_sysmon
+      - name: ryokubaka.ludus_ad_badblood
+      - name: badsectorlabs.ludus_adcs
+      - name: ryokubaka.ludus_fake_internet_client
+        depends_on:
+          - vm_name: "{{ range_id }}-inet"
+            role: ryokubaka.ludus_fake_internet
       - name: ryokubaka.ludus_so_elastic_agent
         depends_on:
           - vm_name: "{{ range_id }}-so"
@@ -178,6 +231,24 @@ ludus:
             role: ryokubaka.ludus_caldera_server
     role_vars:
       ludus_caldera_agent_group: "blue-it"
+      ludus_badblood_user_count: 350
+      ludus_badblood_random_gpo_count: 12
+      ludus_adcs_esc1: true
+      ludus_adcs_esc2: false
+      ludus_adcs_esc3: false
+      ludus_adcs_esc3_cra: false
+      ludus_adcs_esc4: true
+      ludus_adcs_esc5: false
+      ludus_adcs_esc6: false
+      ludus_adcs_esc7: false
+      ludus_adcs_esc8: true
+      ludus_adcs_esc9: false
+      ludus_adcs_esc10: false
+      ludus_adcs_esc11: false
+      ludus_adcs_esc13: false
+      ludus_adcs_esc14: false
+      ludus_adcs_esc15: false
+      ludus_adcs_esc16: false
 
   - vm_name: "{{ range_id }}-ws01"
     hostname: "WS01"
@@ -199,6 +270,16 @@ ludus:
       block_internet: true
     roles:
       - name: ryokubaka.ludus_sysmon
+      - name: ryokubaka.ludus_fake_internet_client
+        depends_on:
+          - vm_name: "{{ range_id }}-inet"
+            role: ryokubaka.ludus_fake_internet
+      - name: ryokubaka.ludus_ghosts_client
+        depends_on:
+          - vm_name: "{{ range_id }}-dc01"
+            role: ryokubaka.ludus_ad_badblood
+          - vm_name: "{{ range_id }}-inet"
+            role: ryokubaka.ludus_fake_internet
       - name: ryokubaka.ludus_so_elastic_agent
         depends_on:
           - vm_name: "{{ range_id }}-so"
@@ -213,6 +294,9 @@ ludus:
             role: ryokubaka.ludus_caldera_server
     role_vars:
       ludus_caldera_agent_group: "blue-it"
+      ludus_ghosts_profile: "office_worker"
+      ludus_ghosts_domain_name: "MEOW"
+      ludus_ghosts_domain_user: "jsmith"
 
   - vm_name: "{{ range_id }}-ws02"
     hostname: "WS02"
@@ -234,6 +318,16 @@ ludus:
       block_internet: true
     roles:
       - name: ryokubaka.ludus_sysmon
+      - name: ryokubaka.ludus_fake_internet_client
+        depends_on:
+          - vm_name: "{{ range_id }}-inet"
+            role: ryokubaka.ludus_fake_internet
+      - name: ryokubaka.ludus_ghosts_client
+        depends_on:
+          - vm_name: "{{ range_id }}-dc01"
+            role: ryokubaka.ludus_ad_badblood
+          - vm_name: "{{ range_id }}-inet"
+            role: ryokubaka.ludus_fake_internet
       - name: ryokubaka.ludus_so_elastic_agent
         depends_on:
           - vm_name: "{{ range_id }}-so"
@@ -248,6 +342,9 @@ ludus:
             role: ryokubaka.ludus_caldera_server
     role_vars:
       ludus_caldera_agent_group: "blue-it"
+      ludus_ghosts_profile: "executive"
+      ludus_ghosts_domain_name: "MEOW"
+      ludus_ghosts_domain_user: "mgarcia"
 
   - vm_name: "{{ range_id }}-analyst01"
     hostname: "ANALYST01"
@@ -269,6 +366,10 @@ ludus:
       block_internet: true
     roles:
       - name: ryokubaka.ludus_sysmon
+      - name: ryokubaka.ludus_fake_internet_client
+        depends_on:
+          - vm_name: "{{ range_id }}-inet"
+            role: ryokubaka.ludus_fake_internet
       - name: ryokubaka.ludus_so_elastic_agent
         depends_on:
           - vm_name: "{{ range_id }}-so"

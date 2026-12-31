@@ -1,0 +1,60 @@
+---
+# Upstream BadBlood ZIP URL (no Git client required on the Domain Controller).
+ludus_badblood_zip_url: "https://github.com/davidprowe/BadBlood/archive/refs/heads/master.zip"
+ludus_badblood_work_dir: "C:\\Windows\\Temp\\BadBlood"
+ludus_badblood_marker_file: "C:\\ProgramData\\ludus_ad_badblood.done"
+ludus_badblood_force: false
+
+# Number of synthetic domain users to generate via BadBlood (default 350 balances
+# realistic enterprise scale with fast 2-4 minute Ludus range deployment).
+ludus_badblood_user_count: 350
+ludus_badblood_group_count: 60
+
+# Generate randomized realistic corporate GPOs linked to domain OUs.
+ludus_badblood_create_random_gpos: true
+ludus_badblood_random_gpo_count: 12
+
+# Deterministic domain accounts created for GHOSTS constant user emulation.
+ludus_badblood_npc_ou: "EmulatedUsers"
+ludus_badblood_npc_password: "WaterOps2026!"
+ludus_badblood_npc_users:
+  - username: jsmith
+    given_name: Jordan
+    surname: Smith
+    department: Water Operations
+    title: Plant Operations Analyst
+  - username: mgarcia
+    given_name: Maria
+    surname: Garcia
+    department: Executive Leadership
+    title: Deputy Utilities Director
+  - username: dchen
+    given_name: David
+    surname: Chen
+    department: Engineering
+    title: Control Systems Engineer
+  - username: kpatel
+    given_name: Kavita
+    surname: Patel
+    department: Finance
+    title: Senior Budget Analyst
+  - username: rthompson
+    given_name: Robert
+    surname: Thompson
+    department: Information Technology
+    title: Systems Administrator
+  - username: alopez
+    given_name: Andrea
+    surname: Lopez
+    department: Customer Billing
+    title: Billing Operations Lead
+  - username: bnguyen
+    given_name: Brian
+    surname: Nguyen
+    department: Field Maintenance
+    title: SCADA Field Technician
+  - username: swilliams
+    given_name: Samantha
+    surname: Williams
+    department: Compliance
+    title: Environmental Compliance Specialist

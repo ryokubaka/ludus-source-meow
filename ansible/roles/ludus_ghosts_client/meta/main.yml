@@ -1,0 +1,25 @@
+---
+galaxy_info:
+  role_name: ludus_ghosts_client
+  author: ryokubaka
+  description: >
+    Install and configure the CMU SEI GHOSTS user-emulation client on Windows
+    and Linux workstations with domain AutoLogon, continuous Fake Internet web
+    browsing, and Microsoft Office / LibreOffice (Word & PowerPoint) activity.
+  license: AGPL-3.0-or-later
+  min_ansible_version: "2.14"
+  version: "1.0.0"
+  platforms:
+    - name: Windows
+      versions:
+        - all
+    - name: Debian
+      versions:
+        - all
+  galaxy_tags:
+    - ghosts
+    - emulation
+    - npc
+    - exercise
+    - ludus
+dependencies: []

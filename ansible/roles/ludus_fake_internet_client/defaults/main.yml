@@ -1,0 +1,6 @@
+---
+# Optional explicit IP override; otherwise auto-discovered from the Ludus VM running ludus_fake_internet.
+ludus_fake_internet_ip: ""
+ludus_fake_internet_http_port: 80
+ludus_fake_internet_configure_dc_forwarder: true
+ludus_fake_internet_configure_browser_policies: true

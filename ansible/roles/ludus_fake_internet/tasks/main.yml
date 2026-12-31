@@ -1,0 +1,195 @@
+---
+- name: Install Hollownet system dependencies
+  ansible.builtin.apt:
+    name:
+      - python3
+      - python3-venv
+      - python3-pip
+      - git
+      - curl
+      - ca-certificates
+      - qemu-guest-agent
+    state: present
+    update_cache: true
+
+- name: Ensure qemu-guest-agent is running for LUX out-of-band inspection
+  ansible.builtin.service:
+    name: qemu-guest-agent
+    state: started
+    enabled: true
+  failed_when: false
+
+- name: Create hollownet system user
+  ansible.builtin.user:
+    name: "{{ ludus_fake_internet_user }}"
+    system: true
+    home: /var/lib/hollownet
+    create_home: true
+    shell: /usr/sbin/nologin
+
+- name: Ensure Hollownet directories exist
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: "{{ ludus_fake_internet_user }}"
+    group: "{{ ludus_fake_internet_user }}"
+    mode: "0755"
+  loop:
+    - "{{ ludus_fake_internet_install_dir }}"
+    - /var/lib/hollownet
+    - "{{ ludus_fake_internet_state_dir }}"
+    - "{{ ludus_fake_internet_packs_dir }}"
+    - "{{ ludus_fake_internet_custom_dir }}"
+
+- name: Clone upstream simeononsecurity/Hollownet repository
+  ansible.builtin.git:
+    repo: "{{ ludus_fake_internet_repo }}"
+    dest: "{{ ludus_fake_internet_install_dir }}/src"
+    version: "{{ ludus_fake_internet_version }}"
+    depth: 1
+    update: false
+
+- name: Install Hollownet into Python virtualenv
+  ansible.builtin.command:
+    cmd: "{{ item }}"
+    creates: "{{ ludus_fake_internet_install_dir }}/venv/bin/hollownet"
+  loop:
+    - "python3 -m venv {{ ludus_fake_internet_install_dir }}/venv"
+    - "{{ ludus_fake_internet_install_dir }}/venv/bin/pip install --no-cache-dir {{ ludus_fake_internet_install_dir }}/src"
+
+- name: Copy extended 260+ predefined websites catalog
+  when: ludus_fake_internet_merge_extra_sites | bool
+  ansible.builtin.copy:
+    src: extra-sites.json
+    dest: "{{ ludus_fake_internet_install_dir }}/extra-sites.json"
+    mode: "0644"
+
+- name: Merge extended website catalog into Hollownet sites.json (370+ predefined sites)
+  when: ludus_fake_internet_merge_extra_sites | bool
+  ansible.builtin.command:
+    argv:
+      - "{{ ludus_fake_internet_install_dir }}/venv/bin/python3"
+      - -c
+      - |
+        import json, pathlib
+        extra = json.loads(pathlib.Path("{{ ludus_fake_internet_install_dir }}/extra-sites.json").read_text("utf-8"))
+        extra_sites = extra.get("sites", extra)
+        targets = list(pathlib.Path("{{ ludus_fake_internet_install_dir }}/venv").glob("**/hollownet/data/sites.json"))
+        for target in targets:
+          base = json.loads(target.read_text("utf-8"))
+          sites = base.get("sites", []) if isinstance(base, dict) else base
+          seen = {s["host"].strip().lower() for s in sites if isinstance(s, dict) and s.get("host")}
+          added = 0
+          for item in extra_sites:
+            h = str(item.get("host", "")).strip().lower()
+            if h and h not in seen:
+              sites.append(item)
+              seen.add(h)
+              added += 1
+          if added > 0:
+            payload = {"sites": sites} if isinstance(base, dict) else sites
+            target.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+          print(f"{target}: total={len(sites)} added={added}")
+  register: ludus_fake_internet_merge_res
+  changed_when: "'added=0' not in ludus_fake_internet_merge_res.stdout"
+
+- name: Seed scenario-specific custom web overlays
+  when: ludus_fake_internet_seed_scenario_pages | bool
+  block:
+    - name: Create custom overlay host directories
+      ansible.builtin.file:
+        path: "{{ ludus_fake_internet_custom_dir }}/{{ item.host }}"
+        state: directory
+        owner: "{{ ludus_fake_internet_user }}"
+        group: "{{ ludus_fake_internet_user }}"
+        mode: "0755"
+      loop:
+        - { host: "ironwater-municipal.gov" }
+        - { host: "epa-water-alerts.gov" }
+        - { host: "scada-vendor-updates.com" }
+
+    - name: Write scenario custom HTML front pages
+      ansible.builtin.copy:
+        dest: "{{ ludus_fake_internet_custom_dir }}/{{ item.host }}/index.html"
+        owner: "{{ ludus_fake_internet_user }}"
+        group: "{{ ludus_fake_internet_user }}"
+        mode: "0644"
+        force: false
+        content: "{{ item.html }}"
+      loop:
+        - host: "ironwater-municipal.gov"
+          html: |
+            <!doctype html><html lang="en"><head><meta charset="utf-8"><title>Iron Water Municipal Authority</title>
+            <style>body{font-family:system-ui,sans-serif;max-width:860px;margin:40px auto;padding:0 20px;color:#0f172a;background:#f8fafc}header{border-bottom:3px solid #1d4ed8;padding-bottom:12px}main{background:#fff;border:1px solid #e2e8f0;border-radius:8px;padding:24px;margin-top:20px}</style></head>
+            <body><header><h1>Iron Water Municipal Water Authority</h1><p>Public Operations &amp; Employee Portal</p></header>
+            <main><h2>System Status: Normal Operations</h2><p>Treatment plants #1 and #2 are operating within standard turbidity and chlorine dosing bands. Scheduled quarterly filter backwash begins Thursday at 02:00 local.</p>
+            <ul><li><a href="https://epa-water-alerts.gov/">EPA Water Sector Advisories</a></li><li><a href="https://scada-vendor-updates.com/">Control Systems Firmware Portal</a></li><li><a href="https://regional-weather.org/">Regional Weather &amp; Watershed Forecast</a></li></ul></main></body></html>
+        - host: "epa-water-alerts.gov"
+          html: |
+            <!doctype html><html lang="en"><head><meta charset="utf-8"><title>EPA Water Sector Cybersecurity Bulletins</title>
+            <style>body{font-family:system-ui,sans-serif;max-width:860px;margin:40px auto;padding:0 20px;color:#0f172a;background:#f8fafc}header{border-bottom:3px solid #047857;padding-bottom:12px}main{background:#fff;border:1px solid #e2e8f0;border-radius:8px;padding:24px;margin-top:20px}</style></head>
+            <body><header><h1>Water Sector Infrastructure Advisories</h1><p>Routine Security &amp; Compliance Bulletins</p></header>
+            <main><h2>Advisory WS-2026-04: ICS Remote Access &amp; Certificate Hygiene</h2><p>Municipal water utilities are advised to audit Active Directory Certificate Services templates, enforce network segmentation between IT and OT VLANs, and verify Modbus TCP controller access lists.</p>
+            <p><a href="https://cisa.gov/">CISA Advisories</a> &middot; <a href="https://cve-feed.org/">CVE Feed</a> &middot; <a href="https://ironwater-municipal.gov/">Iron Water Municipal Authority</a></p></main></body></html>
+        - host: "scada-vendor-updates.com"
+          html: |
+            <!doctype html><html lang="en"><head><meta charset="utf-8"><title>Industrial SCADA Firmware &amp; HMI Support</title>
+            <style>body{font-family:system-ui,sans-serif;max-width:860px;margin:40px auto;padding:0 20px;color:#0f172a;background:#f8fafc}header{border-bottom:3px solid #b45309;padding-bottom:12px}main{background:#fff;border:1px solid #e2e8f0;border-radius:8px;padding:24px;margin-top:20px}</style></head>
+            <body><header><h1>Industrial Control Firmware &amp; Release Notes</h1><p>OpenPLC &amp; FUXA HMI Engineering Support</p></header>
+            <main><h2>Latest Maintenance Releases</h2><p>All control-zone updates require a scheduled maintenance window and verification with the Plant System Owner prior to deployment.</p>
+            <p><a href="https://epa-water-alerts.gov/">Sector Advisories</a> &middot; <a href="https://nist.gov/">NIST SP 800-82</a></p></main></body></html>
+
+- name: Initialize Hollownet PKI root CA
+  ansible.builtin.command:
+    cmd: "{{ ludus_fake_internet_install_dir }}/venv/bin/hollownet pki init --state {{ ludus_fake_internet_state_dir }}"
+    creates: "{{ ludus_fake_internet_state_dir }}/pki/root/root.crt"
+  become: true
+  become_user: "{{ ludus_fake_internet_user }}"
+
+- name: Disable systemd-resolved stub listener if occupying port 53
+  block:
+    - name: Check if systemd-resolved is active
+      ansible.builtin.command: systemctl is-active systemd-resolved
+      register: ludus_fake_internet_resolved
+      failed_when: false
+      changed_when: false
+
+    - name: Configure resolved.conf.d to free UDP/TCP 53
+      when: ludus_fake_internet_resolved.rc == 0
+      ansible.builtin.copy:
+        dest: /etc/systemd/resolved.conf.d/99-hollownet.conf
+        mode: "0644"
+        content: |
+          [Resolve]
+          DNSStubListener=no
+      register: ludus_fake_internet_resolved_cfg
+
+    - name: Restart systemd-resolved after disabling stub listener
+      when: ludus_fake_internet_resolved.rc == 0 and ludus_fake_internet_resolved_cfg.changed
+      ansible.builtin.service:
+        name: systemd-resolved
+        state: restarted
+
+- name: Install Hollownet systemd unit
+  ansible.builtin.template:
+    src: hollownet.service.j2
+    dest: /etc/systemd/system/hollownet.service
+    mode: "0644"
+  register: ludus_fake_internet_unit
+
+- name: Enable and start Hollownet service
+  ansible.builtin.systemd:
+    name: hollownet
+    enabled: true
+    state: "{{ 'restarted' if ludus_fake_internet_unit.changed else 'started' }}"
+    daemon_reload: true
+
+- name: Verify Hollownet health and root CA endpoint
+  ansible.builtin.uri:
+    url: "{{ item }}"
+    status_code: 200
+  loop:
+    - "http://127.0.0.1:{{ ludus_fake_internet_http_port }}/_hn/health"
+    - "http://127.0.0.1:{{ ludus_fake_internet_http_port }}/_hn/root.crt"
+  retries: 10
+  delay: 2

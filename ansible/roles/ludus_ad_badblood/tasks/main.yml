@@ -1,0 +1,202 @@
+---
+- name: Check BadBlood completion marker
+  ansible.windows.win_stat:
+    path: "{{ ludus_badblood_marker_file }}"
+  register: ludus_badblood_marker
+  changed_when: false
+
+- name: Ensure EmulatedUsers OU and deterministic NPC domain accounts exist
+  ansible.windows.win_powershell:
+    script: |
+      $ErrorActionPreference = 'Stop'
+      Import-Module ActiveDirectory
+
+      $domain = Get-ADDomain
+      $rootDn = $domain.DistinguishedName
+      $ouName = '{{ ludus_badblood_npc_ou }}'
+      $ouDn = "OU=$ouName,$rootDn"
+
+      if (-not (Get-ADOrganizationalUnit -LDAPFilter "(ou=$ouName)" -SearchBase $rootDn -ErrorAction SilentlyContinue)) {
+        New-ADOrganizationalUnit -Name $ouName -Path $rootDn -ProtectedFromAccidentalDeletion $false
+      }
+
+      $secPass = ConvertTo-SecureString '{{ ludus_badblood_npc_password }}' -AsPlainText -Force
+      $users = '{{ ludus_badblood_npc_users | to_json }}' | ConvertFrom-Json
+      foreach ($u in $users) {
+        $existing = Get-ADUser -Filter "SamAccountName -eq '$($u.username)'" -ErrorAction SilentlyContinue
+        if (-not $existing) {
+          New-ADUser `
+            -Name "$($u.given_name) $($u.surname)" `
+            -GivenName $u.given_name `
+            -Surname $u.surname `
+            -SamAccountName $u.username `
+            -UserPrincipalName "$($u.username)@$($domain.DNSRoot)" `
+            -DisplayName "$($u.given_name) $($u.surname)" `
+            -Department $u.department `
+            -Title $u.title `
+            -Path $ouDn `
+            -AccountPassword $secPass `
+            -Enabled $true `
+            -PasswordNeverExpires $true
+        }
+      }
+      Write-Output "EmulatedUsers ensured: $($users.Count)"
+
+- name: Populate Active Directory via BadBlood and randomized GPOs
+  when: ludus_badblood_force | bool or not ludus_badblood_marker.stat.exists
+  block:
+    - name: Ensure BadBlood temporary workspace exists
+      ansible.windows.win_file:
+        path: "{{ ludus_badblood_work_dir }}"
+        state: directory
+
+    - name: Download BadBlood repository archive
+      ansible.windows.win_get_url:
+        url: "{{ ludus_badblood_zip_url }}"
+        dest: "{{ ludus_badblood_work_dir }}\\badblood.zip"
+        timeout: 180
+
+    - name: Extract BadBlood archive
+      community.windows.win_unzip:
+        src: "{{ ludus_badblood_work_dir }}\\badblood.zip"
+        dest: "{{ ludus_badblood_work_dir }}"
+        delete_archive: true
+
+    - name: Run BadBlood non-interactively with configured scale
+      ansible.windows.win_powershell:
+        script: |
+          $ErrorActionPreference = 'Stop'
+          Import-Module ActiveDirectory
+
+          $root = Get-ChildItem -Path '{{ ludus_badblood_work_dir }}' -Directory |
+            Where-Object { Test-Path (Join-Path $_.FullName 'Invoke-BadBlood.ps1') } |
+            Select-Object -First 1
+          if (-not $root) {
+            throw "Could not locate Invoke-BadBlood.ps1 under {{ ludus_badblood_work_dir }}"
+          }
+
+          $targetUsers = [int]{{ ludus_badblood_user_count }}
+          $targetGroups = [int]{{ ludus_badblood_group_count }}
+
+          # Patch CreateUsers.ps1 / Invoke-BadBlood.ps1 to use the configured user/group counts
+          # instead of the interactive 2500-user default so deploy stays fast and deterministic.
+          $createUsersScript = Get-ChildItem -Path $root.FullName -Recurse -Filter '*CreateUsers*.ps1' | Select-Object -First 1
+          if ($createUsersScript) {
+            $txt = Get-Content -Path $createUsersScript.FullName -Raw
+            $txt = $txt -replace 'Get-Random\s+-Minimum\s+\d+\s+-Maximum\s+\d+', "$targetUsers"
+            $txt = $txt -replace '\$NumOfUsers\s*=\s*\d+', "`$NumOfUsers = $targetUsers"
+            Set-Content -Path $createUsersScript.FullName -Value $txt -Encoding UTF8
+          }
+
+          $createGroupsScript = Get-ChildItem -Path $root.FullName -Recurse -Filter '*CreateGroups*.ps1' | Select-Object -First 1
+          if ($createGroupsScript) {
+            $gtxt = Get-Content -Path $createGroupsScript.FullName -Raw
+            $gtxt = $gtxt -replace 'Get-Random\s+-Minimum\s+\d+\s+-Maximum\s+\d+', "$targetGroups"
+            Set-Content -Path $createGroupsScript.FullName -Value $gtxt -Encoding UTF8
+          }
+
+          Push-Location $root.FullName
+          try {
+            $invokePath = Join-Path $root.FullName 'Invoke-BadBlood.ps1'
+            $invokeTxt = Get-Content -Path $invokePath -Raw
+            if ($invokeTxt -match '\[switch\]\$NonInteractive|NonInteractive') {
+              & $invokePath -NonInteractive -UserCount $targetUsers -ErrorAction Continue
+            } else {
+              # Bypass interactive Read-Host confirmation in older BadBlood snapshots
+              $patched = Join-Path $root.FullName 'Invoke-BadBlood-Auto.ps1'
+              $autoTxt = $invokeTxt -replace 'Read-Host[^\r\n]*', '"badblood"'
+              Set-Content -Path $patched -Value $autoTxt -Encoding UTF8
+              & $patched -ErrorAction Continue
+            }
+          } finally {
+            Pop-Location
+          }
+
+          # Guarantee at least ludus_badblood_user_count synthetic users exist even if
+          # upstream script signatures change.
+          $currentUsers = (Get-ADUser -Filter *).Count
+          if ($currentUsers -lt $targetUsers) {
+            $domain = Get-ADDomain
+            $rootDn = $domain.DistinguishedName
+            $depts = @('Operations', 'Finance', 'Engineering', 'HR', 'IT', 'Facilities', 'Compliance', 'Billing')
+            foreach ($d in $depts) {
+              if (-not (Get-ADOrganizationalUnit -LDAPFilter "(ou=$d)" -SearchBase $rootDn -ErrorAction SilentlyContinue)) {
+                New-ADOrganizationalUnit -Name $d -Path $rootDn -ProtectedFromAccidentalDeletion $false
+              }
+            }
+            $needed = $targetUsers - $currentUsers
+            $secPass = ConvertTo-SecureString 'CorpUser2026!#' -AsPlainText -Force
+            for ($i = 1; $i -le $needed; $i++) {
+              $dept = $depts[$i % $depts.Count]
+              $sam = "emp{0:D4}" -f $i
+              if (-not (Get-ADUser -Filter "SamAccountName -eq '$sam'" -ErrorAction SilentlyContinue)) {
+                New-ADUser `
+                  -Name "Employee $i" `
+                  -SamAccountName $sam `
+                  -UserPrincipalName "$sam@$($domain.DNSRoot)" `
+                  -Department $dept `
+                  -Path "OU=$dept,$rootDn" `
+                  -AccountPassword $secPass `
+                  -Enabled $true `
+                  -PasswordNeverExpires $true
+              }
+            }
+          }
+          Write-Output "Total AD users: $((Get-ADUser -Filter *).Count); Groups: $((Get-ADGroup -Filter *).Count)"
+
+    - name: Create randomized realistic corporate GPOs linked to domain OUs
+      when: ludus_badblood_create_random_gpos | bool
+      ansible.windows.win_powershell:
+        script: |
+          $ErrorActionPreference = 'Stop'
+          Import-Module ActiveDirectory
+          Import-Module GroupPolicy
+
+          $domain = Get-ADDomain
+          $ous = @(Get-ADOrganizationalUnit -Filter * | Where-Object { $_.Name -ne 'Domain Controllers' })
+          $templates = @(
+            @{ Name = 'CORP-Workstation-ScreenLock-Policy'; Key = 'HKCU\Software\Policies\Microsoft\Windows\Control Panel\Desktop'; Value = 'ScreenSaveTimeOut'; Type = 'String'; Data = '900' },
+            @{ Name = 'CORP-Legal-Logon-Banner'; Key = 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System'; Value = 'legalnoticecaption'; Type = 'String'; Data = 'Authorized Use Notice' },
+            @{ Name = 'CORP-PowerShell-ScriptBlock-Audit'; Key = 'HKLM\SOFTWARE\Policies\Microsoft\Windows\PowerShell\ScriptBlockLogging'; Value = 'EnableScriptBlockLogging'; Type = 'DWord'; Data = 1 },
+            @{ Name = 'CORP-Browser-Intranet-Homepage'; Key = 'HKLM\SOFTWARE\Policies\Microsoft\Edge'; Value = 'HomepageLocation'; Type = 'String'; Data = 'https://ironwater-municipal.gov/' },
+            @{ Name = 'FIN-Share-Drive-Baseline'; Key = 'HKCU\Software\Policies\IronWater\Finance'; Value = 'DefaultShare'; Type = 'String'; Data = '\\DC01\Finance' },
+            @{ Name = 'OPS-HMI-Browser-Defaults'; Key = 'HKCU\Software\Policies\IronWater\Ops'; Value = 'PortalUrl'; Type = 'String'; Data = 'https://ironwater-municipal.gov/' },
+            @{ Name = 'ENG-CAD-Temp-Cleanup'; Key = 'HKCU\Software\Policies\IronWater\Engineering'; Value = 'RetentionDays'; Type = 'DWord'; Data = 30 },
+            @{ Name = 'IT-Legacy-WinRM-Audit'; Key = 'HKLM\SOFTWARE\Policies\Microsoft\Windows\WinRM\Service'; Value = 'AllowAutoConfig'; Type = 'DWord'; Data = 1 },
+            @{ Name = 'HR-Portal-Bookmarks'; Key = 'HKCU\Software\Policies\IronWater\HR'; Value = 'HandbookUrl'; Type = 'String'; Data = 'https://ironwater-municipal.gov/hr' },
+            @{ Name = 'SEC-USB-Removable-ReadOnly'; Key = 'HKLM\SOFTWARE\Policies\Microsoft\Windows\RemovableStorageDevices'; Value = 'Deny_Write'; Type = 'DWord'; Data = 1 },
+            @{ Name = 'BILLING-Print-Spooler-Audit'; Key = 'HKLM\SOFTWARE\Policies\Microsoft\Windows NT\Printers'; Value = 'RegisterSpoolerRemoteRpcEndPoint'; Type = 'DWord'; Data = 1 },
+            @{ Name = 'COMPLIANCE-NTP-Sync-Policy'; Key = 'HKLM\SOFTWARE\Policies\Microsoft\W32time\TimeProviders\NtpClient'; Value = 'Enabled'; Type = 'DWord'; Data = 1 }
+          )
+
+          $count = [Math]::Min([int]{{ ludus_badblood_random_gpo_count }}, $templates.Count)
+          for ($i = 0; $i -lt $count; $i++) {
+            $tpl = $templates[$i]
+            $gpo = Get-GPO -Name $tpl.Name -ErrorAction SilentlyContinue
+            if (-not $gpo) {
+              $gpo = New-GPO -Name $tpl.Name -Comment "Enterprise baseline policy generated for cyber training range realism."
+            }
+            try {
+              Set-GPRegistryValue -Name $tpl.Name -Key $tpl.Key -ValueName $tpl.Value -Type $tpl.Type -Value $tpl.Data | Out-Null
+            } catch {
+              # Continue if a specific policy key is already populated
+            }
+            if ($ous.Count -gt 0) {
+              $targetOu = $ous[$i % $ous.Count].DistinguishedName
+              $existingLinks = (Get-GPInheritance -Target $targetOu).GpoLinks | Where-Object { $_.DisplayName -eq $tpl.Name }
+              if (-not $existingLinks) {
+                New-GPLink -Name $tpl.Name -Target $targetOu -LinkEnabled Yes | Out-Null
+              }
+            }
+          }
+          Write-Output "Configured $count randomized enterprise GPOs."
+
+    - name: Remove BadBlood temporary directory
+      ansible.windows.win_file:
+        path: "{{ ludus_badblood_work_dir }}"
+        state: absent
+
+    - name: Write idempotency marker
+      ansible.windows.win_copy:
+        content: "ludus_ad_badblood completed at {{ ansible_date_time.iso8601 | default('now') }} (users={{ ludus_badblood_user_count }})\n"
+        dest: "{{ ludus_badblood_marker_file }}"

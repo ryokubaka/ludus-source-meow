@@ -1,0 +1,29 @@
+[Unit]
+Description=Hollownet Offline Fake Internet Service
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User={{ ludus_fake_internet_user }}
+Group={{ ludus_fake_internet_user }}
+ExecStart={{ ludus_fake_internet_install_dir }}/venv/bin/hollownet serve \
+  --state {{ ludus_fake_internet_state_dir }} \
+  --packs {{ ludus_fake_internet_packs_dir }} \
+  --custom {{ ludus_fake_internet_custom_dir }} \
+  --answer-ip {{ ludus_fake_internet_answer_ip }} \
+  --http-port {{ ludus_fake_internet_http_port }} \
+  --https-port {{ ludus_fake_internet_https_port }} \
+  --dns-port {{ ludus_fake_internet_dns_port }} \
+  --latency-profile {{ ludus_fake_internet_latency_profile }} \
+  --latency-vary \
+  --seed {{ ludus_fake_internet_seed }}
+Restart=on-failure
+RestartSec=3
+AmbientCapabilities=CAP_NET_BIND_SERVICE
+CapabilityBoundingSet=CAP_NET_BIND_SERVICE
+NoNewPrivileges=true
+ReadWritePaths=/var/lib/hollownet
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,111 @@
+---
+- name: Discover Fake Internet (Hollownet) VM IP from Ludus config
+  when: ludus_fake_internet_ip | default('') | length == 0
+  ansible.builtin.set_fact:
+    _inet_vms: >-
+      {{
+        ludus | default([])
+        | selectattr('roles', 'defined')
+        | selectattr('roles', 'search', 'ludus_fake_internet(?!_client)')
+        | list
+      }}
+
+- name: Set resolved Fake Internet IP
+  ansible.builtin.set_fact:
+    _resolved_fake_internet_ip: >-
+      {{
+        ludus_fake_internet_ip
+        if (ludus_fake_internet_ip | default('') | length > 0)
+        else (
+          '10.' ~ (range_second_octet | string) ~ '.' ~ (_inet_vms[0].vlan | string) ~ '.' ~ (_inet_vms[0].ip_last_octet | string)
+          if (_inet_vms | default([]) | length > 0)
+          else ''
+        )
+      }}
+
+- name: Fail if Fake Internet IP could not be resolved
+  ansible.builtin.fail:
+    msg: "Set ludus_fake_internet_ip or include a VM with role ryokubaka.ludus_fake_internet in the range config."
+  when: _resolved_fake_internet_ip | length == 0
+
+- name: Configure Windows host for Hollownet Fake Internet
+  when: ansible_os_family == 'Windows'
+  block:
+    - name: Configure AD Domain Controller DNS forwarder to Hollownet
+      when: ludus_fake_internet_configure_dc_forwarder | bool
+      ansible.windows.win_powershell:
+        script: |
+          $ErrorActionPreference = 'Stop'
+          if (Get-Service -Name 'DNS' -ErrorAction SilentlyContinue) {
+            Import-Module DnsServer -ErrorAction Stop
+            Set-DnsServerForwarder -IPAddress '{{ _resolved_fake_internet_ip }}' -UseRootHint $false -ErrorAction Stop
+            Write-Output "Configured DNS forwarder -> {{ _resolved_fake_internet_ip }}"
+          } else {
+            Write-Output "DNS Server service not installed on this host; skipping forwarder."
+          }
+
+    - name: Download and trust Hollownet Root CA in LocalMachine\Root
+      ansible.windows.win_powershell:
+        script: |
+          $ErrorActionPreference = 'Stop'
+          $crtPath = 'C:\ProgramData\hollownet-root.crt'
+          Invoke-WebRequest -Uri 'http://{{ _resolved_fake_internet_ip }}:{{ ludus_fake_internet_http_port }}/_hn/root.crt' -OutFile $crtPath -UseBasicParsing -TimeoutSec 30
+          Import-Certificate -FilePath $crtPath -CertStoreLocation Cert:\LocalMachine\Root | Out-Null
+          Write-Output "Installed Hollownet Root CA from {{ _resolved_fake_internet_ip }}"
+
+    - name: Configure Chrome, Edge, and Firefox enterprise trust policies (disable DoH/QUIC)
+      when: ludus_fake_internet_configure_browser_policies | bool
+      ansible.windows.win_powershell:
+        script: |
+          $ErrorActionPreference = 'Stop'
+          foreach ($base in @('HKLM:\SOFTWARE\Policies\Google\Chrome', 'HKLM:\SOFTWARE\Policies\Microsoft\Edge')) {
+            if (-not (Test-Path $base)) { New-Item -Path $base -Force | Out-Null }
+            Set-ItemProperty -Path $base -Name 'DnsOverHttpsMode' -Value 'off' -Type String
+            Set-ItemProperty -Path $base -Name 'QuicAllowed' -Value 0 -Type DWord
+            Set-ItemProperty -Path $base -Name 'SafeBrowsingProtectionLevel' -Value 0 -Type DWord
+            Set-ItemProperty -Path $base -Name 'ComponentUpdatesEnabled' -Value 0 -Type DWord
+            Set-ItemProperty -Path $base -Name 'MetricsReportingEnabled' -Value 0 -Type DWord
+            Set-ItemProperty -Path $base -Name 'DefaultBrowserSettingEnabled' -Value 0 -Type DWord
+          }
+
+          $ffDirs = @(
+            'C:\Program Files\Mozilla Firefox\distribution',
+            'C:\Program Files (x86)\Mozilla Firefox\distribution'
+          )
+          $ffPolicies = @{
+            policies = @{
+              Certificates = @{
+                ImportEnterpriseRoots = $true
+                Install = @('C:/ProgramData/hollownet-root.crt')
+              }
+              DNSOverHTTPS = @{ Enabled = $false; Locked = $true }
+              DisableEncryptedClientHello = $true
+              CaptivePortal = $false
+              DisableAppUpdate = $true
+              DisableTelemetry = $true
+              DontCheckDefaultBrowser = $true
+              Preferences = @{
+                'security.OCSP.enabled' = @{ Value = 0; Status = 'locked' }
+              }
+            }
+          } | ConvertTo-Json -Depth 6
+          foreach ($dir in $ffDirs) {
+            if (Test-Path (Split-Path $dir -Parent)) {
+              New-Item -Path $dir -ItemType Directory -Force | Out-Null
+              Set-Content -Path (Join-Path $dir 'policies.json') -Value $ffPolicies -Encoding UTF8
+            }
+          }
+
+- name: Configure Linux host for Hollownet Fake Internet
+  when: ansible_os_family != 'Windows'
+  block:
+    - name: Download Hollownet Root CA into system trust store
+      ansible.builtin.get_url:
+        url: "http://{{ _resolved_fake_internet_ip }}:{{ ludus_fake_internet_http_port }}/_hn/root.crt"
+        dest: /usr/local/share/ca-certificates/hollownet-root.crt
+        mode: "0644"
+      register: ludus_fake_internet_linux_ca
+
+    - name: Refresh Linux CA certificates
+      when: ludus_fake_internet_linux_ca.changed
+      ansible.builtin.command: update-ca-certificates

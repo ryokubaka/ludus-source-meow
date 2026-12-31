@@ -1,0 +1,202 @@
+---
+- name: Install and configure CMU SEI GHOSTS client on Windows
+  when: ansible_os_family == 'Windows'
+  block:
+    - name: Ensure GHOSTS installation directories exist
+      ansible.windows.win_file:
+        path: "{{ item }}"
+        state: directory
+      loop:
+        - "{{ ludus_ghosts_win_dir }}"
+        - "{{ ludus_ghosts_win_dir }}\\config"
+
+    - name: Check if GHOSTS client binary is already installed
+      ansible.windows.win_stat:
+        path: "{{ ludus_ghosts_win_dir }}\\ghosts.exe"
+      register: ludus_ghosts_win_exe
+
+    - name: Download and extract CMU SEI GHOSTS Windows x64 client
+      when: not ludus_ghosts_win_exe.stat.exists
+      block:
+        - name: Download GHOSTS Windows release zip
+          ansible.windows.win_get_url:
+            url: "{{ ludus_ghosts_win_zip_url }}"
+            dest: "C:\\Windows\\Temp\\ghosts-win-x64.zip"
+            timeout: 300
+
+        - name: Extract GHOSTS zip into temporary folder
+          community.windows.win_unzip:
+            src: "C:\\Windows\\Temp\\ghosts-win-x64.zip"
+            dest: "C:\\Windows\\Temp\\ghosts-extract"
+            delete_archive: true
+
+        - name: Move GHOSTS binaries into installation directory
+          ansible.windows.win_powershell:
+            script: |
+              $ErrorActionPreference = 'Stop'
+              $exe = Get-ChildItem -Path 'C:\Windows\Temp\ghosts-extract' -Recurse -Filter 'ghosts.exe' | Select-Object -First 1
+              if (-not $exe) { throw 'ghosts.exe not found inside extracted GHOSTS archive' }
+              Copy-Item -Path (Join-Path $exe.DirectoryName '*') -Destination '{{ ludus_ghosts_win_dir }}' -Recurse -Force
+              Remove-Item -Path 'C:\Windows\Temp\ghosts-extract' -Recurse -Force
+
+    - name: Ensure Google Chrome is installed for GHOSTS BrowserChrome handler
+      when: ludus_ghosts_install_chrome | bool
+      ansible.windows.win_powershell:
+        script: |
+          if (-not (Test-Path 'C:\Program Files\Google\Chrome\Application\chrome.exe') -and -not (Test-Path 'C:\Program Files (x86)\Google\Chrome\Application\chrome.exe')) {
+            if (Get-Command choco -ErrorAction SilentlyContinue) {
+              choco install googlechrome -y --no-progress --ignore-checksums | Out-Null
+            } elseif (Get-Command winget -ErrorAction SilentlyContinue) {
+              winget install --id Google.Chrome --silent --accept-package-agreements --accept-source-agreements | Out-Null
+            } else {
+              $msi = 'C:\Windows\Temp\googlechromestandaloneenterprise64.msi'
+              Invoke-WebRequest -Uri 'https://dl.google.com/dl/chrome/install/googlechromestandaloneenterprise64.msi' -OutFile $msi -UseBasicParsing -TimeoutSec 300
+              Start-Process msiexec.exe -ArgumentList "/i `"$msi`" /qn /norestart" -Wait
+              Remove-Item $msi -Force -ErrorAction SilentlyContinue
+            }
+          }
+
+    - name: Ensure LibreOffice is installed for Word (.docx) and PowerPoint (.pptx) emulation fallback
+      when: ludus_ghosts_install_libreoffice | bool
+      ansible.windows.win_powershell:
+        script: |
+          $hasOffice = (Test-Path 'C:\Program Files\Microsoft Office\root\Office16\WINWORD.EXE') -or (Test-Path 'C:\Program Files\LibreOffice\program\soffice.exe')
+          if (-not $hasOffice) {
+            if (Get-Command choco -ErrorAction SilentlyContinue) {
+              choco install libreoffice-fresh -y --no-progress | Out-Null
+            } elseif (Get-Command winget -ErrorAction SilentlyContinue) {
+              winget install --id TheDocumentFoundation.LibreOffice --silent --accept-package-agreements --accept-source-agreements | Out-Null
+            }
+          }
+
+    - name: Install Invoke-OfficeActivity.ps1 helper (MS Office COM + LibreOffice fallback)
+      ansible.windows.win_copy:
+        src: Invoke-OfficeActivity.ps1
+        dest: "{{ ludus_ghosts_win_dir }}\\Invoke-OfficeActivity.ps1"
+
+    - name: Render GHOSTS application.json and timeline.json
+      ansible.windows.win_template:
+        src: "{{ item.src }}"
+        dest: "{{ ludus_ghosts_win_dir }}\\config\\{{ item.dest }}"
+      loop:
+        - { src: "application.json.j2", dest: "application.json" }
+        - { src: "timeline.json.j2", dest: "timeline.json" }
+
+    - name: Write LUX emulation metadata file
+      ansible.windows.win_copy:
+        dest: "{{ ludus_ghosts_win_dir }}\\lux-profile.json"
+        content: |
+          {{
+            {
+              "profile": ludus_ghosts_profile,
+              "browseEnabled": ludus_ghosts_browse_enabled | bool,
+              "officeEnabled": ludus_ghosts_office_enabled | bool,
+              "intervalMinutes": ludus_ghosts_interval_minutes | int,
+              "domainUser": (ludus_ghosts_domain_name ~ '\\' ~ ludus_ghosts_domain_user) if (ludus_ghosts_configure_autologon | bool) else ""
+            } | to_nice_json
+          }}
+
+    - name: Configure Windows Domain AutoLogon for assigned emulated domain user
+      when: ludus_ghosts_configure_autologon | bool
+      ansible.windows.win_powershell:
+        script: |
+          $ErrorActionPreference = 'Stop'
+          $reg = 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon'
+          Set-ItemProperty -Path $reg -Name 'AutoAdminLogon' -Value '1' -Type String
+          Set-ItemProperty -Path $reg -Name 'DefaultDomainName' -Value '{{ ludus_ghosts_domain_name }}' -Type String
+          Set-ItemProperty -Path $reg -Name 'DefaultUserName' -Value '{{ ludus_ghosts_domain_user }}' -Type String
+          Set-ItemProperty -Path $reg -Name 'DefaultPassword' -Value '{{ ludus_ghosts_domain_password }}' -Type String
+
+    - name: Register interactive logon Scheduled Task LUX-GHOSTS-Emulation
+      ansible.windows.win_powershell:
+        script: |
+          $ErrorActionPreference = 'Stop'
+          $taskName = 'LUX-GHOSTS-Emulation'
+          $action = New-ScheduledTaskAction -Execute '{{ ludus_ghosts_win_dir }}\ghosts.exe' -WorkingDirectory '{{ ludus_ghosts_win_dir }}'
+          $trigger = New-ScheduledTaskTrigger -AtLogOn
+          $principalUser = if ('{{ ludus_ghosts_configure_autologon | bool }}' -eq 'True') {
+            '{{ ludus_ghosts_domain_name }}\{{ ludus_ghosts_domain_user }}'
+          } else {
+            'BUILTIN\Users'
+          }
+          $principal = New-ScheduledTaskPrincipal -UserId $principalUser -LogonType Interactive -RunLevel Limited
+          $settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Days 365) -RestartCount 5 -RestartInterval (New-TimeSpan -Minutes 2)
+          Register-ScheduledTask -TaskName $taskName -Action $action -Trigger $trigger -Principal $principal -Settings $settings -Force | Out-Null
+
+- name: Install and configure CMU SEI GHOSTS client on Linux
+  when: ansible_os_family != 'Windows'
+  block:
+    - name: Install unzip and curl
+      ansible.builtin.apt:
+        name:
+          - unzip
+          - curl
+          - ca-certificates
+        state: present
+        update_cache: true
+
+    - name: Ensure GHOSTS Linux directory exists
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: directory
+        mode: "0755"
+      loop:
+        - "{{ ludus_ghosts_linux_dir }}"
+        - "{{ ludus_ghosts_linux_dir }}/config"
+
+    - name: Download and extract CMU SEI GHOSTS Linux x64 client
+      ansible.builtin.unarchive:
+        src: "{{ ludus_ghosts_linux_zip_url }}"
+        dest: "{{ ludus_ghosts_linux_dir }}"
+        remote_src: true
+        creates: "{{ ludus_ghosts_linux_dir }}/ghosts"
+
+    - name: Render Linux GHOSTS configuration
+      ansible.builtin.template:
+        src: "{{ item.src }}"
+        dest: "{{ ludus_ghosts_linux_dir }}/config/{{ item.dest }}"
+        mode: "0644"
+      loop:
+        - { src: "application.json.j2", dest: "application.json" }
+        - { src: "timeline.json.j2", dest: "timeline.json" }
+
+    - name: Write LUX emulation metadata file on Linux
+      ansible.builtin.copy:
+        dest: "{{ ludus_ghosts_linux_dir }}/lux-profile.json"
+        mode: "0644"
+        content: |
+          {{
+            {
+              "profile": ludus_ghosts_profile,
+              "browseEnabled": ludus_ghosts_browse_enabled | bool,
+              "officeEnabled": false,
+              "intervalMinutes": ludus_ghosts_interval_minutes | int,
+              "domainUser": ""
+            } | to_nice_json
+          }}
+
+    - name: Install ghosts-client systemd unit
+      ansible.builtin.copy:
+        dest: /etc/systemd/system/ghosts-client.service
+        mode: "0644"
+        content: |
+          [Unit]
+          Description=CMU SEI GHOSTS User Emulation Client
+          After=network-online.target
+
+          [Service]
+          Type=simple
+          WorkingDirectory={{ ludus_ghosts_linux_dir }}
+          ExecStart={{ ludus_ghosts_linux_dir }}/ghosts
+          Restart=on-failure
+          RestartSec=10
+
+          [Install]
+          WantedBy=multi-user.target
+
+    - name: Enable and start ghosts-client service
+      ansible.builtin.systemd:
+        name: ghosts-client
+        enabled: true
+        state: started
+        daemon_reload: true

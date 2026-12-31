@@ -22,12 +22,18 @@ Place each role under [`roles/`](./roles/) — either a normal directory or a **
 | [`ludus_process_sim`](./roles/ludus_process_sim/) | 1.0.0 | Modbus TCP process simulator |
 | [`ludus_caldera_server`](./roles/ludus_caldera_server/) | 1.0.0 | MITRE Caldera 5.2.0 server on VLAN 99 (`:8888`) for a slot red range or a shared Control Zone, with qemu-guest-agent for LUX |
 | [`ludus_caldera_agent`](./roles/ludus_caldera_agent/) | 1.1.1 | Sandcat enrollment against a local Caldera VM or explicit `ludus_caldera_server_url`; default group `{{ range_id }}-blue`; Windows Defender exclusion + ensures `qemu-guest-agent` |
+| [`ludus_ad_badblood`](./roles/ludus_ad_badblood/) | 1.0.0 | Populate AD domain controllers with hundreds of synthetic users, nested groups, OUs, randomized corporate GPOs (via upstream BadBlood archive), and deterministic `OU=EmulatedUsers` accounts |
+| [`ludus_fake_internet`](./roles/ludus_fake_internet/) | 1.0.0 | Deploy isolated offline Fake Internet on Debian 12 via upstream Hollownet (catch-all DNS, auto-issued per-site HTTPS certificates, 370+ predefined websites, custom overlays) |
+| [`ludus_fake_internet_client`](./roles/ludus_fake_internet_client/) | 1.0.0 | Configure AD DC DNS forwarder to Hollownet, trust Hollownet Root CA on Windows/Linux, and set Chrome/Edge/Firefox trust policies |
+| [`ludus_ghosts_client`](./roles/ludus_ghosts_client/) | 1.0.0 | CMU SEI GHOSTS v9.9.2 user emulation on Windows/Linux workstations (domain AutoLogon, continuous Fake Internet browsing, MS Office COM / LibreOffice Word & PowerPoint activity) |
+| [`ludus_ghosts_server`](./roles/ludus_ghosts_server/) | 1.0.0 | Optional centralized CMU SEI GHOSTS API, PostgreSQL, and web UI server via Docker Compose on Debian 12 |
 
 Galaxy / third-party roles used by blueprints (declared in blueprint `requirements.yml`, not vendored here):
 
 | Role | Purpose |
 |---|---|
 | [`badsectorlabs.ludus_adaptix_c2`](https://github.com/badsectorlabs/ludus_adaptix_c2) | Clone/build Adaptix client + server on Kali |
+| [`badsectorlabs.ludus_adcs`](https://github.com/badsectorlabs/ludus_adcs) | Install ADCS on Windows Server DC and configure selectable ESC1–ESC16 certificate templates |
 
 ### Typical stack wiring
 

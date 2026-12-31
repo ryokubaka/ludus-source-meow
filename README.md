@@ -47,7 +47,7 @@ Upstream Security Onion is not meant for unattended installs. These roles automa
 | [`starter-lab`](./blueprints/starter-lab/) | Starter Lab | 2 | Minimal Kali + Debian target — skeleton for new blueprints |
 | [`securityonion-lab`](./blueprints/securityonion-lab/) | Security Onion 2.4 Lab | 4 | Standalone SO 2.4 + `meow.local` DC/Win11 + Kali Adaptix |
 | [`securityonion3-lab`](./blueprints/securityonion3-lab/) | Security Onion 3 Lab | 4 | Standalone SO 3.3.0 + same topology as above |
-| [`training-range`](./blueprints/training-range/) | Cyber Training Exercise Range | 13 | One range per slot: red Kali + Adaptix + Caldera 5.2.0, IT AD/Velociraptor/OpenVAS/analyst, Sandcat on DC/workstations/HMI, SO 3.3, OT HMI/OpenPLC/sim |
+| [`training-range`](./blueprints/training-range/) | Cyber Training Exercise Range | 14 | One range per slot: red Kali + Adaptix + Caldera 5.2.0, enriched IT AD (350+ BadBlood users/groups/GPOs, ADCS ESC1/ESC4/ESC8, GHOSTS user emulation, Velociraptor, OpenVAS, analyst, Sandcat), SO 3.3, OT HMI/OpenPLC/sim, and VLAN 50 Hollownet Fake Internet (370+ predefined HTTPS websites) |
 | [`training-range-lite`](./blueprints/training-range-lite/) | Cyber Training Exercise Range (Lite) | 4 | Slim Linux + Windows range: Caldera 5.2.0 on VLAN 99, Linux Sandcat target + Windows Server 2019 Sandcat target + analyst on VLAN 10 (~11 GB RAM, 8 vCPUs) |
 | [`training-range-blue`](./blueprints/training-range-blue/) | Cyber Training Exercise Range (Blue) | 2 | Blue-only Debian 12 range: Sandcat target + analyst on VLAN 10 (~4 GB RAM). No Caldera or Red VMs |
 | [`training-control-zone`](./blueprints/training-control-zone/) | Cyber Training Control Zone | 1 | Out-of-scope shared Caldera 5.2.0 on VLAN 99 (`10.X.99.10:8888`) for Blue ranges and LUX |
@@ -57,9 +57,10 @@ Both SO labs use the same VLAN layout: **10** = sniffed AD targets, **20** = SO/
 ### `training-range` deploys
 
 - VLAN 99: two Kali attack boxes; Adaptix C2 on `kali01` (same role stack as the SO labs); MITRE Caldera 5.2.0 on `caldera` (`10.X.99.10:8888`)
-- VLAN 10: `meow.local` DC, two Win11 workstations, analyst desktop, Velociraptor, OpenVAS; Sandcat agents on `dc01` / `ws01` / `ws02`
+- VLAN 10: `meow.local` DC (350+ BadBlood users, nested groups, randomized corporate GPOs, vulnerable ADCS `ESC1`/`ESC4`/`ESC8`), two Win11 workstations with CMU SEI GHOSTS constant user emulation (domain AutoLogon, Fake Internet browsing, Word/PowerPoint activity), analyst desktop, Velociraptor, OpenVAS; Sandcat agents on `dc01` / `ws01` / `ws02`
 - VLAN 20: Security Onion 3.3 standalone
 - VLAN 40: FUXA HMI, OpenPLC Runtime v4, Modbus process simulator; Sandcat agent on `hmi`
+- VLAN 50: Hollownet offline Fake Internet (`inet`, `10.X.50.10`) serving catch-all DNS, per-site HTTPS certificates, and 370+ predefined websites + custom scenario overlays while Ludus testing mode blocks external Internet
 - Inter-VLAN DROP, Sysmon, and Fleet agents on the Windows hosts
 
 ### `training-range` still missing

@@ -1,0 +1,16 @@
+{
+  "ApiRootUrl": "{{ ludus_ghosts_api_url }}",
+  "IdEnabled": {{ 'true' if (ludus_ghosts_api_url | length > 0) else 'false' }},
+  "ClientResults": {
+    "IsEnabled": {{ 'true' if (ludus_ghosts_api_url | length > 0) else 'false' }},
+    "Cycle": 120000
+  },
+  "ClientUpdates": {
+    "IsEnabled": {{ 'true' if (ludus_ghosts_api_url | length > 0) else 'false' }},
+    "Cycle": 300000
+  },
+  "Survey": {
+    "IsEnabled": false
+  },
+  "DisableStartup": true
+}

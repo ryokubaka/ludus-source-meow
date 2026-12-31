@@ -1,0 +1,64 @@
+---
+- name: Install Docker and Compose plugin
+  ansible.builtin.apt:
+    name:
+      - docker.io
+      - docker-compose-v2
+      - curl
+    state: present
+    update_cache: true
+
+- name: Ensure Docker service is running
+  ansible.builtin.service:
+    name: docker
+    state: started
+    enabled: true
+
+- name: Ensure GHOSTS server directory exists
+  ansible.builtin.file:
+    path: "{{ ludus_ghosts_server_dir }}"
+    state: directory
+    mode: "0755"
+
+- name: Write GHOSTS server docker-compose.yml
+  ansible.builtin.copy:
+    dest: "{{ ludus_ghosts_server_dir }}/docker-compose.yml"
+    mode: "0644"
+    content: |
+      services:
+        ghosts-postgres:
+          image: postgres:15-alpine
+          restart: unless-stopped
+          environment:
+            POSTGRES_USER: ghosts
+            POSTGRES_PASSWORD: "{{ ludus_ghosts_server_db_password }}"
+            POSTGRES_DB: ghosts
+          volumes:
+            - ghosts_pg:/var/lib/postgresql/data
+        ghosts-api:
+          image: "{{ ludus_ghosts_server_api_image }}"
+          restart: unless-stopped
+          depends_on:
+            - ghosts-postgres
+          ports:
+            - "{{ ludus_ghosts_server_port }}:5000"
+          environment:
+            ConnectionStrings__DefaultConnection: "Host=ghosts-postgres;Port=5432;Database=ghosts;Username=ghosts;Password={{ ludus_ghosts_server_db_password }}"
+        ghosts-ui:
+          image: "{{ ludus_ghosts_server_ui_image }}"
+          restart: unless-stopped
+          depends_on:
+            - ghosts-api
+          ports:
+            - "{{ ludus_ghosts_server_ui_port }}:80"
+          environment:
+            API_URL: "http://{{ ansible_default_ipv4.address }}:{{ ludus_ghosts_server_port }}"
+      volumes:
+        ghosts_pg:
+
+- name: Start GHOSTS server stack
+  ansible.builtin.command:
+    cmd: docker compose up -d
+    chdir: "{{ ludus_ghosts_server_dir }}"
+  register: ludus_ghosts_server_up
+  changed_when: "'Started' in ludus_ghosts_server_up.stderr or 'Created' in ludus_ghosts_server_up.stderr"

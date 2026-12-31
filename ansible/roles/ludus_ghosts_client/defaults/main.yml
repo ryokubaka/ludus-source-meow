@@ -1,0 +1,49 @@
+---
+ludus_ghosts_version: "9.9.2"
+ludus_ghosts_win_zip_url: "https://github.com/cmu-sei/GHOSTS/releases/download/{{ ludus_ghosts_version }}/ghosts-client-universal-win-x64.zip"
+ludus_ghosts_linux_zip_url: "https://github.com/cmu-sei/GHOSTS/releases/download/{{ ludus_ghosts_version }}/ghosts-client-universal-linux-x64.zip"
+
+ludus_ghosts_win_dir: "C:\\opt\\ghosts"
+ludus_ghosts_linux_dir: "/opt/ghosts"
+
+# Optional central GHOSTS API server URL (empty = standalone local timeline.json mode).
+ludus_ghosts_api_url: ""
+
+# Activity profile (office_worker | executive | it_admin | heavy_browser | quiet)
+ludus_ghosts_profile: "office_worker"
+ludus_ghosts_browse_enabled: true
+ludus_ghosts_office_enabled: true
+ludus_ghosts_interval_minutes: 5
+
+# Install Chrome and LibreOffice on Windows workstations so browser + Word/PowerPoint
+# emulation work out-of-the-box without requiring Microsoft 365 licenses.
+ludus_ghosts_install_chrome: true
+ludus_ghosts_install_libreoffice: true
+
+# Optional Windows Domain AutoLogon so a real domain user stays interactively signed in.
+ludus_ghosts_configure_autologon: true
+ludus_ghosts_domain_name: "MEOW"
+ludus_ghosts_domain_user: "jsmith"
+ludus_ghosts_domain_password: "WaterOps2026!"
+
+ludus_ghosts_browse_urls:
+  - "https://ironwater-municipal.gov/"
+  - "https://epa-water-alerts.gov/"
+  - "https://scada-vendor-updates.com/"
+  - "https://google.com/"
+  - "https://bbc.com/"
+  - "https://reuters.com/"
+  - "https://wikipedia.org/"
+  - "https://nytimes.com/"
+  - "https://weather.com/"
+  - "https://regional-weather.org/"
+  - "https://stackoverflow.com/"
+  - "https://github.com/"
+  - "https://learn.microsoft.com/"
+  - "https://cisa.gov/"
+  - "https://cve-feed.org/"
+  - "https://linkedin.com/"
+  - "https://amazon.com/"
+  - "https://wsj.com/"
+  - "https://bloomberg.com/"
+  - "https://theguardian.com/"
