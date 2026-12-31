@@ -8,7 +8,7 @@ galaxy_info:
     enroll against a shared Control Zone Caldera with no local Caldera VM.
   license: AGPL-3.0-or-later
   min_ansible_version: "2.14"
-  version: "1.1.0"
+  version: "1.1.1"
   platforms:
     - name: Windows
       versions:

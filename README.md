@@ -36,7 +36,7 @@ New to Packer / Ludus templates? Start with [docs/templates-for-dummies.md](./do
 
 ## What this source is for
 
-Meow ships a **Security Onion lab stack** for Ludus: Packer golden images, blueprints that wire AD targets + SO + Kali, and Ansible roles that make `so-setup`, Fleet enrollment, Elastic Security, Sysmon, and Adaptix C2 survive real Ludus/Proxmox quirks. It also ships a **cyber training exercise range** with per-slot Caldera, Velociraptor, OpenVAS, and OT roles, a slim **training-range-lite** 3-VM Debian 12 range for fast deploys and smaller hosts, a **training-range-blue** Blue-only range, and a **training-control-zone** shared Caldera range so Blue recon never finds Caldera inside the blue network.
+Meow ships a **Security Onion lab stack** for Ludus: Packer golden images, blueprints that wire AD targets + SO + Kali, and Ansible roles that make `so-setup`, Fleet enrollment, Elastic Security, Sysmon, and Adaptix C2 survive real Ludus/Proxmox quirks. It also ships a **cyber training exercise range** with per-slot Caldera, Velociraptor, OpenVAS, and OT roles, a slim **training-range-lite** 4-VM Linux + Windows range for fast cross-OS deploys and smaller hosts, a **training-range-blue** Blue-only range, and a **training-control-zone** shared Caldera range so Blue recon never finds Caldera inside the blue network.
 
 Upstream Security Onion is not meant for unattended installs. These roles automate the CI `TESTING` path for labs, then heal the failure modes that leave the SOC grid on **Fault**, agents unenrolled, or Adaptix unable to build.
 
@@ -48,7 +48,7 @@ Upstream Security Onion is not meant for unattended installs. These roles automa
 | [`securityonion-lab`](./blueprints/securityonion-lab/) | Security Onion 2.4 Lab | 4 | Standalone SO 2.4 + `meow.local` DC/Win11 + Kali Adaptix |
 | [`securityonion3-lab`](./blueprints/securityonion3-lab/) | Security Onion 3 Lab | 4 | Standalone SO 3.3.0 + same topology as above |
 | [`training-range`](./blueprints/training-range/) | Cyber Training Exercise Range | 13 | One range per slot: red Kali + Adaptix + Caldera 5.2.0, IT AD/Velociraptor/OpenVAS/analyst, Sandcat on DC/workstations/HMI, SO 3.3, OT HMI/OpenPLC/sim |
-| [`training-range-lite`](./blueprints/training-range-lite/) | Cyber Training Exercise Range (Lite) | 3 | Slim Debian 12 range: Caldera 5.2.0 on VLAN 99, Sandcat target + analyst on VLAN 10 (~7 GB RAM, 6 vCPUs) |
+| [`training-range-lite`](./blueprints/training-range-lite/) | Cyber Training Exercise Range (Lite) | 4 | Slim Linux + Windows range: Caldera 5.2.0 on VLAN 99, Linux Sandcat target + Windows Server 2019 Sandcat target + analyst on VLAN 10 (~11 GB RAM, 8 vCPUs) |
 | [`training-range-blue`](./blueprints/training-range-blue/) | Cyber Training Exercise Range (Blue) | 2 | Blue-only Debian 12 range: Sandcat target + analyst on VLAN 10 (~4 GB RAM). No Caldera or Red VMs |
 | [`training-control-zone`](./blueprints/training-control-zone/) | Cyber Training Control Zone | 1 | Out-of-scope shared Caldera 5.2.0 on VLAN 99 (`10.X.99.10:8888`) for Blue ranges and LUX |
 
@@ -69,10 +69,10 @@ Both SO labs use the same VLAN layout: **10** = sniffed AD targets, **20** = SO/
 
 ### `training-range-lite` deploys
 
-- 3 Debian 12 VMs, ~7 GB RAM, 6 vCPUs
+- 4 VMs (3 Debian 12 + 1 Windows Server 2019), ~11 GB RAM, 8 vCPUs
 - VLAN 99: MITRE Caldera 5.2.0 on `caldera` (`10.X.99.10:8888`)
-- VLAN 10: Sandcat target `target01` and analyst host `analyst01`
-- Inter-VLAN DROP; VLAN 99 reaches VLAN 10; VLAN 10 reaches Caldera only on TCP 8888; Sandcat on `target01` with qemu-guest-agent for LUX
+- VLAN 10: Linux Sandcat target `target01` (`10.X.10.10`), analyst host `analyst01` (`10.X.10.11`), and Windows Server 2019 Sandcat target `ws01` (`10.X.10.12`)
+- Inter-VLAN DROP; VLAN 99 reaches VLAN 10; VLAN 10 reaches Caldera only on TCP 8888; Sandcat + qemu-guest-agent on both `target01` and `ws01` for LUX
 
 ### `training-range-blue` deploys
 
@@ -119,7 +119,7 @@ Roles are vendored under [`ansible/roles/`](./ansible/roles/). Full tables and s
 | [`ludus_fuxa_hmi`](./ansible/roles/ludus_fuxa_hmi/) | 1.0.0 | Debian | FUXA web HMI on 1881 |
 | [`ludus_process_sim`](./ansible/roles/ludus_process_sim/) | 1.0.0 | Debian | Modbus TCP tank/pump simulator |
 | [`ludus_caldera_server`](./ansible/roles/ludus_caldera_server/) | 1.0.0 | Debian | MITRE Caldera 5.2.0 on VLAN 99 (slot red or shared Control Zone), REST on 8888, qemu-guest-agent for LUX |
-| [`ludus_caldera_agent`](./ansible/roles/ludus_caldera_agent/) | 1.1.0 | Windows/Debian | Enroll Sandcat against a local Caldera VM or `ludus_caldera_server_url`; default group `{{ range_id }}-blue`; Linux targets also get qemu-guest-agent |
+| [`ludus_caldera_agent`](./ansible/roles/ludus_caldera_agent/) | 1.1.1 | Windows/Debian | Enroll Sandcat against a local Caldera VM or `ludus_caldera_server_url`; default group `{{ range_id }}-blue`; adds Windows Defender exclusion + ensures `qemu-guest-agent` |
 
 ### Recommended order on an SO lab
 

@@ -9,7 +9,7 @@ The Caldera server can live in the same range (`{{ range_id }}-caldera`) or in a
 - Resolve the Caldera URL from `ludus_caldera_server_url` (preferred), then `ludus_caldera_url`, then the local inventory host `ludus_caldera_server`. An explicit URL skips the local `caldera` lookup, so a Blue-only range with no Caldera VM still enrolls.
 - Default the Sandcat group to `{{ range_id | lower }}-blue` so one shared server can separate Blue Team 1 (`ex1-blue`) from Blue Team 2 (`ex2-blue`). Blueprints may still set `blue-it` / `blue-ot`.
 - Linux: install `curl` and `qemu-guest-agent`, start the guest agent, download Sandcat from the resolved Caldera URL, and run it as `caldera-sandcat`.
-- Windows: download Sandcat and register the `CalderaSandcatAgent` scheduled task.
+- Windows: add a Windows Defender exclusion for `C:\ProgramData\Caldera`, ensure `QEMU-GA` is running, download Sandcat, and register the `CalderaSandcatAgent` scheduled task.
 
 ## Key variables
 

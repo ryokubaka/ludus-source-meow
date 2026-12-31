@@ -4,6 +4,20 @@
     path: "{{ ludus_caldera_windows_dir }}"
     state: directory
 
+- name: Exclude Caldera agent directory from Windows Defender and ensure QEMU guest agent
+  ansible.windows.win_shell: |
+    $ErrorActionPreference = 'Continue'
+    try {
+      Add-MpPreference -ExclusionPath "{{ ludus_caldera_windows_dir }}" -ErrorAction SilentlyContinue
+    } catch {}
+    try {
+      $svc = Get-Service -Name 'QEMU-GA' -ErrorAction SilentlyContinue
+      if ($null -ne $svc -and $svc.Status -ne 'Running') {
+        Start-Service -Name 'QEMU-GA' -ErrorAction SilentlyContinue
+      }
+    } catch {}
+  changed_when: false
+
 - name: Download Sandcat Windows binary from slot Caldera server
   ansible.windows.win_shell: |
     $ErrorActionPreference = 'Stop'
@@ -48,6 +62,7 @@
         Stop-ScheduledTask -TaskName $taskName
       }
       Get-Process -Name sandcat -ErrorAction SilentlyContinue | Stop-Process -Force
+      Start-Sleep -Seconds 1
     }
     if ($needReplace) {
       if (-not (Test-Path $tmp) -or ((Get-Item $tmp).Length -le 0)) {

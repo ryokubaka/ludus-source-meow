@@ -1,6 +1,6 @@
 # yaml-language-server: $schema=https://docs.ludus.cloud/schemas/range-config.json
-# Cyber training exercise range (lite) — 3 Debian 12 VMs.
-# VLAN 10 Blue IT (Sandcat target + analyst), VLAN 99 Red (Caldera 5.2.0).
+# Cyber training exercise range (lite) — 3 Debian 12 VMs + 1 Windows Server 2019 VM.
+# VLAN 10 Blue IT (Linux Sandcat target + Windows Sandcat target + analyst), VLAN 99 Red (Caldera 5.2.0).
 # VLAN 10 may reach VLAN 99 only on TCP 8888 (Sandcat beacon).
 # Caldera uses 3 GB: Magma npm run build peaked at a 2 GiB cgroup cap in testing.
 
@@ -30,6 +30,12 @@ network:
       vlan_dst: 10
       protocol: tcp
       ports: 22
+      action: ACCEPT
+    - name: Allow WireGuard to IT RDP
+      vlan_src: wireguard
+      vlan_dst: 10
+      protocol: tcp
+      ports: 3389
       action: ACCEPT
     - name: Allow WireGuard to red SSH
       vlan_src: wireguard
@@ -95,3 +101,26 @@ ludus:
     testing:
       snapshot: true
       block_internet: true
+
+  - vm_name: "{{ range_id }}-ws01"
+    hostname: "WS01"
+    template: win2019-server-x64-template
+    vlan: 10
+    ip_last_octet: 12
+    ram_gb: 4
+    cpus: 2
+    windows:
+      sysprep: false
+    ansible_groups:
+      - exercise_cell_blue
+      - exercise_zone_it
+    testing:
+      snapshot: true
+      block_internet: true
+    roles:
+      - name: ryokubaka.ludus_caldera_agent
+        depends_on:
+          - vm_name: "{{ range_id }}-caldera"
+            role: ryokubaka.ludus_caldera_server
+    role_vars:
+      ludus_caldera_agent_group: "blue-it"
