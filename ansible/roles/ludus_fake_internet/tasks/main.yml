@@ -1,5 +1,13 @@
 ---
+- name: Check whether Hollownet system dependencies are already installed
+  ansible.builtin.command:
+    cmd: dpkg -s python3 python3-venv python3-pip git curl ca-certificates qemu-guest-agent
+  register: ludus_fake_internet_deps_check
+  changed_when: false
+  failed_when: false
+
 - name: Install Hollownet system dependencies
+  when: ludus_fake_internet_deps_check.rc != 0
   ansible.builtin.apt:
     name:
       - python3
@@ -11,6 +19,7 @@
       - qemu-guest-agent
     state: present
     update_cache: true
+    cache_valid_time: 3600
 
 - name: Ensure qemu-guest-agent is running for LUX out-of-band inspection
   ansible.builtin.service:
