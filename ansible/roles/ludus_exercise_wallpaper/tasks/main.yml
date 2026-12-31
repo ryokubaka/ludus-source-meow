@@ -71,10 +71,16 @@
               $t = $_
               if ($t.TaskName -like 'LUX-*') { return }
               $actStr = ($t.Actions | ForEach-Object { "$($_.Execute) $($_.Arguments)" }) -join ' '
-              if ($t.TaskName -match 'ludus|wallpaper|bginfo' -or $actStr -match 'bginfo|ludus.*(wall|back)|enable_dynamic_wallpaper') {
+              if ($t.TaskName -match 'ludus|wallpaper|bginfo|set-bg|background' -or $actStr -match 'bginfo|set-bg\.ps1|ludus.*(wall|back)|enable_dynamic_wallpaper') {
                 Disable-ScheduledTask -TaskName $t.TaskName -TaskPath $t.TaskPath -ErrorAction SilentlyContinue | Out-Null
                 Unregister-ScheduledTask -TaskName $t.TaskName -TaskPath $t.TaskPath -Confirm:$false -ErrorAction SilentlyContinue
               }
+            }
+            # Replace C:\ludus\background\set-bg.ps1 so any future Ludus trigger or logon hook
+            # reapplies the scenario corporate wallpaper instead of red.bgi / green.bgi.
+            if (Test-Path 'C:\ludus\background\set-bg.ps1') {
+              $shim = "& `"$helper`" -Path `"$wall`"`r`nexit 0`r`n"
+              Set-Content -Path 'C:\ludus\background\set-bg.ps1' -Value $shim -Encoding UTF8 -Force
             }
             foreach ($startupDir in @(
               'C:\ProgramData\Microsoft\Windows\Start Menu\Programs\Startup',
