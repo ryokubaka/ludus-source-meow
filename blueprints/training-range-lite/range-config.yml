@@ -43,6 +43,7 @@ ludus:
       block_internet: true
     roles:
       - name: ryokubaka.ludus_caldera_agent
+      - name: ryokubaka.ludus_exercise_wallpaper
     role_vars:
       # Placeholder: replace CTRL with the training-control-zone range number.
       ludus_caldera_server_url: "http://10.CTRL.99.10:8888"
@@ -62,6 +63,8 @@ ludus:
     testing:
       snapshot: true
       block_internet: true
+    roles:
+      - name: ryokubaka.ludus_exercise_wallpaper
 
   - vm_name: "{{ range_id }}-ws01"
     hostname: "WS01"
@@ -80,6 +83,7 @@ ludus:
       block_internet: true
     roles:
       - name: ryokubaka.ludus_caldera_agent
+      - name: ryokubaka.ludus_exercise_wallpaper
     role_vars:
       # Placeholder: replace CTRL with the training-control-zone range number.
       ludus_caldera_server_url: "http://10.CTRL.99.10:8888"

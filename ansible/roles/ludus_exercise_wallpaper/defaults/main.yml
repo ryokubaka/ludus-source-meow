@@ -1,0 +1,11 @@
+---
+# Path to a wallpaper image in the role's files/ directory (or controller path).
+ludus_exercise_wallpaper_file: "ironwater-wallpaper.jpg"
+
+# Destination directory on Windows and Linux guests.
+ludus_exercise_wallpaper_win_dir: "C:\\ProgramData\\ExerciseBranding"
+ludus_exercise_wallpaper_linux_path: "/usr/share/backgrounds/ironwater-wallpaper.jpg"
+
+# Disable Ludus's stock bginfo Run key so the red Ludus background does not
+# overwrite the scenario corporate wallpaper on subsequent user logons.
+ludus_exercise_wallpaper_disable_ludus_bginfo: true
