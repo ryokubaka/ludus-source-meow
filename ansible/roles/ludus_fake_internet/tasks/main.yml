@@ -129,7 +129,7 @@
             <!doctype html><html lang="en"><head><meta charset="utf-8"><title>EPA Water Sector Cybersecurity Bulletins</title>
             <style>body{font-family:system-ui,sans-serif;max-width:860px;margin:40px auto;padding:0 20px;color:#0f172a;background:#f8fafc}header{border-bottom:3px solid #047857;padding-bottom:12px}main{background:#fff;border:1px solid #e2e8f0;border-radius:8px;padding:24px;margin-top:20px}</style></head>
             <body><header><h1>Water Sector Infrastructure Advisories</h1><p>Routine Security &amp; Compliance Bulletins</p></header>
-            <main><h2>Advisory WS-2026-04: ICS Remote Access &amp; Certificate Hygiene</h2><p>Municipal water utilities are advised to audit Active Directory Certificate Services templates, enforce network segmentation between IT and OT VLANs, and verify Modbus TCP controller access lists.</p>
+            <main><h2>Advisory WS-2026-04: ICS Remote Access &amp; Network Segmentation</h2><p>Municipal water utilities are advised to review remote access paths, enforce network segmentation between IT and OT VLANs, and verify Modbus TCP controller access lists.</p>
             <p><a href="https://cisa.gov/">CISA Advisories</a> &middot; <a href="https://cve-feed.org/">CVE Feed</a> &middot; <a href="https://ironwater-municipal.gov/">Iron Water Municipal Authority</a></p></main></body></html>
         - host: "scada-vendor-updates.com"
           html: |
