@@ -1,16 +1,38 @@
 {
   "ApiRootUrl": "{{ ludus_ghosts_api_url }}",
-  "IdEnabled": {{ 'true' if (ludus_ghosts_api_url | length > 0) else 'false' }},
+  "Sockets": {
+    "IsEnabled": {{ 'true' if (ludus_ghosts_api_url | length > 0) else 'false' }},
+    "Heartbeat": 50000
+  },
+  "Id": {
+    "IsEnabled": {{ 'true' if (ludus_ghosts_api_url | length > 0) else 'false' }}
+  },
+  "AllowMultipleInstances": false,
+  "EncodeHeaders": true,
   "ClientResults": {
     "IsEnabled": {{ 'true' if (ludus_ghosts_api_url | length > 0) else 'false' }},
-    "Cycle": 120000
+    "IsSecure": false,
+    "CycleSleep": 300000
   },
   "ClientUpdates": {
     "IsEnabled": {{ 'true' if (ludus_ghosts_api_url | length > 0) else 'false' }},
-    "Cycle": 300000
+    "CycleSleep": 300000
   },
   "Survey": {
-    "IsEnabled": false
+    "IsEnabled": false,
+    "IsSecure": false,
+    "Frequency": "once",
+    "CycleSleepMinutes": 5,
+    "OutputFormat": "indent"
   },
+  "Timeline": {
+    "Location": "config/timeline.json"
+  },
+  "ResourceControl": {
+    "ManageProcesses": false,
+    "ManageBrowserProcesses": false
+  },
+  "HealthIsEnabled": false,
+  "HandlersIsEnabled": true,
   "DisableStartup": true
 }

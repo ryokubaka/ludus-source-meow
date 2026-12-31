@@ -1,53 +1,48 @@
 {
-  "Id": "lux-{{ ludus_ghosts_profile }}",
   "Status": "Run",
   "TimeLineHandlers": [
 {% if ludus_ghosts_browse_enabled | bool %}
     {
-      "HandlerType": "{{ 'BrowserChrome' if ansible_os_family == 'Windows' else 'BrowserFirefox' }}",
-      "Initial": "{{ ludus_ghosts_browse_urls[0] }}",
+      "HandlerType": "{{ 'Command' if ansible_os_family == 'Windows' else 'Curl' }}",
+      "Initial": "",
       "UtcTimeOn": "00:00:00",
-      "UtcTimeOff": "24:00:00",
-      "HandlerArgs": {
-        "is-headless": {{ 'false' if ansible_os_family == 'Windows' else 'true' }},
-        "stickiness": 60,
-        "stickiness-depth-min": 1,
-        "stickiness-depth-max": 3
-      },
+      "UtcTimeOff": "23:59:59",
       "Loop": true,
+      "HandlerArgs": {
+        "execution-probability": "100",
+        "delay-jitter": "10"
+      },
       "TimeLineEvents": [
         {
           "Command": "random",
-          "CommandArgs": {{ ludus_ghosts_browse_urls | to_json }},
-          "DelayAfter": {{ (ludus_ghosts_interval_minutes | int) * 60000 }},
+          "CommandArgs": {% if ansible_os_family == 'Windows' %}[
+            "powershell.exe -NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File {{ ludus_ghosts_win_dir | replace('\\', '\\\\') }}\\Invoke-BrowseActivity.ps1 -Profile {{ ludus_ghosts_profile }}"
+          ]{% else %}{{ ludus_ghosts_browse_urls | to_json }}{% endif %},
+          "DelayAfter": {{ [(ludus_ghosts_interval_minutes | int) * 60000, 45000] | max }},
           "DelayBefore": 5000
         }
       ]
-    }{% if (ludus_ghosts_office_enabled | bool and ansible_os_family == 'Windows') or ansible_os_family == 'Windows' %},{% endif %}
+    }{% if ansible_os_family == 'Windows' %},{% endif %}
 {% endif %}
 {% if ludus_ghosts_office_enabled | bool and ansible_os_family == 'Windows' %}
     {
       "HandlerType": "Command",
       "Initial": "",
       "UtcTimeOn": "00:00:00",
-      "UtcTimeOff": "24:00:00",
+      "UtcTimeOff": "23:59:59",
       "Loop": true,
+      "HandlerArgs": {
+        "execution-probability": "100",
+        "delay-jitter": "10"
+      },
       "TimeLineEvents": [
         {
-          "Command": "powershell.exe",
+          "Command": "random",
           "CommandArgs": [
-            "-NoProfile",
-            "-WindowStyle",
-            "Hidden",
-            "-ExecutionPolicy",
-            "Bypass",
-            "-File",
-            "{{ ludus_ghosts_win_dir }}\\Invoke-OfficeActivity.ps1",
-            "-Profile",
-            "{{ ludus_ghosts_profile }}"
+            "powershell.exe -NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File {{ ludus_ghosts_win_dir | replace('\\', '\\\\') }}\\Invoke-OfficeActivity.ps1 -Profile {{ ludus_ghosts_profile }}"
           ],
-          "DelayAfter": {{ [((ludus_ghosts_interval_minutes | int) * 60000), 180000] | max }},
-          "DelayBefore": 15000
+          "DelayAfter": {{ [(ludus_ghosts_interval_minutes | int) * 60000, 60000] | max }},
+          "DelayBefore": 12000
         }
       ]
     },
@@ -57,8 +52,12 @@
       "HandlerType": "Command",
       "Initial": "",
       "UtcTimeOn": "00:00:00",
-      "UtcTimeOff": "24:00:00",
+      "UtcTimeOff": "23:59:59",
       "Loop": true,
+      "HandlerArgs": {
+        "execution-probability": "100",
+        "delay-jitter": "15"
+      },
       "TimeLineEvents": [
         {
           "Command": "random",
@@ -67,8 +66,8 @@
             "ipconfig",
             "dir %USERPROFILE%\\Documents"
           ],
-          "DelayAfter": {{ [((ludus_ghosts_interval_minutes | int) * 120000), 300000] | max }},
-          "DelayBefore": 30000
+          "DelayAfter": {{ [(ludus_ghosts_interval_minutes | int) * 120000, 120000] | max }},
+          "DelayBefore": 20000
         }
       ]
     }
