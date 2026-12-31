@@ -15,14 +15,30 @@
         path: "{{ ludus_ghosts_win_dir }}\\ghosts.exe"
       register: ludus_ghosts_win_exe
 
-    - name: Download and extract CMU SEI GHOSTS Windows x64 client
+    - name: Download and extract CMU SEI GHOSTS Windows x64 client (via controller cache)
       when: not ludus_ghosts_win_exe.stat.exists
       block:
-        - name: Download GHOSTS Windows release zip
-          ansible.windows.win_get_url:
+        - name: Ensure controller download cache directory exists
+          delegate_to: localhost
+          become: false
+          ansible.builtin.file:
+            path: "{{ ludus_ghosts_controller_cache_dir }}"
+            state: directory
+            mode: "0755"
+
+        - name: Download GHOSTS Windows release zip on controller
+          delegate_to: localhost
+          become: false
+          ansible.builtin.get_url:
             url: "{{ ludus_ghosts_win_zip_url }}"
-            dest: "C:\\Windows\\Temp\\ghosts-win-x64.zip"
+            dest: "{{ ludus_ghosts_controller_cache_dir }}/ghosts-win-x64-{{ ludus_ghosts_version }}.zip"
+            mode: "0644"
             timeout: 300
+
+        - name: Copy GHOSTS Windows release zip to guest
+          ansible.windows.win_copy:
+            src: "{{ ludus_ghosts_controller_cache_dir }}/ghosts-win-x64-{{ ludus_ghosts_version }}.zip"
+            dest: "C:\\Windows\\Temp\\ghosts-win-x64.zip"
 
         - name: Extract GHOSTS zip into temporary folder
           community.windows.win_unzip:
@@ -39,35 +55,99 @@
               Copy-Item -Path (Join-Path $exe.DirectoryName '*') -Destination '{{ ludus_ghosts_win_dir }}' -Recurse -Force
               Remove-Item -Path 'C:\Windows\Temp\ghosts-extract' -Recurse -Force
 
-    - name: Ensure Google Chrome is installed for GHOSTS BrowserChrome handler
+    - name: Check if Google Chrome is already installed
       when: ludus_ghosts_install_chrome | bool
       ansible.windows.win_powershell:
         script: |
-          if (-not (Test-Path 'C:\Program Files\Google\Chrome\Application\chrome.exe') -and -not (Test-Path 'C:\Program Files (x86)\Google\Chrome\Application\chrome.exe')) {
-            if (Get-Command choco -ErrorAction SilentlyContinue) {
-              choco install googlechrome -y --no-progress --ignore-checksums | Out-Null
-            } elseif (Get-Command winget -ErrorAction SilentlyContinue) {
-              winget install --id Google.Chrome --silent --accept-package-agreements --accept-source-agreements | Out-Null
-            } else {
-              $msi = 'C:\Windows\Temp\googlechromestandaloneenterprise64.msi'
-              Invoke-WebRequest -Uri 'https://dl.google.com/dl/chrome/install/googlechromestandaloneenterprise64.msi' -OutFile $msi -UseBasicParsing -TimeoutSec 300
-              Start-Process msiexec.exe -ArgumentList "/i `"$msi`" /qn /norestart" -Wait
-              Remove-Item $msi -Force -ErrorAction SilentlyContinue
-            }
-          }
+          $hasChrome = (Test-Path 'C:\Program Files\Google\Chrome\Application\chrome.exe') -or (Test-Path 'C:\Program Files (x86)\Google\Chrome\Application\chrome.exe')
+          if ($hasChrome) { Write-Output 'present' } else { Write-Output 'absent' }
+      register: ludus_ghosts_chrome_check
+      changed_when: false
 
-    - name: Ensure LibreOffice is installed for Word (.docx) and PowerPoint (.pptx) emulation fallback
+    - name: Install Google Chrome from controller cache for GHOSTS BrowserChrome handler
+      when:
+        - ludus_ghosts_install_chrome | bool
+        - "'absent' in (ludus_ghosts_chrome_check.output | default([]))"
+      block:
+        - name: Ensure controller download cache directory exists for Chrome
+          delegate_to: localhost
+          become: false
+          ansible.builtin.file:
+            path: "{{ ludus_ghosts_controller_cache_dir }}"
+            state: directory
+            mode: "0755"
+
+        - name: Download Chrome Enterprise MSI on controller
+          delegate_to: localhost
+          become: false
+          ansible.builtin.get_url:
+            url: "{{ ludus_ghosts_chrome_msi_url }}"
+            dest: "{{ ludus_ghosts_controller_cache_dir }}/chrome-enterprise-x64.msi"
+            mode: "0644"
+            timeout: 300
+
+        - name: Copy Chrome Enterprise MSI to guest
+          ansible.windows.win_copy:
+            src: "{{ ludus_ghosts_controller_cache_dir }}/chrome-enterprise-x64.msi"
+            dest: "C:\\Windows\\Temp\\chrome-enterprise-x64.msi"
+
+        - name: Install Chrome Enterprise MSI silently
+          ansible.windows.win_package:
+            path: "C:\\Windows\\Temp\\chrome-enterprise-x64.msi"
+            state: present
+            arguments: "/qn /norestart"
+
+        - name: Remove Chrome MSI installer
+          ansible.windows.win_file:
+            path: "C:\\Windows\\Temp\\chrome-enterprise-x64.msi"
+            state: absent
+
+    - name: Check if MS Office or LibreOffice is already installed
       when: ludus_ghosts_install_libreoffice | bool
       ansible.windows.win_powershell:
         script: |
           $hasOffice = (Test-Path 'C:\Program Files\Microsoft Office\root\Office16\WINWORD.EXE') -or (Test-Path 'C:\Program Files\LibreOffice\program\soffice.exe')
-          if (-not $hasOffice) {
-            if (Get-Command choco -ErrorAction SilentlyContinue) {
-              choco install libreoffice-fresh -y --no-progress | Out-Null
-            } elseif (Get-Command winget -ErrorAction SilentlyContinue) {
-              winget install --id TheDocumentFoundation.LibreOffice --silent --accept-package-agreements --accept-source-agreements | Out-Null
-            }
-          }
+          if ($hasOffice) { Write-Output 'present' } else { Write-Output 'absent' }
+      register: ludus_ghosts_office_check
+      changed_when: false
+
+    - name: Install LibreOffice from controller cache for Word (.docx) and PowerPoint (.pptx) emulation
+      when:
+        - ludus_ghosts_install_libreoffice | bool
+        - "'absent' in (ludus_ghosts_office_check.output | default([]))"
+      block:
+        - name: Ensure controller download cache directory exists for LibreOffice
+          delegate_to: localhost
+          become: false
+          ansible.builtin.file:
+            path: "{{ ludus_ghosts_controller_cache_dir }}"
+            state: directory
+            mode: "0755"
+
+        - name: Download LibreOffice MSI on controller
+          delegate_to: localhost
+          become: false
+          ansible.builtin.get_url:
+            url: "{{ ludus_ghosts_libreoffice_msi_url }}"
+            dest: "{{ ludus_ghosts_controller_cache_dir }}/libreoffice-x64.msi"
+            mode: "0644"
+            timeout: 300
+
+        - name: Copy LibreOffice MSI to guest
+          ansible.windows.win_copy:
+            src: "{{ ludus_ghosts_controller_cache_dir }}/libreoffice-x64.msi"
+            dest: "C:\\Windows\\Temp\\libreoffice-x64.msi"
+
+        - name: Install LibreOffice MSI silently
+          ansible.windows.win_package:
+            path: "C:\\Windows\\Temp\\libreoffice-x64.msi"
+            state: present
+            arguments: "/qn /norestart CREATEDESKTOPLINK=0 REGISTER_ALL_MSO_TYPES=1"
+
+        - name: Remove LibreOffice MSI installer
+          ansible.windows.win_file:
+            path: "C:\\Windows\\Temp\\libreoffice-x64.msi"
+            state: absent
 
     - name: Install Invoke-OfficeActivity.ps1 helper (MS Office COM + LibreOffice fallback)
       ansible.windows.win_copy:
