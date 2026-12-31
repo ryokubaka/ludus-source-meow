@@ -10,7 +10,7 @@ This lite range keeps the same Caldera server/agent roles, `blue-it` Sandcat gro
 
 ```bash
 ludus source add https://github.com/ryokubaka/ludus-source-meow --all
-ludus templates build -n debian-12-x64-server-template
+ludus templates build -n debian-13-x64-server-template,debian-12-x64-server-template
 ludus templates build -n win2019-server-x64-template
 ludus blueprint apply ryokubaka-ludus-source-meow/training-range-lite
 ludus range deploy
@@ -43,8 +43,8 @@ graph TB
 | VM Name | Template | IP | Role |
 |---|---|---|---|
 | `{{ range_id }}-caldera` | debian-12-x64-server-template | 10.X.99.10 | MITRE Caldera 5.2.0 server (`:8888`, red REST API) |
-| `{{ range_id }}-target01` | debian-12-x64-server-template | 10.X.10.10 | Blue IT Linux Sandcat agent (`blue-it`) + qemu-guest-agent |
-| `{{ range_id }}-analyst01` | debian-12-x64-server-template | 10.X.10.11 | Blue analyst host |
+| `{{ range_id }}-target01` | debian-13-x64-server-template | 10.X.10.10 | Blue IT Linux Sandcat agent (`blue-it`) + qemu-guest-agent |
+| `{{ range_id }}-analyst01` | debian-13-x64-server-template | 10.X.10.11 | Blue analyst host |
 | `{{ range_id }}-ws01` | win2019-server-x64-template | 10.X.10.12 | Blue IT Windows Sandcat agent (`blue-it`) + qemu-guest-agent |
 
 **RAM required:** ~11 GB (Caldera 3 GB + target01 2 GB + analyst01 2 GB + ws01 4 GB)  
@@ -65,6 +65,6 @@ Caldera is 3 GB because `ludus_caldera_server` compiles the Magma Vue UI with `n
 ## Requirements
 
 - Ludus v2.0+
-- Templates: `debian-12-x64-server-template`, `win2019-server-x64-template`
+- Templates: `debian-13-x64-server-template`, `debian-12-x64-server-template` (Caldera), `win2019-server-x64-template`
 - Source roles listed in `requirements.yml`
 - Testing Mode off (or install hosts allowlisted) for first-time package downloads

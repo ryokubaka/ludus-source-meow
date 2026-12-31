@@ -1,6 +1,6 @@
 # Cyber Training Exercise Range (Blue)
 
-Blue-only training range: two Debian 12 VMs on VLAN 10, about 4 GB RAM. There is **no** Caldera server and **no** Red VM in this range. `target01` runs Sandcat pointed at a shared [`training-control-zone`](../training-control-zone/) Caldera so Blue Team recon inside this network never discovers a Caldera box.
+Blue-only training range: two Debian 13 VMs on VLAN 10, about 4 GB RAM. There is **no** Caldera server and **no** Red VM in this range. `target01` runs Sandcat pointed at a shared [`training-control-zone`](../training-control-zone/) Caldera so Blue Team recon inside this network never discovers a Caldera box.
 
 Use [`training-range`](../training-range/) or [`training-range-lite`](../training-range-lite/) when Caldera should stay inside the same range.
 
@@ -8,7 +8,7 @@ Use [`training-range`](../training-range/) or [`training-range-lite`](../trainin
 
 ```bash
 ludus source add https://github.com/ryokubaka/ludus-source-meow --all
-ludus templates build -n debian-12-x64-server-template
+ludus templates build -n debian-13-x64-server-template
 # Deploy training-control-zone first and note its range number.
 ludus blueprint apply ryokubaka-ludus-source-meow/training-range-blue
 # Edit range-config.yml: replace CTRL in ludus_caldera_server_url
@@ -42,8 +42,8 @@ graph TB
 
 | VM Name | Template | IP | Role |
 |---|---|---|---|
-| `{{ range_id }}-target01` | debian-12-x64-server-template | 10.X.10.10 | Blue IT Sandcat agent (`{{ range_id }}-blue`) + qemu-guest-agent |
-| `{{ range_id }}-analyst01` | debian-12-x64-server-template | 10.X.10.11 | Blue analyst host |
+| `{{ range_id }}-target01` | debian-13-x64-server-template | 10.X.10.10 | Blue IT Sandcat agent (`{{ range_id }}-blue`) + qemu-guest-agent |
+| `{{ range_id }}-analyst01` | debian-13-x64-server-template | 10.X.10.11 | Blue analyst host |
 
 **RAM required:** ~4 GB (target 2 GB + analyst 2 GB)  
 **vCPUs:** 4
@@ -74,7 +74,7 @@ Caldera UI and API credentials live on the Control Zone range, not here.
 ## Requirements
 
 - Ludus v2.0+
-- Template: `debian-12-x64-server-template`
+- Template: `debian-13-x64-server-template`
 - Source roles listed in `requirements.yml`
 - A deployed [`training-control-zone`](../training-control-zone/) range
 - `ludus_caldera_server_url` edited to `http://10.<ctrl_range_num>.99.10:8888`

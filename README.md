@@ -49,7 +49,7 @@ Upstream Security Onion is not meant for unattended installs. These roles automa
 | [`securityonion3-lab`](./blueprints/securityonion3-lab/) | Security Onion 3 Lab | 4 | Standalone SO 3.3.0 + same topology as above |
 | [`training-range`](./blueprints/training-range/) | Cyber Training Exercise Range | 14 | One range per slot: red Kali + Adaptix + Caldera 5.2.0, enriched IT AD (350+ BadBlood users/groups/GPOs, ADCS ESC1/ESC4/ESC8, GHOSTS user emulation, Velociraptor, OpenVAS, analyst, Sandcat), SO 3.3, OT HMI/OpenPLC/sim, and VLAN 50 Hollownet Fake Internet (370+ predefined HTTPS websites) |
 | [`training-range-lite`](./blueprints/training-range-lite/) | Cyber Training Exercise Range (Lite) | 4 | Slim Linux + Windows range: Caldera 5.2.0 on VLAN 99, Linux Sandcat target + Windows Server 2019 Sandcat target + analyst on VLAN 10 (~11 GB RAM, 8 vCPUs) |
-| [`training-range-blue`](./blueprints/training-range-blue/) | Cyber Training Exercise Range (Blue) | 2 | Blue-only Debian 12 range: Sandcat target + analyst on VLAN 10 (~4 GB RAM). No Caldera or Red VMs |
+| [`training-range-blue`](./blueprints/training-range-blue/) | Cyber Training Exercise Range (Blue) | 2 | Blue-only Debian 13 range: Sandcat target + analyst on VLAN 10 (~4 GB RAM). No Caldera or Red VMs |
 | [`training-control-zone`](./blueprints/training-control-zone/) | Cyber Training Control Zone | 1 | Out-of-scope shared Caldera 5.2.0 on VLAN 99 (`10.X.99.10:8888`) for Blue ranges and LUX |
 
 Both SO labs use the same VLAN layout: **10** = sniffed AD targets, **20** = SO/SOC, **99** = Kali. `training-range` adds VLAN **40** for OT. `training-range-lite` uses VLAN **99** for Caldera and VLAN **10** for the Sandcat target and analyst. On those all-in-one ranges, VLAN 10 reaches VLAN 99 only on TCP **8888**. `training-range-blue` is VLAN **10** only and enrolls Sandcat to `training-control-zone`. See each blueprint README for diagrams, credentials, and RAM.
@@ -70,14 +70,14 @@ Both SO labs use the same VLAN layout: **10** = sniffed AD targets, **20** = SO/
 
 ### `training-range-lite` deploys
 
-- 4 VMs (3 Debian 12 + 1 Windows Server 2019), ~11 GB RAM, 8 vCPUs
+- 4 VMs (1 Debian 12 Caldera + 2 Debian 13 + 1 Windows Server 2019), ~11 GB RAM, 8 vCPUs
 - VLAN 99: MITRE Caldera 5.2.0 on `caldera` (`10.X.99.10:8888`)
 - VLAN 10: Linux Sandcat target `target01` (`10.X.10.10`), analyst host `analyst01` (`10.X.10.11`), and Windows Server 2019 Sandcat target `ws01` (`10.X.10.12`)
 - Inter-VLAN DROP; VLAN 99 reaches VLAN 10; VLAN 10 reaches Caldera only on TCP 8888; Sandcat + qemu-guest-agent on both `target01` and `ws01` for LUX
 
 ### `training-range-blue` deploys
 
-- 2 Debian 12 VMs, ~4 GB RAM, 4 vCPUs
+- 2 Debian 13 VMs, ~4 GB RAM, 4 vCPUs
 - VLAN 10: Sandcat target `target01` and analyst host `analyst01`
 - No Caldera VM and no Red VLAN. `target01` uses `ludus_caldera_server_url` (placeholder `http://10.CTRL.99.10:8888`) and group `{{ range_id }}-blue`
 

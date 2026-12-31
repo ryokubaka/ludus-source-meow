@@ -1,5 +1,5 @@
 # yaml-language-server: $schema=https://docs.ludus.cloud/schemas/range-config.json
-# Blue-only cyber training range — 2 Debian 12 VMs on VLAN 10.
+# Blue-only cyber training range — 2 Debian 13 VMs on VLAN 10.
 # No Caldera or Red VMs. Sandcat on target01 enrolls against a shared
 # Control Zone Caldera. Replace CTRL in ludus_caldera_server_url with that
 # Control Zone range number (example: range 1 → http://10.1.99.10:8888).
@@ -23,7 +23,7 @@ network:
 ludus:
   - vm_name: "{{ range_id }}-target01"
     hostname: "target01"
-    template: debian-12-x64-server-template
+    template: debian-13-x64-server-template
     vlan: 10
     ip_last_octet: 10
     ram_gb: 2
@@ -44,7 +44,7 @@ ludus:
 
   - vm_name: "{{ range_id }}-analyst01"
     hostname: "analyst01"
-    template: debian-12-x64-server-template
+    template: debian-13-x64-server-template
     vlan: 10
     ip_last_octet: 11
     ram_gb: 2

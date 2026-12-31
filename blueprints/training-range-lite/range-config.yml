@@ -1,5 +1,5 @@
 # yaml-language-server: $schema=https://docs.ludus.cloud/schemas/range-config.json
-# Cyber training exercise range (lite) — 3 Debian 12 VMs + 1 Windows Server 2019 VM.
+# Cyber training exercise range (lite) — 1 Debian 12 (Caldera) + 2 Debian 13 + 1 Windows Server 2019 VM.
 # VLAN 10 Blue IT (Linux Sandcat target + Windows Sandcat target + analyst), VLAN 99 Red (Caldera 5.2.0).
 # VLAN 10 may reach VLAN 99 only on TCP 8888 (Sandcat beacon).
 # Caldera uses 3 GB: Magma npm run build peaked at a 2 GiB cgroup cap in testing.
@@ -47,6 +47,7 @@ network:
 ludus:
   - vm_name: "{{ range_id }}-caldera"
     hostname: "caldera"
+    # Kept on Debian 12 (Python 3.11): Caldera 5.2.0 pins pyyaml==6.0.1 and lxml~=4.9.1.
     template: debian-12-x64-server-template
     vlan: 99
     ip_last_octet: 10
@@ -67,7 +68,7 @@ ludus:
 
   - vm_name: "{{ range_id }}-target01"
     hostname: "target01"
-    template: debian-12-x64-server-template
+    template: debian-13-x64-server-template
     vlan: 10
     ip_last_octet: 10
     ram_gb: 2
@@ -89,7 +90,7 @@ ludus:
 
   - vm_name: "{{ range_id }}-analyst01"
     hostname: "analyst01"
-    template: debian-12-x64-server-template
+    template: debian-13-x64-server-template
     vlan: 10
     ip_last_octet: 11
     ram_gb: 2

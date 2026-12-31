@@ -130,7 +130,7 @@ network:
 ludus:
   - vm_name: "{{ range_id }}-inet"
     hostname: "inet"
-    template: debian-12-x64-server-template
+    template: debian-13-x64-server-template
     vlan: 50
     ip_last_octet: 10
     ram_gb: 2
@@ -147,6 +147,8 @@ ludus:
 
   - vm_name: "{{ range_id }}-caldera"
     hostname: "caldera"
+    # Kept on Debian 12 (Python 3.11): Caldera 5.2.0 pins pyyaml==6.0.1 and lxml~=4.9.1,
+    # which fail to build C extensions on Debian 13's Python 3.13.
     template: debian-12-x64-server-template
     vlan: 99
     ip_last_octet: 10
@@ -381,7 +383,7 @@ ludus:
 
   - vm_name: "{{ range_id }}-velo"
     hostname: "velo"
-    template: debian-12-x64-server-template
+    template: debian-13-x64-server-template
     vlan: 10
     ip_last_octet: 20
     ram_gb: 4
@@ -398,7 +400,7 @@ ludus:
 
   - vm_name: "{{ range_id }}-openvas"
     hostname: "openvas"
-    template: debian-12-x64-server-template
+    template: debian-13-x64-server-template
     vlan: 10
     ip_last_octet: 21
     ram_gb: 8
@@ -415,7 +417,7 @@ ludus:
 
   - vm_name: "{{ range_id }}-hmi"
     hostname: "hmi"
-    template: debian-12-x64-server-template
+    template: debian-13-x64-server-template
     vlan: 40
     ip_last_octet: 10
     ram_gb: 2
@@ -438,7 +440,7 @@ ludus:
 
   - vm_name: "{{ range_id }}-plc"
     hostname: "plc"
-    template: debian-12-x64-server-template
+    template: debian-13-x64-server-template
     vlan: 40
     ip_last_octet: 20
     ram_gb: 2
@@ -455,7 +457,7 @@ ludus:
 
   - vm_name: "{{ range_id }}-sim"
     hostname: "sim"
-    template: debian-12-x64-server-template
+    template: debian-13-x64-server-template
     vlan: 40
     ip_last_octet: 30
     ram_gb: 2

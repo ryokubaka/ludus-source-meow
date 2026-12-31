@@ -12,7 +12,7 @@ Security Onion sniff `net1` still tags VLAN 10 only, so Zeek/Suricata see IT tra
 
 ```bash
 ludus source add https://github.com/ryokubaka/ludus-source-meow --all
-ludus templates build -n securityonion-3.3-x64-template,win2019-server-x64-template,win11-25h2-x64-enterprise-template,kali-x64-desktop-template,debian-12-x64-server-template
+ludus templates build -n securityonion-3.3-x64-template,win2019-server-x64-template,win11-25h2-x64-enterprise-template,kali-x64-desktop-template,debian-13-x64-server-template,debian-12-x64-server-template
 ludus blueprint apply ryokubaka-ludus-source-meow/training-range
 ludus range deploy
 ```
@@ -63,18 +63,18 @@ graph TB
 |---|---|---|---|
 | `{{ range_id }}-kali01` | kali-x64-desktop-template | 10.X.99.1 | Attack box + Adaptix C2 |
 | `{{ range_id }}-kali02` | kali-x64-desktop-template | 10.X.99.2 | Attack box |
-| `{{ range_id }}-caldera` | debian-12-x64-server-template | 10.X.99.10 | MITRE Caldera 5.2.0 server (`:8888`, red REST API) |
-| `{{ range_id }}-inet` | debian-12-x64-server-template | 10.X.50.10 | Offline Fake Internet (Hollownet, 370+ predefined HTTPS websites + catch-all DNS + lab CA) |
+| `{{ range_id }}-caldera` | debian-12-x64-server-template | 10.X.99.10 | MITRE Caldera 5.2.0 server (`:8888`, red REST API; pinned to Debian 12 for Python 3.11 wheels) |
+| `{{ range_id }}-inet` | debian-13-x64-server-template | 10.X.50.10 | Offline Fake Internet (Hollownet, 400+ predefined HTTPS websites + catch-all DNS + lab CA) |
 | `{{ range_id }}-dc01` | win2019-server-x64-template | 10.X.10.10 | primary-dc `meow.local` + 350+ BadBlood users/groups/GPOs + ADCS (`ESC1`/`ESC4`/`ESC8`) + DNS forwarder to Hollownet + Sysmon + Fleet + Velociraptor + Sandcat |
 | `{{ range_id }}-ws01` | win11-25h2-x64-enterprise-template | 10.X.10.11 | domain member workstation + GHOSTS user emulation (`MEOW\jsmith`, browser + Word/PowerPoint) + Hollownet trust + Sysmon + Fleet + Velociraptor + Sandcat |
 | `{{ range_id }}-ws02` | win11-25h2-x64-enterprise-template | 10.X.10.12 | domain member workstation + GHOSTS user emulation (`MEOW\mgarcia`, executive profile) + Hollownet trust + Sysmon + Fleet + Velociraptor + Sandcat |
 | `{{ range_id }}-analyst01` | win11-25h2-x64-enterprise-template | 10.X.10.13 | analyst desktop + Hollownet trust + Sysmon + Fleet + Velociraptor client |
-| `{{ range_id }}-velo` | debian-12-x64-server-template | 10.X.10.20 | Velociraptor server |
-| `{{ range_id }}-openvas` | debian-12-x64-server-template | 10.X.10.21 | Greenbone / OpenVAS |
+| `{{ range_id }}-velo` | debian-13-x64-server-template | 10.X.10.20 | Velociraptor server |
+| `{{ range_id }}-openvas` | debian-13-x64-server-template | 10.X.10.21 | Greenbone / OpenVAS |
 | `{{ range_id }}-so` | securityonion-3.3-x64-template | 10.X.20.20 | Standalone Security Onion 3.3 |
-| `{{ range_id }}-hmi` | debian-12-x64-server-template | 10.X.40.10 | FUXA HMI + Sandcat + qemu-guest-agent |
-| `{{ range_id }}-plc` | debian-12-x64-server-template | 10.X.40.20 | OpenPLC Runtime v4 |
-| `{{ range_id }}-sim` | debian-12-x64-server-template | 10.X.40.30 | Modbus tank/pump simulator |
+| `{{ range_id }}-hmi` | debian-13-x64-server-template | 10.X.40.10 | FUXA HMI + Sandcat + qemu-guest-agent |
+| `{{ range_id }}-plc` | debian-13-x64-server-template | 10.X.40.20 | OpenPLC Runtime v4 |
+| `{{ range_id }}-sim` | debian-13-x64-server-template | 10.X.40.30 | Modbus tank/pump simulator |
 
 **RAM required:** ~68 GB  
 **Domain:** `meow.local`
@@ -114,7 +114,7 @@ Red VLAN 99 cannot open the SOC UI. VLAN 10 analysts can.
 ## Requirements
 
 - Ludus v2.0+
-- Templates: `securityonion-3.3-x64-template`, `win2019-server-x64-template`, `win11-25h2-x64-enterprise-template`, `kali-x64-desktop-template`, `debian-12-x64-server-template`
+- Templates: `securityonion-3.3-x64-template`, `win2019-server-x64-template`, `win11-25h2-x64-enterprise-template`, `kali-x64-desktop-template`, `debian-13-x64-server-template`, `debian-12-x64-server-template` (for Caldera 5.2.0)
 - Source roles listed in `requirements.yml`
 - Galaxy role: `badsectorlabs.ludus_adaptix_c2` (declared in `requirements.yml`)
 - Testing Mode off (or install hosts allowlisted) for first-time package downloads

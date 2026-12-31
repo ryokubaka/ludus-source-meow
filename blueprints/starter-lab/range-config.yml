@@ -4,7 +4,7 @@
 # =============================================================================
 # Topology:
 #   VLAN 10 — Target network
-#     target (Debian 12)
+#     target (Debian 13)
 #   VLAN 99 — Attack network
 #     kali
 #
@@ -25,7 +25,7 @@ network:
 ludus:
   - vm_name: "{{ range_id }}-target"
     hostname: "{{ range_id }}-target"
-    template: debian-12-x64-server-template
+    template: debian-13-x64-server-template
     vlan: 10
     ip_last_octet: 10
     ram_gb: 2
