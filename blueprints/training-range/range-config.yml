@@ -1,7 +1,8 @@
 # yaml-language-server: $schema=https://docs.ludus.cloud/schemas/range-config.json
 # Cyber training exercise range — one Ludus range per blue-team slot.
-# VLAN 10 IT, 20 SOC, 40 OT, 50 Fake Internet (Hollownet), 99 Red (Kali + Adaptix + Caldera 5.2.0).
-# VLAN 10 may reach VLAN 99 only on TCP 8888 (Sandcat beacon) and VLAN 50 on DNS/HTTP/HTTPS.
+# VLAN 10 IT, 20 SOC, 40 OT, 50 Fake Internet (Hollownet), 99 Red (Kali + Adaptix).
+# Caldera lives in a separate shared `training-control-zone` range; replace CTRL in
+# `ludus_caldera_server_url` with that Control Zone range number (e.g. http://10.1.99.10:8888).
 
 network:
   inter_vlan_default: DROP
@@ -12,9 +13,15 @@ network:
       protocol: all
       ports: all
       action: ACCEPT
-    - name: Allow IT Sandcat beacon to Caldera
+    - name: Allow IT Sandcat beacon to shared Control Zone Caldera
       vlan_src: 10
-      vlan_dst: 99
+      vlan_dst: public
+      protocol: tcp
+      ports: "8888"
+      action: ACCEPT
+    - name: Allow OT Sandcat beacon to shared Control Zone Caldera
+      vlan_src: 40
+      vlan_dst: public
       protocol: tcp
       ports: "8888"
       action: ACCEPT
@@ -96,12 +103,6 @@ network:
       protocol: tcp
       ports: "4321"
       action: ACCEPT
-    - name: Allow WireGuard to Caldera REST API
-      vlan_src: wireguard
-      vlan_dst: 99
-      protocol: tcp
-      ports: "8888"
-      action: ACCEPT
     - name: Allow WireGuard to Velociraptor GUI
       vlan_src: wireguard
       vlan_dst: 10
@@ -144,28 +145,6 @@ ludus:
       block_internet: true
     roles:
       - name: ryokubaka.ludus_fake_internet
-
-  - vm_name: "{{ range_id }}-caldera"
-    hostname: "caldera"
-    # Kept on Debian 12 (Python 3.11): Caldera 5.2.0 pins pyyaml==6.0.1 and lxml~=4.9.1,
-    # which fail to build C extensions on Debian 13's Python 3.13.
-    template: debian-12-x64-server-template
-    vlan: 99
-    ip_last_octet: 10
-    ram_gb: 4
-    cpus: 2
-    linux: true
-    ansible_groups:
-      - exercise_cell_red
-      - exercise_zone_red
-    testing:
-      snapshot: true
-      block_internet: true
-    roles:
-      - name: ryokubaka.ludus_caldera_server
-    role_vars:
-      ludus_caldera_version: "5.2.0"
-      ludus_caldera_port: 8888
 
   - vm_name: "{{ range_id }}-so"
     hostname: "so33"
@@ -228,11 +207,10 @@ ludus:
           - vm_name: "{{ range_id }}-velo"
             role: ryokubaka.ludus_velociraptor_server
       - name: ryokubaka.ludus_caldera_agent
-        depends_on:
-          - vm_name: "{{ range_id }}-caldera"
-            role: ryokubaka.ludus_caldera_server
     role_vars:
-      ludus_caldera_agent_group: "blue-it"
+      # Placeholder: replace CTRL with the training-control-zone range number.
+      ludus_caldera_server_url: "http://10.CTRL.99.10:8888"
+      ludus_caldera_agent_group: "{{ range_id }}-blue"
       ludus_badblood_user_count: 350
       ludus_badblood_random_gpo_count: 12
       ludus_adcs_esc1: true
@@ -291,11 +269,9 @@ ludus:
           - vm_name: "{{ range_id }}-velo"
             role: ryokubaka.ludus_velociraptor_server
       - name: ryokubaka.ludus_caldera_agent
-        depends_on:
-          - vm_name: "{{ range_id }}-caldera"
-            role: ryokubaka.ludus_caldera_server
     role_vars:
-      ludus_caldera_agent_group: "blue-it"
+      ludus_caldera_server_url: "http://10.CTRL.99.10:8888"
+      ludus_caldera_agent_group: "{{ range_id }}-blue"
       ludus_ghosts_profile: "office_worker"
       ludus_ghosts_domain_name: "MEOW"
       ludus_ghosts_domain_user: "jsmith"
@@ -339,11 +315,9 @@ ludus:
           - vm_name: "{{ range_id }}-velo"
             role: ryokubaka.ludus_velociraptor_server
       - name: ryokubaka.ludus_caldera_agent
-        depends_on:
-          - vm_name: "{{ range_id }}-caldera"
-            role: ryokubaka.ludus_caldera_server
     role_vars:
-      ludus_caldera_agent_group: "blue-it"
+      ludus_caldera_server_url: "http://10.CTRL.99.10:8888"
+      ludus_caldera_agent_group: "{{ range_id }}-blue"
       ludus_ghosts_profile: "executive"
       ludus_ghosts_domain_name: "MEOW"
       ludus_ghosts_domain_user: "mgarcia"
@@ -432,11 +406,9 @@ ludus:
     roles:
       - name: ryokubaka.ludus_fuxa_hmi
       - name: ryokubaka.ludus_caldera_agent
-        depends_on:
-          - vm_name: "{{ range_id }}-caldera"
-            role: ryokubaka.ludus_caldera_server
     role_vars:
-      ludus_caldera_agent_group: "blue-ot"
+      ludus_caldera_server_url: "http://10.CTRL.99.10:8888"
+      ludus_caldera_agent_group: "{{ range_id }}-blue"
 
   - vm_name: "{{ range_id }}-plc"
     hostname: "plc"

@@ -2,7 +2,7 @@
 
 Dedicated out-of-scope Ludus range that hosts one shared MITRE Caldera 5.2.0 server. Blue Team ranges enroll Sandcat against this server so recon inside a blue-team network never discovers a Caldera box on VLAN 99 of their own range.
 
-Pair this blueprint with [`training-range-blue`](../training-range-blue/). Keep [`training-range`](../training-range/) and [`training-range-lite`](../training-range-lite/) for single-range all-in-one deploys.
+Pair this blueprint with [`training-range`](../training-range/) or [`training-range-lite`](../training-range-lite/). Neither Blue range embeds a Caldera VM.
 
 ## Quick Start
 
@@ -61,7 +61,7 @@ Ludus range routers reject other inbound WAN traffic by default. This blueprint 
 ## Connect a Blue range
 
 1. Deploy this Control Zone and record `<ctrl_range_num>`.
-2. On each [`training-range-blue`](../training-range-blue/) range, set:
+2. On each [`training-range`](../training-range/) or [`training-range-lite`](../training-range-lite/) range, set:
 
 ```yaml
 role_vars:

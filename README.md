@@ -36,7 +36,7 @@ New to Packer / Ludus templates? Start with [docs/templates-for-dummies.md](./do
 
 ## What this source is for
 
-Meow ships a **Security Onion lab stack** for Ludus: Packer golden images, blueprints that wire AD targets + SO + Kali, and Ansible roles that make `so-setup`, Fleet enrollment, Elastic Security, Sysmon, and Adaptix C2 survive real Ludus/Proxmox quirks. It also ships a **cyber training exercise range** with per-slot Caldera, Velociraptor, OpenVAS, and OT roles, a slim **training-range-lite** 4-VM Linux + Windows range for fast cross-OS deploys and smaller hosts, a **training-range-blue** Blue-only range, and a **training-control-zone** shared Caldera range so Blue recon never finds Caldera inside the blue network.
+Meow ships a **Security Onion lab stack** for Ludus: Packer golden images, blueprints that wire AD targets + SO + Kali, and Ansible roles that make `so-setup`, Fleet enrollment, Elastic Security, Sysmon, and Adaptix C2 survive real Ludus/Proxmox quirks. It also ships a **cyber training exercise range** (`training-range`), a slim **training-range-lite** 3-VM Linux + Windows Blue range for fast cross-OS deploys and smaller hosts, and a **training-control-zone** shared Caldera range so Blue recon never finds Caldera inside any Blue Team range.
 
 Upstream Security Onion is not meant for unattended installs. These roles automate the CI `TESTING` path for labs, then heal the failure modes that leave the SOC grid on **Fault**, agents unenrolled, or Adaptix unable to build.
 
@@ -47,20 +47,19 @@ Upstream Security Onion is not meant for unattended installs. These roles automa
 | [`starter-lab`](./blueprints/starter-lab/) | Starter Lab | 2 | Minimal Kali + Debian target — skeleton for new blueprints |
 | [`securityonion-lab`](./blueprints/securityonion-lab/) | Security Onion 2.4 Lab | 4 | Standalone SO 2.4 + `meow.local` DC/Win11 + Kali Adaptix |
 | [`securityonion3-lab`](./blueprints/securityonion3-lab/) | Security Onion 3 Lab | 4 | Standalone SO 3.3.0 + same topology as above |
-| [`training-range`](./blueprints/training-range/) | Cyber Training Exercise Range | 14 | One range per slot: red Kali + Adaptix + Caldera 5.2.0, enriched IT AD (350+ BadBlood users/groups/GPOs, ADCS ESC1/ESC4/ESC8, GHOSTS user emulation, Velociraptor, OpenVAS, analyst, Sandcat), SO 3.3, OT HMI/OpenPLC/sim, and VLAN 50 Hollownet Fake Internet (370+ predefined HTTPS websites) |
-| [`training-range-lite`](./blueprints/training-range-lite/) | Cyber Training Exercise Range (Lite) | 4 | Slim Linux + Windows range: Caldera 5.2.0 on VLAN 99, Linux Sandcat target + Windows Server 2019 Sandcat target + analyst on VLAN 10 (~11 GB RAM, 8 vCPUs) |
-| [`training-range-blue`](./blueprints/training-range-blue/) | Cyber Training Exercise Range (Blue) | 2 | Blue-only Debian 13 range: Sandcat target + analyst on VLAN 10 (~4 GB RAM). No Caldera or Red VMs |
-| [`training-control-zone`](./blueprints/training-control-zone/) | Cyber Training Control Zone | 1 | Out-of-scope shared Caldera 5.2.0 on VLAN 99 (`10.X.99.10:8888`) for Blue ranges and LUX |
+| [`training-range`](./blueprints/training-range/) | Cyber Training Exercise Range | 13 | One range per Blue Team slot: enriched IT AD (350+ BadBlood users/groups/GPOs, ADCS ESC1/ESC4/ESC8, GHOSTS user emulation, Velociraptor, OpenVAS, analyst, Sandcat), SO 3.3, OT HMI/OpenPLC/sim, VLAN 50 Hollownet Fake Internet (400+ HTTPS sites), and Red Kali + Adaptix. Pairs with `training-control-zone` for shared out-of-scope Caldera |
+| [`training-range-lite`](./blueprints/training-range-lite/) | Cyber Training Exercise Range (Lite) | 3 | Slim Blue Team Linux + Windows range on VLAN 10: Debian 13 Sandcat target + Windows Server 2019 Sandcat target + Debian 13 analyst (~8 GB RAM, 6 vCPUs). No local Caldera; pairs with `training-control-zone` |
+| [`training-control-zone`](./blueprints/training-control-zone/) | Cyber Training Control Zone | 1 | Out-of-scope shared Caldera 5.2.0 on VLAN 99 (`10.X.99.10:8888`) for all `training-range` and `training-range-lite` Blue slots |
 
-Both SO labs use the same VLAN layout: **10** = sniffed AD targets, **20** = SO/SOC, **99** = Kali. `training-range` adds VLAN **40** for OT. `training-range-lite` uses VLAN **99** for Caldera and VLAN **10** for the Sandcat target and analyst. On those all-in-one ranges, VLAN 10 reaches VLAN 99 only on TCP **8888**. `training-range-blue` is VLAN **10** only and enrolls Sandcat to `training-control-zone`. See each blueprint README for diagrams, credentials, and RAM.
+Both SO labs use the same VLAN layout: **10** = sniffed AD targets, **20** = SO/SOC, **99** = Kali. `training-range` adds VLAN **40** for OT and VLAN **50** for the Hollownet Fake Internet. Neither `training-range` nor `training-range-lite` places a Caldera VM inside the Blue range — Sandcat agents enroll out to `training-control-zone` (`10.CTRL.99.10:8888`) under group `{{ range_id }}-blue`. See each blueprint README for diagrams, credentials, and RAM.
 
 ### `training-range` deploys
 
-- VLAN 99: two Kali attack boxes; Adaptix C2 on `kali01` (same role stack as the SO labs); MITRE Caldera 5.2.0 on `caldera` (`10.X.99.10:8888`)
-- VLAN 10: `meow.local` DC (350+ BadBlood users, nested groups, randomized corporate GPOs, vulnerable ADCS `ESC1`/`ESC4`/`ESC8`), two Win11 workstations with CMU SEI GHOSTS constant user emulation (domain AutoLogon, Fake Internet browsing, Word/PowerPoint activity), analyst desktop, Velociraptor, OpenVAS; Sandcat agents on `dc01` / `ws01` / `ws02`
+- VLAN 99: two Kali attack boxes; Adaptix C2 on `kali01` (no local Caldera — Caldera runs in `training-control-zone`)
+- VLAN 10: `meow.local` DC (350+ BadBlood users, nested groups, randomized corporate GPOs, vulnerable ADCS `ESC1`/`ESC4`/`ESC8`), two Win11 workstations with CMU SEI GHOSTS constant user emulation (domain AutoLogon, Fake Internet browsing, Word/PowerPoint activity), analyst desktop, Velociraptor, OpenVAS; Sandcat agents on `dc01` / `ws01` / `ws02` enrolled to `training-control-zone`
 - VLAN 20: Security Onion 3.3 standalone
-- VLAN 40: FUXA HMI, OpenPLC Runtime v4, Modbus process simulator; Sandcat agent on `hmi`
-- VLAN 50: Hollownet offline Fake Internet (`inet`, `10.X.50.10`) serving catch-all DNS, per-site HTTPS certificates, and 370+ predefined websites + custom scenario overlays while Ludus testing mode blocks external Internet
+- VLAN 40: FUXA HMI, OpenPLC Runtime v4, Modbus process simulator; Sandcat agent on `hmi` enrolled to `training-control-zone`
+- VLAN 50: Hollownet offline Fake Internet (`inet`, `10.X.50.10`) serving catch-all DNS, per-site HTTPS certificates, and 400+ predefined websites + custom scenario overlays while Ludus testing mode blocks external Internet
 - Inter-VLAN DROP, Sysmon, and Fleet agents on the Windows hosts
 
 ### `training-range` still missing
@@ -70,16 +69,9 @@ Both SO labs use the same VLAN layout: **10** = sniffed AD targets, **20** = SO/
 
 ### `training-range-lite` deploys
 
-- 4 VMs (1 Debian 12 Caldera + 2 Debian 13 + 1 Windows Server 2019), ~11 GB RAM, 8 vCPUs
-- VLAN 99: MITRE Caldera 5.2.0 on `caldera` (`10.X.99.10:8888`)
+- 3 VMs (2 Debian 13 + 1 Windows Server 2019), ~8 GB RAM, 6 vCPUs
 - VLAN 10: Linux Sandcat target `target01` (`10.X.10.10`), analyst host `analyst01` (`10.X.10.11`), and Windows Server 2019 Sandcat target `ws01` (`10.X.10.12`)
-- Inter-VLAN DROP; VLAN 99 reaches VLAN 10; VLAN 10 reaches Caldera only on TCP 8888; Sandcat + qemu-guest-agent on both `target01` and `ws01` for LUX
-
-### `training-range-blue` deploys
-
-- 2 Debian 13 VMs, ~4 GB RAM, 4 vCPUs
-- VLAN 10: Sandcat target `target01` and analyst host `analyst01`
-- No Caldera VM and no Red VLAN. `target01` uses `ludus_caldera_server_url` (placeholder `http://10.CTRL.99.10:8888`) and group `{{ range_id }}-blue`
+- No local Caldera VM and no Red VLAN. `target01` and `ws01` use `ludus_caldera_server_url` (`http://10.CTRL.99.10:8888`) and group `{{ range_id }}-blue`
 
 ### `training-control-zone` deploys
 

@@ -1,10 +1,6 @@
 # Cyber Training Exercise Range
 
-One Ludus range for a cyber training exercise slot. Red, IT, SOC, and OT sit on separate VLANs with inter-VLAN DROP. Includes a per-slot MITRE Caldera 5.2.0 server (`10.X.99.10:8888`) and Sandcat agents on blue IT/OT targets for LUX manual-approval orchestration.
-
-VLAN 10 may open VLAN 99 only on TCP `8888` (Sandcat beacon). Blue IT cannot port-scan the rest of the red VLAN. VLAN 99 still reaches VLAN 10 for Red operations.
-
-For Blue recon that must not find a Caldera VM in the slot range, use [`training-range-blue`](../training-range-blue/) with [`training-control-zone`](../training-control-zone/).
+One Ludus range for a cyber training exercise slot. IT, SOC, OT, Fake Internet, and Red Kali/Adaptix sit on separate VLANs with inter-VLAN DROP. MITRE Caldera lives in a separate shared [`training-control-zone`](../training-control-zone/) range so Blue Team recon inside their own network never discovers a Caldera server. Sandcat agents on `dc01`, `ws01`, `ws02`, and `hmi` enroll to `http://10.CTRL.99.10:8888` under group `{{ range_id }}-blue` (replace `CTRL` with your Control Zone range number).
 
 Security Onion sniff `net1` still tags VLAN 10 only, so Zeek/Suricata see IT traffic. OT, SOC, and red are not on that sniff NIC (see source issue `#11`).
 
@@ -12,7 +8,7 @@ Security Onion sniff `net1` still tags VLAN 10 only, so Zeek/Suricata see IT tra
 
 ```bash
 ludus source add https://github.com/ryokubaka/ludus-source-meow --all
-ludus templates build -n securityonion-3.3-x64-template,win2019-server-x64-template,win11-25h2-x64-enterprise-template,kali-x64-desktop-template,debian-13-x64-server-template,debian-12-x64-server-template
+ludus templates build -n securityonion-3.3-x64-template,win2019-server-x64-template,win11-25h2-x64-enterprise-template,kali-x64-desktop-template,debian-13-x64-server-template
 ludus blueprint apply ryokubaka-ludus-source-meow/training-range
 ludus range deploy
 ```
@@ -63,7 +59,6 @@ graph TB
 |---|---|---|---|
 | `{{ range_id }}-kali01` | kali-x64-desktop-template | 10.X.99.1 | Attack box + Adaptix C2 |
 | `{{ range_id }}-kali02` | kali-x64-desktop-template | 10.X.99.2 | Attack box |
-| `{{ range_id }}-caldera` | debian-12-x64-server-template | 10.X.99.10 | MITRE Caldera 5.2.0 server (`:8888`, red REST API; pinned to Debian 12 for Python 3.11 wheels) |
 | `{{ range_id }}-inet` | debian-13-x64-server-template | 10.X.50.10 | Offline Fake Internet (Hollownet, 400+ predefined HTTPS websites + catch-all DNS + lab CA) |
 | `{{ range_id }}-dc01` | win2019-server-x64-template | 10.X.10.10 | primary-dc `meow.local` + 350+ BadBlood users/groups/GPOs + ADCS (`ESC1`/`ESC4`/`ESC8`) + DNS forwarder to Hollownet + Sysmon + Fleet + Velociraptor + Sandcat |
 | `{{ range_id }}-ws01` | win11-25h2-x64-enterprise-template | 10.X.10.11 | domain member workstation + GHOSTS user emulation (`MEOW\jsmith`, browser + Word/PowerPoint) + Hollownet trust + Sysmon + Fleet + Velociraptor + Sandcat |
@@ -76,7 +71,7 @@ graph TB
 | `{{ range_id }}-plc` | debian-13-x64-server-template | 10.X.40.20 | OpenPLC Runtime v4 |
 | `{{ range_id }}-sim` | debian-13-x64-server-template | 10.X.40.30 | Modbus tank/pump simulator |
 
-**RAM required:** ~68 GB  
+**RAM required:** ~64 GB  
 **Domain:** `meow.local`
 
 ## Credentials
@@ -114,7 +109,7 @@ Red VLAN 99 cannot open the SOC UI. VLAN 10 analysts can.
 ## Requirements
 
 - Ludus v2.0+
-- Templates: `securityonion-3.3-x64-template`, `win2019-server-x64-template`, `win11-25h2-x64-enterprise-template`, `kali-x64-desktop-template`, `debian-13-x64-server-template`, `debian-12-x64-server-template` (for Caldera 5.2.0)
+- Templates: `securityonion-3.3-x64-template`, `win2019-server-x64-template`, `win11-25h2-x64-enterprise-template`, `kali-x64-desktop-template`, `debian-13-x64-server-template`
 - Source roles listed in `requirements.yml`
 - Galaxy role: `badsectorlabs.ludus_adaptix_c2` (declared in `requirements.yml`)
 - Testing Mode off (or install hosts allowlisted) for first-time package downloads

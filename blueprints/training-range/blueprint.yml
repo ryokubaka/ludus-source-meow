@@ -1,8 +1,8 @@
 manifest_version: 1
 id: training-range
 name: "Cyber Training Exercise Range"
-description: One Ludus range with a red VLAN (Kali + Adaptix + Caldera 5.2.0), IT VLAN (enriched meow.local AD with 350+ BadBlood users/groups/GPOs, vulnerable ADCS ESC1/ESC4/ESC8, GHOSTS continuous domain user emulation, Velociraptor, OpenVAS, analyst desktop, Sandcat agents), SOC VLAN (Security Onion 3.3), OT VLAN (FUXA HMI, OpenPLC, process simulator), and Fake Internet VLAN 50 (Hollownet with 370+ predefined HTTPS websites + DNS).
-version: 0.4.0
+description: "One Ludus range per Blue Team slot: IT VLAN (enriched meow.local AD with 350+ BadBlood users/groups/GPOs, ADCS ESC1/ESC4/ESC8, GHOSTS continuous domain user emulation, Velociraptor, OpenVAS, analyst desktop, Sandcat agents), SOC VLAN (Security Onion 3.3), OT VLAN (FUXA HMI, OpenPLC, process simulator), Fake Internet VLAN 50 (Hollownet with 400+ predefined HTTPS websites + DNS), and Red VLAN 99 (Kali + Adaptix). Pairs with training-control-zone for shared out-of-scope Caldera."
+version: 0.5.0
 config: range-config.yml
 
 tags:
