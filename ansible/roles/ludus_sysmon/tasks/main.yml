@@ -27,18 +27,20 @@
         mode: "0755"
       delegate_to: localhost
       connection: local
+      run_once: true
       become: false
       vars:
         ansible_connection: local
         ansible_remote_tmp: "{{ ludus_controller_remote_tmp }}"
         ansible_shell_type: sh
 
-    - name: Stat cached Sysmon zip
+    - name: Stat extracted Sysmon64.exe
       ansible.builtin.stat:
-        path: "{{ ludus_sysmon_cache_dir }}/Sysmon.zip"
-      register: ludus_sysmon_zip_stat
+        path: "{{ ludus_sysmon_cache_dir }}/Sysmon64.exe"
+      register: ludus_sysmon_exe_stat
       delegate_to: localhost
       connection: local
+      run_once: true
       become: false
       vars:
         ansible_connection: local
@@ -50,9 +52,10 @@
         url: "{{ ludus_sysmon_url }}"
         dest: "{{ ludus_sysmon_cache_dir }}/Sysmon.zip"
         mode: "0644"
-        force: "{{ ludus_sysmon_refresh_installer | bool }}"
+        force: true
       delegate_to: localhost
       connection: local
+      run_once: true
       become: false
       vars:
         ansible_connection: local
@@ -62,19 +65,7 @@
       delay: 10
       when: >
         (ludus_sysmon_refresh_installer | bool)
-        or not (ludus_sysmon_zip_stat.stat.exists | default(false))
-
-    - name: Stat extracted Sysmon64.exe
-      ansible.builtin.stat:
-        path: "{{ ludus_sysmon_cache_dir }}/Sysmon64.exe"
-      register: ludus_sysmon_exe_stat
-      delegate_to: localhost
-      connection: local
-      become: false
-      vars:
-        ansible_connection: local
-        ansible_remote_tmp: "{{ ludus_controller_remote_tmp }}"
-        ansible_shell_type: sh
+        or not (ludus_sysmon_exe_stat.stat.exists | default(false))
 
     - name: Extract Sysmon zip on controller
       ansible.builtin.unarchive:
@@ -83,6 +74,7 @@
         remote_src: true
       delegate_to: localhost
       connection: local
+      run_once: true
       become: false
       vars:
         ansible_connection: local
