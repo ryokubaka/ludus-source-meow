@@ -66,7 +66,7 @@ The SO labs use the same VLAN layout: **10** = sniffed AD targets, **20** = SO/S
 ### `training-range` still missing
 
 - Security Onion sniff coverage beyond VLAN 10
-- A prebuilt FUXA project wired to the PLC and simulator
+- FUXA is connected to the process simulator only. Add the PLC after you upload a program to it.
 
 ### `training-range-lite` deploys
 

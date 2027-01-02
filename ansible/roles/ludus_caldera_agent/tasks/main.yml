@@ -21,14 +21,7 @@
             ludus_caldera_server_url is defined
             and (ludus_caldera_server_url | string | trim | length) > 0
           )
-          else (
-            ludus_caldera_url
-            if (
-              ludus_caldera_url is defined
-              and (ludus_caldera_url | string | trim | length) > 0
-            )
-            else ''
-          )
+          else ''
         ) | trim
       }}
 

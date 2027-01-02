@@ -48,11 +48,13 @@ bump is not a patch. Do not invent a version heading on a feature branch.
 - [Fix] **BadBlood completion marker** — A terminating `Invoke-BadBlood.ps1` failure fails the populate task and leaves `C:\ProgramData\ludus_ad_badblood.done` unwritten. A rerun skips organizational units that already exist so a partial first run can finish.
 - [Fix] **Hollownet health wait** — `ludus_fake_internet` retries `/_hn/health` and `/_hn/root.crt` until both return HTTP 200, so the first deploy does not fail while Hollownet is still binding ports.
 - [Fix] **BadBlood group count and service accounts** — Populate passes `-GroupCount` so deploy creates `ludus_badblood_group_count` groups, and CreateUsers keeps upstream random service-account names.
+- [Fix] **Caldera agent URL** — `ludus_caldera_agent` accepts the explicit Caldera server URL only as `ludus_caldera_server_url`.
 - [Docs] **Range-config authoring** — `CONTRIBUTING.md` allows `router.iptables_commands` when a blueprint must admit traffic Ludus defaults drop, and a cross-range URL placeholder in `role_vars` when the other range number is unknown at authoring time.
 - [Docs] **Training-range and SO 3.5 lab catalogs** — Root catalog lists `training-range` as 14 VMs. The training-range README points Caldera at `training-control-zone`. `securityonion35-lab` documents `win11-25h2-x64-enterprise-template`.
 - [Docs] **`securityonion35-lab` RAM** — The lab README now sizes the four VMs at 32 GB (`20+4+4+4`), matching `ram_gb` in `range-config.yml`.
 - [Docs] **Vendored exercise role catalogs** — Root, `ansible/`, and `docs/` catalogs now list `ludus_ad_badblood`, `ludus_fake_internet`, `ludus_fake_internet_client`, `ludus_ghosts_client`, `ludus_exercise_wallpaper`, `ludus_redirector`, and `ludus_reflectra_loader`.
 - [Docs] **Lab and role README facts** — `securityonion-lab` and `securityonion3-lab` document `win11-25h2-x64-enterprise-template` and 32 GB RAM. `ludus_sysmon` README is 1.0.7. `ludus_fake_internet` documents Debian 13 and 400+ sites. `training-range-lite` lists the wallpaper role.
+- [Docs] **Training-range FUXA catalog** — The root `training-range` still-missing list no longer claims the Plant HMI project is absent. FUXA opens on that Plant screen connected to the process simulator; PLC wiring remains the remaining gap.
 
 ## [1.2.24] - 2026-12-22
 

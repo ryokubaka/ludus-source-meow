@@ -6,7 +6,7 @@ The Caldera server can live in the same range (`{{ range_id }}-caldera`) or in a
 
 ## What it does
 
-- Resolve the Caldera URL from `ludus_caldera_server_url` (preferred), then `ludus_caldera_url`, then the local inventory host `ludus_caldera_server`. An explicit URL skips the local `caldera` lookup, so a Blue-only range with no Caldera VM still enrolls.
+- Resolve the Caldera URL from `ludus_caldera_server_url`, then the local inventory host `ludus_caldera_server`. An explicit URL skips the local `caldera` lookup, so a Blue-only range with no Caldera VM still enrolls.
 - Default the Sandcat group to `{{ range_id | lower }}-blue` so one shared server can separate Blue Team 1 (`ex1-blue`) from Blue Team 2 (`ex2-blue`). Blueprints may still set `blue-it` / `blue-ot`.
 - Linux: install `curl` and `qemu-guest-agent`, start the guest agent, download Sandcat from the resolved Caldera URL, and run it as `caldera-sandcat`.
 - Windows: add a Windows Defender exclusion for `C:\ProgramData\Caldera`, ensure `QEMU-GA` is running, download Sandcat, and register the `CalderaSandcatAgent` scheduled task.
@@ -16,7 +16,6 @@ The Caldera server can live in the same range (`{{ range_id }}-caldera`) or in a
 | Variable | Default | Purpose |
 |---|---|---|
 | `ludus_caldera_server_url` | unset | Explicit Caldera base URL, e.g. `http://10.1.99.10:8888` for a shared Control Zone. Wins over inventory lookup. |
-| `ludus_caldera_url` | unset | Older alias for the same explicit URL override |
 | `ludus_caldera_server` | `{{ range_id }}-caldera` | Inventory hostname of a Caldera server in **this** range. Ignored when an explicit URL is set. |
 | `ludus_caldera_port` | `8888` | Caldera HTTP port used only for inventory lookup |
 | `ludus_caldera_agent_group` | `{{ range_id \| lower }}-blue` | Caldera agent group. Use a per-range value on a shared server. |
