@@ -50,13 +50,19 @@ function Invoke-MsOffice {
   }
 }
 
-# Open a document for a few seconds. soffice.exe only starts soffice.bin, so both have to go.
+# Show a document for a few seconds. soffice.exe only starts soffice.bin, so both have to go.
 function Show-OfficeFile($soffice, $app, $file) {
   if (-not (Test-Path $file)) { return }
   Start-Process -FilePath $soffice -ArgumentList "--norestore", $app, "`"$file`""
+  $deadline = (Get-Date).AddSeconds(90)
+  do {
+    Start-Sleep -Seconds 2
+    $shown = Get-Process -Name "soffice.bin" | Where-Object { $_.MainWindowTitle }
+  } until ($shown -or (Get-Date) -gt $deadline)
   Start-Sleep -Seconds 10
-  Get-Process -Name "soffice", "soffice.bin" -ErrorAction SilentlyContinue | Stop-Process -Force
+  Get-Process -Name "soffice", "soffice.bin" | Stop-Process -Force
   Start-Sleep -Seconds 1
+  Remove-Item -Path (Join-Path $docsDir ".~lock.*") -Force
 }
 
 function Invoke-LibreOffice {

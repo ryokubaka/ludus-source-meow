@@ -75,10 +75,17 @@ if ($chrome) {
     "--disable-background-networking",
     "--new-window"
   ) + $selected
+  # With a browser already open, the new process hands over its tabs and exits. Follow it by name.
+  $browser = [IO.Path]::GetFileNameWithoutExtension($chrome)
   Start-Process -FilePath $chrome -ArgumentList $argsList
+  # On a busy VM a page can take a minute to appear. Count the reading time from then.
+  $deadline = (Get-Date).AddSeconds(120)
+  do {
+    Start-Sleep -Seconds 2
+    $shown = Get-Process -Name $browser | Where-Object { $_.MainWindowTitle -and $_.MainWindowTitle -notmatch "^(Untitled|New Tab|about:blank)" }
+  } until ($shown -or (Get-Date) -gt $deadline)
   Start-Sleep -Seconds 25
-  # With a browser already open, the new process hands over its tabs and exits. Close by name.
-  Stop-Process -Name ([IO.Path]::GetFileNameWithoutExtension($chrome)) -Force -ErrorAction SilentlyContinue
+  Stop-Process -Name $browser -Force
 } else {
   foreach ($u in $selected) {
     try {
