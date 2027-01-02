@@ -282,11 +282,17 @@
   when: not (ludus_ghosts_autologon_res is defined and ludus_ghosts_autologon_res.changed)
   ansible.windows.win_powershell:
     script: |
+      $taskName = 'LUX-GHOSTS-Emulation'
       if ('{{ ludus_ghosts_cfg_res.changed | default(false) }}' -eq 'True') {
+        Stop-ScheduledTask -TaskName $taskName -ErrorAction SilentlyContinue
         Stop-Process -Name 'ghosts' -Force -ErrorAction SilentlyContinue
-        Start-Sleep -Seconds 2
+        # A busy VM needs a while to end the process, and Windows ignores a start until it has.
+        foreach ($i in 1..60) {
+          if (-not (Get-Process -Name 'ghosts' -ErrorAction SilentlyContinue) -and (Get-ScheduledTask -TaskName $taskName).State -ne 'Running') { break }
+          Start-Sleep -Seconds 1
+        }
       }
       if (-not (Get-Process -Name 'ghosts' -ErrorAction SilentlyContinue)) {
-        Start-ScheduledTask -TaskName 'LUX-GHOSTS-Emulation' -ErrorAction SilentlyContinue
+        Start-ScheduledTask -TaskName $taskName -ErrorAction SilentlyContinue
       }
   changed_when: false
