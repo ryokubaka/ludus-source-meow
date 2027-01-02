@@ -121,8 +121,7 @@ Roles are vendored under [`ansible/roles/`](./ansible/roles/). Full tables and s
 | [`ludus_ad_badblood`](./ansible/roles/ludus_ad_badblood/) | 1.0.0 | Windows DC | Populate BadBlood users, groups, GPOs, and deterministic GHOSTS emulated-user accounts |
 | [`ludus_fake_internet`](./ansible/roles/ludus_fake_internet/) | 1.0.0 | Debian | Hollownet offline Fake Internet with catch-all DNS, per-site HTTPS, and 400+ sites |
 | [`ludus_fake_internet_client`](./ansible/roles/ludus_fake_internet_client/) | 1.0.0 | Windows/Debian | Point AD DNS at Hollownet, trust the lab Root CA, and disable browser DoH/QUIC |
-| [`ludus_ghosts_client`](./ansible/roles/ludus_ghosts_client/) | 1.0.0 | Windows/Debian | CMU SEI GHOSTS user emulation with domain AutoLogon, Fake Internet browsing, and Office activity |
-| [`ludus_ghosts_server`](./ansible/roles/ludus_ghosts_server/) | 1.0.0 | Debian | Optional centralized GHOSTS API, PostgreSQL, and web UI |
+| [`ludus_ghosts_client`](./ansible/roles/ludus_ghosts_client/) | 1.0.0 | Windows | CMU SEI GHOSTS user emulation with domain AutoLogon, Fake Internet browsing, and Office activity |
 | [`ludus_exercise_wallpaper`](./ansible/roles/ludus_exercise_wallpaper/) | 1.0.0 | Windows/Debian | Replace stock Ludus wallpapers with the exercise corporate background |
 
 ### Recommended order on an SO lab

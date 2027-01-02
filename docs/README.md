@@ -35,7 +35,6 @@ Dummy-friendly notes for Ludus sources. Official product docs stay at [docs.ludu
 | Hollownet Fake Internet | [`ludus_fake_internet`](../ansible/roles/ludus_fake_internet/README.md) |
 | Fake Internet client / DC DNS | [`ludus_fake_internet_client`](../ansible/roles/ludus_fake_internet_client/README.md) |
 | GHOSTS user emulation | [`ludus_ghosts_client`](../ansible/roles/ludus_ghosts_client/README.md) |
-| Optional GHOSTS API server | [`ludus_ghosts_server`](../ansible/roles/ludus_ghosts_server/README.md) |
 | Exercise wallpaper | [`ludus_exercise_wallpaper`](../ansible/roles/ludus_exercise_wallpaper/README.md) |
 
 ## Official Ludus (go deeper)

@@ -1,7 +1,0 @@
----
-ludus_ghosts_server_dir: "/opt/ghosts-server"
-ludus_ghosts_server_port: 5000
-ludus_ghosts_server_ui_port: 8080
-ludus_ghosts_server_db_password: "ghosts_range_db_pass"
-ludus_ghosts_server_api_image: "dustinupdyke/ghosts-api:latest"
-ludus_ghosts_server_ui_image: "dustinupdyke/ghosts-ui:latest"

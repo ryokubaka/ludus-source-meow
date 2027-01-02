@@ -1,21 +1,21 @@
 {
-  "ApiRootUrl": "{{ ludus_ghosts_api_url }}",
+  "ApiRootUrl": "",
   "Sockets": {
-    "IsEnabled": {{ 'true' if (ludus_ghosts_api_url | length > 0) else 'false' }},
+    "IsEnabled": false,
     "Heartbeat": 50000
   },
   "Id": {
-    "IsEnabled": {{ 'true' if (ludus_ghosts_api_url | length > 0) else 'false' }}
+    "IsEnabled": false
   },
   "AllowMultipleInstances": false,
   "EncodeHeaders": true,
   "ClientResults": {
-    "IsEnabled": {{ 'true' if (ludus_ghosts_api_url | length > 0) else 'false' }},
+    "IsEnabled": false,
     "IsSecure": false,
     "CycleSleep": 300000
   },
   "ClientUpdates": {
-    "IsEnabled": {{ 'true' if (ludus_ghosts_api_url | length > 0) else 'false' }},
+    "IsEnabled": false,
     "CycleSleep": 300000
   },
   "Survey": {

@@ -3,7 +3,7 @@
   "TimeLineHandlers": [
 {% if ludus_ghosts_browse_enabled | bool %}
     {
-      "HandlerType": "{{ 'Command' if ansible_os_family == 'Windows' else 'Curl' }}",
+      "HandlerType": "Command",
       "Initial": "",
       "UtcTimeOn": "00:00:00",
       "UtcTimeOff": "23:59:59",
@@ -15,16 +15,16 @@
       "TimeLineEvents": [
         {
           "Command": "random",
-          "CommandArgs": {% if ansible_os_family == 'Windows' %}[
+          "CommandArgs": [
             "powershell.exe -NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File {{ ludus_ghosts_win_dir | replace('\\', '\\\\') }}\\Invoke-BrowseActivity.ps1 -Profile {{ ludus_ghosts_profile }}"
-          ]{% else %}{{ ludus_ghosts_browse_urls | to_json }}{% endif %},
+          ],
           "DelayAfter": {{ [(ludus_ghosts_interval_minutes | int) * 60000, 45000] | max }},
           "DelayBefore": 5000
         }
       ]
-    }{% if ansible_os_family == 'Windows' %},{% endif %}
+    },
 {% endif %}
-{% if ludus_ghosts_office_enabled | bool and ansible_os_family == 'Windows' %}
+{% if ludus_ghosts_office_enabled | bool %}
     {
       "HandlerType": "Command",
       "Initial": "",
@@ -47,7 +47,6 @@
       ]
     },
 {% endif %}
-{% if ansible_os_family == 'Windows' %}
     {
       "HandlerType": "Command",
       "Initial": "",
@@ -71,6 +70,5 @@
         }
       ]
     }
-{% endif %}
   ]
 }
