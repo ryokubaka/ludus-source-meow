@@ -19,11 +19,13 @@ network:
       ports: 22
       action: ACCEPT
 
+# Only other Ludus ranges may open 8888 from outside. To admit known team ranges
+# only, replace 10.0.0.0/8 with one rule per team (for example -s 10.5.0.0/16).
 router:
   iptables_commands:
     - >-
       iptables -I LUDUS_DEFAULTS 1 -p tcp
-      -d 10.{{ range_second_octet }}.99.10 --dport 8888
+      -s 10.0.0.0/8 -d 10.{{ range_second_octet }}.99.10 --dport 8888
       -m comment --comment "Allow other ranges to Caldera 8888"
       -j ACCEPT
 

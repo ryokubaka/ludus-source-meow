@@ -1,0 +1,13 @@
+---
+- id: 6052d47c-46a7-440e-8c58-d5584751e24d
+  name: 'Exercise marker: set simulator setpoint to 15'
+  description: Write 15 to holding register 2 of the process simulator at exercise-sim:502.
+  tactic: impact
+  technique:
+    attack_id: T0836
+    name: Modify Parameter
+  repeatable: true
+  platforms:
+    linux:
+      sh:
+        command: python3 -c "import socket,struct,sys; s=socket.create_connection(('exercise-sim',502),5); s.sendall(struct.pack('>HHHBBHH',1,0,6,1,6,2,15)); r=s.recv(64); s.close(); sys.exit(0 if len(r)>=12 and r[7]==6 else 1)" && echo 'setpoint set to 15'

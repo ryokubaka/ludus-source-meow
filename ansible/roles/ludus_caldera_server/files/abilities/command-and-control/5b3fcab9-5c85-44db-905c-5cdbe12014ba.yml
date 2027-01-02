@@ -1,0 +1,16 @@
+---
+- id: 5b3fcab9-5c85-44db-905c-5cdbe12014ba
+  name: 'Exercise marker: create file B'
+  description: Create the harmless text file exercise-marker-b.txt.
+  tactic: command-and-control
+  technique:
+    attack_id: T1105
+    name: Ingress Tool Transfer
+  repeatable: true
+  platforms:
+    windows:
+      psh:
+        command: Set-Content -Path 'C:\ProgramData\exercise-marker-b.txt' -Value 'Exercise marker B. This file is harmless. Delete it to remediate.'
+    linux:
+      sh:
+        command: echo 'Exercise marker B. This file is harmless. Delete it to remediate.' > /var/tmp/exercise-marker-b.txt

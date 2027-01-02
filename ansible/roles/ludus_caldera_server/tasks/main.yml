@@ -8,8 +8,6 @@
         | default(ansible_default_ipv4.address, true)
         | default('127.0.0.1', true)
       }}
-    ludus_caldera_crypt_salt: "{{ ('caldera-salt-' + inventory_hostname) | hash('sha256') | truncate(32, True, '') }}"
-    ludus_caldera_encryption_key: "{{ ('caldera-enc-' + inventory_hostname) | hash('sha256') | truncate(32, True, '') }}"
 
 - name: Install Caldera OS prerequisites and QEMU guest agent
   ansible.builtin.apt:
@@ -26,6 +24,7 @@
       - nodejs
       - npm
       - qemu-guest-agent
+      - nginx
     state: present
     update_cache: true
   become: true
@@ -59,6 +58,69 @@
     virtualenv_command: python3 -m venv
   become: true
 
+- name: Create Caldera credentials directory
+  ansible.builtin.file:
+    path: "{{ ludus_caldera_credentials_file | dirname }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0700"
+  become: true
+
+- name: Install Caldera credentials helper
+  ansible.builtin.copy:
+    src: caldera-credentials.py
+    dest: "{{ ludus_caldera_credentials_file | dirname }}/caldera-credentials.py"
+    owner: root
+    group: root
+    mode: "0700"
+  become: true
+
+- name: Generate or reuse per-install Caldera credentials
+  ansible.builtin.command:
+    argv:
+      - python3
+      - "{{ ludus_caldera_credentials_file | dirname }}/caldera-credentials.py"
+      - "{{ ludus_caldera_credentials_file }}"
+    stdin: >-
+      {{
+        {
+          'api_key_red': ludus_caldera_api_key_red,
+          'api_key_blue': ludus_caldera_api_key_blue,
+          'red_password': ludus_caldera_red_password,
+          'blue_password': ludus_caldera_blue_password
+        } | to_json
+      }}
+    stdin_add_newline: false
+  register: ludus_caldera_creds_result
+  changed_when: ludus_caldera_creds_result.stdout == 'changed'
+  no_log: true
+  become: true
+
+- name: Read Caldera credentials
+  ansible.builtin.slurp:
+    src: "{{ ludus_caldera_credentials_file }}"
+  register: ludus_caldera_creds_raw
+  no_log: true
+  become: true
+
+- name: Load Caldera credentials
+  ansible.builtin.set_fact:
+    ludus_caldera_creds: "{{ ludus_caldera_creds_raw.content | b64decode | from_json }}"
+  no_log: true
+
+- name: Install benign exercise marker abilities
+  ansible.builtin.copy:
+    src: abilities/
+    dest: "{{ ludus_caldera_dir }}/data/abilities/"
+    owner: root
+    group: root
+    mode: "0644"
+    directory_mode: "0755"
+  when: ludus_caldera_install_markers | bool
+  become: true
+  notify: Restart Caldera
+
 - name: Write Caldera local configuration
   ansible.builtin.template:
     src: local.yml.j2
@@ -66,6 +128,7 @@
     owner: root
     group: root
     mode: "0600"
+  no_log: true
   become: true
   notify: Restart Caldera
 
@@ -106,15 +169,44 @@
 - name: Flush handlers before verifying Caldera REST API
   ansible.builtin.meta: flush_handlers
 
+# Caldera has released the public port by now, also on an install from before the proxy.
+- name: Remove default nginx site
+  ansible.builtin.file:
+    path: /etc/nginx/sites-enabled/default
+    state: absent
+  become: true
+
+- name: Install Caldera reverse proxy
+  ansible.builtin.template:
+    src: caldera-proxy.conf.j2
+    dest: /etc/nginx/conf.d/caldera.conf
+    owner: root
+    group: root
+    mode: "0644"
+  become: true
+
+- name: Check Caldera reverse proxy configuration
+  ansible.builtin.command: nginx -t
+  changed_when: false
+  become: true
+
+- name: Start Caldera reverse proxy
+  ansible.builtin.systemd:
+    name: nginx
+    enabled: true
+    state: restarted
+  become: true
+
 - name: Wait for Caldera REST API to listen
   ansible.builtin.uri:
-    url: "http://127.0.0.1:{{ ludus_caldera_port }}/api/v2/agents"
+    url: "http://127.0.0.1:{{ ludus_caldera_backend_port }}/api/v2/agents"
     method: GET
     headers:
-      KEY: "{{ ludus_caldera_api_key_red }}"
+      KEY: "{{ ludus_caldera_creds.api_key_red }}"
     status_code: 200
   register: ludus_caldera_health
   until: ludus_caldera_health.status == 200
   retries: 30
   delay: 5
+  no_log: true
   become: true

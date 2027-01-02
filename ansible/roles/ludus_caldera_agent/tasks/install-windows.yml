@@ -18,7 +18,16 @@
     }
   changed_when: false
 
+- name: Stage prebuilt Sandcat Windows binary
+  ansible.windows.win_copy:
+    src: "{{ ludus_caldera_agent_cache_dir }}/sandcat.go-windows"
+    dest: "{{ ludus_caldera_windows_binary }}.tmp"
+  when: not (ludus_caldera_agent_download_from_server | bool)
+
 - name: Download Sandcat Windows binary from slot Caldera server
+  when:
+    - ludus_caldera_agent_download_from_server | bool
+    - not (ludus_caldera_agent_deferred | bool)
   ansible.windows.win_shell: |
     $ErrorActionPreference = 'Stop'
     $ProgressPreference = 'SilentlyContinue'
@@ -41,14 +50,32 @@
   retries: 5
   delay: 15
 
+- name: Keep Sandcat stopped until a Control Zone address is set
+  when: ludus_caldera_agent_deferred | bool
+  ansible.windows.win_shell: |
+    $ErrorActionPreference = 'Stop'
+    $dest = "{{ ludus_caldera_windows_binary }}"
+    $tmp = "$dest.tmp"
+    $taskName = "{{ ludus_caldera_windows_task }}"
+    if (Get-ScheduledTask -TaskName $taskName -ErrorAction SilentlyContinue) {
+      Stop-ScheduledTask -TaskName $taskName
+      Unregister-ScheduledTask -TaskName $taskName -Confirm:$false
+    }
+    Get-Process -Name sandcat -ErrorAction SilentlyContinue | Stop-Process -Force
+    if (Test-Path $tmp) {
+      Start-Sleep -Seconds 1
+      Move-Item -Force $tmp $dest
+    }
+
 - name: Register and start Sandcat scheduled task as SYSTEM
+  when: not (ludus_caldera_agent_deferred | bool)
   ansible.windows.win_shell: |
     $ErrorActionPreference = 'Stop'
     $dest = "{{ ludus_caldera_windows_binary }}"
     $tmp = "$dest.tmp"
     $taskName = "{{ ludus_caldera_windows_task }}"
     $desiredArgs = "-server {{ ludus_caldera_server_url }} -group {{ ludus_caldera_agent_group }} -v"
-    $needReplace = $true
+    $needReplace = -not (Test-Path $dest)
     if ((Test-Path $dest) -and (Test-Path $tmp)) {
       $needReplace = ((Get-FileHash -Path $dest).Hash -ne (Get-FileHash -Path $tmp).Hash)
     }

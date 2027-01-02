@@ -58,6 +58,46 @@
   ansible.builtin.set_fact:
     ludus_caldera_agent_group: "{{ (ludus_caldera_agent_group | string | trim | lower) }}"
 
+- name: Decide whether enrollment waits for a Control Zone address
+  ansible.builtin.set_fact:
+    ludus_caldera_agent_deferred: "{{ ludus_caldera_agent_placeholder | lower in ludus_caldera_server_url | lower }}"
+    ludus_caldera_agent_platform: "{{ 'windows' if ludus_caldera_agent_is_windows | bool else 'linux' }}"
+
+- name: Report deferred enrollment
+  ansible.builtin.debug:
+    msg: >
+      {{ ludus_caldera_server_url }} is still a placeholder. The agent is installed and stays stopped.
+      Set the Control Zone address in ludus_caldera_server_url and run this role again to enroll.
+  when: ludus_caldera_agent_deferred | bool
+
+- name: Fetch the prebuilt Sandcat agent on the controller
+  when: not (ludus_caldera_agent_download_from_server | bool)
+  delegate_to: localhost
+  become: false
+  vars:
+    ansible_connection: local
+    ansible_remote_tmp: "{{ ludus_controller_remote_tmp }}"
+    ansible_shell_type: sh
+    ansible_python_interpreter: "{{ ansible_playbook_python }}"
+  block:
+    - name: Create Sandcat cache directory on the controller
+      ansible.builtin.file:
+        path: "{{ ludus_caldera_agent_cache_dir }}"
+        state: directory
+        mode: "0755"
+
+    - name: Download Sandcat on the controller
+      ansible.builtin.get_url:
+        url: "{{ ludus_caldera_agent_download_base }}/sandcat.go-{{ ludus_caldera_agent_platform }}"
+        dest: "{{ ludus_caldera_agent_cache_dir }}/sandcat.go-{{ ludus_caldera_agent_platform }}"
+        checksum: "sha256:{{ ludus_caldera_agent_windows_sha256 if ludus_caldera_agent_is_windows | bool else ludus_caldera_agent_linux_sha256 }}"
+        mode: "0644"
+        timeout: 120
+      register: ludus_caldera_agent_fetch
+      until: ludus_caldera_agent_fetch is succeeded
+      retries: 3
+      delay: 10
+
 - name: Install Windows Sandcat agent
   when: ludus_caldera_agent_is_windows | bool
   ansible.builtin.include_tasks: install-windows.yml
