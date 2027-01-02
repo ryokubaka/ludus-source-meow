@@ -1,5 +1,19 @@
 ---
-# Run after badsectorlabs.ludus_adaptix_c2 when targeting Adaptix v1.2+.
+# Run after badsectorlabs.ludus_adaptix_c2 with ludus_adaptix_c2_install_server: false.
 ludus_adaptix_c2_fix_port: "{{ ludus_adaptix_c2_port | default(4321) }}"
 ludus_adaptix_c2_fix_endpoint: "{{ ludus_adaptix_c2_endpoint | default('/endpoint') }}"
 ludus_adaptix_c2_fix_password: "{{ ludus_adaptix_c2_password | default('pass') }}"
+# Adaptix v1.2's go.mod needs this version.
+ludus_adaptix_c2_fix_go_version: "{{ ludus_adaptix_c2_go_version | default('1.25.4') }}"
+ludus_adaptix_c2_fix_extenders:
+  - beacon_listener_http
+  - beacon_listener_smb
+  - beacon_listener_tcp
+  - beacon_listener_dns
+  - beacon_agent
+  - gopher_listener_tcp
+  - gopher_agent
+# badsectorlabs.ludus_adaptix_c2 clones the Adaptix Extension-Kit here; this role
+# compiles its BOFs so operators can load extension-kit.axs in the client.
+ludus_adaptix_c2_fix_build_extension_kit: true
+ludus_adaptix_c2_fix_extension_kit_dir: /opt/adaptix/Extension-Kit

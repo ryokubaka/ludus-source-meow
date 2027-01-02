@@ -1,0 +1,25 @@
+services:
+  fuxa:
+    image: {{ ludus_fuxa_image }}
+    restart: unless-stopped
+{% if ludus_fuxa_hosts | length > 0 %}
+    extra_hosts:
+{% for h in ludus_fuxa_hosts.values() %}
+      - "{{ h.name }}:{{ h.ip }}"
+{% endfor %}
+{% endif %}
+    ports:
+      - "{{ ludus_fuxa_port }}:1881"
+    volumes:
+      - fuxa_appdata:/usr/src/app/FUXA/server/_appdata
+      - fuxa_db:/usr/src/app/FUXA/server/_db
+      - fuxa_logs:/usr/src/app/FUXA/server/_logs
+      - fuxa_images:/usr/src/app/FUXA/server/_images
+      - fuxa_pkg:/usr/src/app/FUXA/server/_pkg
+
+volumes:
+  fuxa_appdata:
+  fuxa_db:
+  fuxa_logs:
+  fuxa_images:
+  fuxa_pkg:

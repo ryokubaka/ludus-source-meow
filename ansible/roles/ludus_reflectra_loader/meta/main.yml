@@ -1,0 +1,21 @@
+---
+galaxy_info:
+  role_name: ludus_reflectra_loader
+  author: ryokubaka
+  description: >
+    Install Reflectra (Crystal Palace UDRL) and its mingw-w64/nasm build
+    dependencies on Kali so LUX can wrap Adaptix beacon DLLs into a
+    standalone Reflectra stub.exe.
+  license: AGPL-3.0-or-later
+  min_ansible_version: "2.14"
+  version: "1.1.0"
+  platforms:
+    - name: Debian
+      versions:
+        - all
+  galaxy_tags:
+    - adaptix
+    - reflectra
+    - payload
+    - ludus
+dependencies: []

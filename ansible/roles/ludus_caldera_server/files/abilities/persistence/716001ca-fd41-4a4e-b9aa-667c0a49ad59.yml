@@ -1,0 +1,13 @@
+---
+- id: 716001ca-fd41-4a4e-b9aa-667c0a49ad59
+  name: 'Exercise marker: create no-op scheduled task'
+  description: Create the scheduled task ExerciseMarkerTask, which only exits.
+  tactic: persistence
+  technique:
+    attack_id: T1053.005
+    name: 'Scheduled Task/Job: Scheduled Task'
+  repeatable: true
+  platforms:
+    windows:
+      psh:
+        command: schtasks.exe /Create /F /TN ExerciseMarkerTask /SC DAILY /ST 03:00 /RU SYSTEM /TR 'cmd.exe /c exit 0'; exit $LASTEXITCODE

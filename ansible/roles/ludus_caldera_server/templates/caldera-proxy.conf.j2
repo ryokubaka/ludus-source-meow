@@ -1,0 +1,70 @@
+# Managed by ludus_caldera_server. Admin sources reach all of Caldera.
+# Every other source reaches only the endpoints a Sandcat agent uses.
+geo $caldera_admin {
+    default 0;
+{% for cidr in ludus_caldera_admin_cidrs %}
+    {{ cidr }} 1;
+{% endfor %}
+}
+
+map $caldera_admin $caldera_upstream {
+    1 127.0.0.1:{{ ludus_caldera_backend_port }};
+    default 127.0.0.1:{{ ludus_caldera_agent_backend_port }};
+}
+
+map $http_upgrade $caldera_connection {
+    default upgrade;
+    '' close;
+}
+
+server {
+    listen {{ ludus_caldera_port }} default_server;
+    server_name _;
+    server_tokens off;
+    client_max_body_size 100m;
+
+    location / {
+        proxy_pass http://$caldera_upstream;
+        proxy_http_version 1.1;
+        proxy_set_header Host $http_host;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection $caldera_connection;
+        proxy_read_timeout 300s;
+        proxy_send_timeout 300s;
+        proxy_buffering off;
+    }
+}
+
+server {
+    listen 127.0.0.1:{{ ludus_caldera_agent_backend_port }};
+    server_name _;
+    server_tokens off;
+    client_max_body_size 50m;
+    access_log off;
+
+    proxy_http_version 1.1;
+    proxy_set_header Host $http_host;
+    proxy_set_header KEY "";
+    proxy_set_header Authorization "";
+    proxy_set_header Cookie "";
+    # A Directory header makes Caldera store the upload as a payload.
+    proxy_set_header Directory "";
+    proxy_read_timeout 300s;
+    proxy_send_timeout 300s;
+
+    location = /beacon {
+        limit_except POST { deny all; }
+        proxy_pass http://127.0.0.1:{{ ludus_caldera_backend_port }}/beacon;
+    }
+    location = /file/download {
+        limit_except GET POST { deny all; }
+        proxy_pass http://127.0.0.1:{{ ludus_caldera_backend_port }}/file/download;
+    }
+    location = /file/upload {
+        limit_except POST { deny all; }
+        proxy_pass http://127.0.0.1:{{ ludus_caldera_backend_port }}/file/upload;
+    }
+    location / {
+        return 403;
+    }
+}

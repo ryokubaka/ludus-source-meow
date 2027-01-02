@@ -175,6 +175,12 @@
       vars:
         ludus_so_sniff_bond_optional: true
 
+- name: Re-address a cloned Security Onion install
+  ansible.builtin.include_tasks: readdress-clone.yml
+  when:
+    - ludus_so_already_setup | bool
+    - ludus_so_readdress_clone | bool
+
 # Redeploy skips so-setup. The analyst group still has to be open.
 - name: Open the Security Onion analyst firewall
   ansible.builtin.include_tasks: open-analyst-firewall.yml
@@ -210,3 +216,7 @@
 - name: Keep boot highstate from failing the SOC grid
   ansible.builtin.include_tasks: ensure-grid-healthy.yml
   when: ludus_so_heal_grid | default(true) | bool
+
+- name: Finish re-addressing a cloned Security Onion install
+  ansible.builtin.include_tasks: finish-readdress.yml
+  when: ludus_so_readdressing | default(false) | bool

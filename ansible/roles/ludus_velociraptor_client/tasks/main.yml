@@ -1,0 +1,134 @@
+---
+- name: Detect Windows endpoint
+  ansible.builtin.set_fact:
+    ludus_velociraptor_client_is_windows: >-
+      {{
+        (
+          (ansible_connection | default('') | lower) in ['winrm', 'psrp']
+          or (ansible_shell_type | default('') | lower) == 'powershell'
+          or (ansible_os_family | default('') | lower) == 'windows'
+          or (ansible_facts.os_family | default('') | lower) == 'windows'
+        ) | bool
+      }}
+
+- name: Fail when Velociraptor server is missing from inventory
+  ansible.builtin.fail:
+    msg: >
+      Velociraptor server '{{ ludus_velociraptor_server }}' is not in inventory.
+      Deploy the server VM before enrolling clients.
+  when: ludus_velociraptor_server not in hostvars
+
+- name: Read Velociraptor client config from the server
+  ansible.builtin.slurp:
+    src: "{{ ludus_velociraptor_install_dir }}/client.config.yaml"
+  register: ludus_velociraptor_client_config_slurp
+  delegate_to: "{{ ludus_velociraptor_server }}"
+
+- name: Set Velociraptor client config fact
+  ansible.builtin.set_fact:
+    ludus_velociraptor_client_config: "{{ ludus_velociraptor_client_config_slurp.content | b64decode }}"
+
+- name: Ensure Velociraptor cache directory on controller
+  ansible.builtin.file:
+    path: "{{ ludus_velociraptor_cache_dir }}"
+    state: directory
+    mode: "0755"
+  delegate_to: localhost
+  connection: local
+  become: false
+  run_once: true
+  vars:
+    ansible_connection: local
+    ansible_remote_tmp: "{{ ludus_controller_remote_tmp }}"
+    ansible_shell_type: sh
+
+- name: Download Velociraptor Linux archive on controller
+  when: >-
+    ansible_play_hosts_all
+    | map('extract', hostvars, 'ludus_velociraptor_client_is_windows')
+    | select('equalto', false)
+    | list
+    | length > 0
+  ansible.builtin.get_url:
+    url: "{{ ludus_velociraptor_linux_url }}"
+    dest: "{{ ludus_velociraptor_cache_dir }}/velociraptor-{{ ludus_velociraptor_version }}-linux-amd64-musl.gz"
+    mode: "0644"
+  delegate_to: localhost
+  connection: local
+  become: false
+  run_once: true
+  vars:
+    ansible_connection: local
+    ansible_remote_tmp: "{{ ludus_controller_remote_tmp }}"
+    ansible_shell_type: sh
+
+- name: Unpack Velociraptor Linux binary on controller
+  when: >-
+    ansible_play_hosts_all
+    | map('extract', hostvars, 'ludus_velociraptor_client_is_windows')
+    | select('equalto', false)
+    | list
+    | length > 0
+  ansible.builtin.shell: >
+    gunzip -c {{ ludus_velociraptor_cache_dir }}/velociraptor-{{ ludus_velociraptor_version }}-linux-amd64-musl.gz
+    > {{ ludus_velociraptor_cache_dir }}/velociraptor-{{ ludus_velociraptor_version }}-linux-amd64-musl
+    && chmod 0755 {{ ludus_velociraptor_cache_dir }}/velociraptor-{{ ludus_velociraptor_version }}-linux-amd64-musl
+  args:
+    creates: "{{ ludus_velociraptor_cache_dir }}/velociraptor-{{ ludus_velociraptor_version }}-linux-amd64-musl"
+  delegate_to: localhost
+  connection: local
+  become: false
+  run_once: true
+  vars:
+    ansible_connection: local
+    ansible_remote_tmp: "{{ ludus_controller_remote_tmp }}"
+    ansible_shell_type: sh
+
+- name: Download Velociraptor Windows archive on controller
+  when: >-
+    ansible_play_hosts_all
+    | map('extract', hostvars, 'ludus_velociraptor_client_is_windows')
+    | select('equalto', true)
+    | list
+    | length > 0
+  ansible.builtin.get_url:
+    url: "{{ ludus_velociraptor_windows_url }}"
+    dest: "{{ ludus_velociraptor_cache_dir }}/velociraptor-{{ ludus_velociraptor_version }}-windows-amd64.exe.gz"
+    mode: "0644"
+  delegate_to: localhost
+  connection: local
+  become: false
+  run_once: true
+  vars:
+    ansible_connection: local
+    ansible_remote_tmp: "{{ ludus_controller_remote_tmp }}"
+    ansible_shell_type: sh
+
+- name: Unpack Velociraptor Windows binary on controller
+  when: >-
+    ansible_play_hosts_all
+    | map('extract', hostvars, 'ludus_velociraptor_client_is_windows')
+    | select('equalto', true)
+    | list
+    | length > 0
+  ansible.builtin.shell: >
+    gunzip -c {{ ludus_velociraptor_cache_dir }}/velociraptor-{{ ludus_velociraptor_version }}-windows-amd64.exe.gz
+    > {{ ludus_velociraptor_cache_dir }}/velociraptor-{{ ludus_velociraptor_version }}-windows-amd64.exe
+  args:
+    creates: "{{ ludus_velociraptor_cache_dir }}/velociraptor-{{ ludus_velociraptor_version }}-windows-amd64.exe"
+  delegate_to: localhost
+  connection: local
+  become: false
+  run_once: true
+  vars:
+    ansible_connection: local
+    ansible_remote_tmp: "{{ ludus_controller_remote_tmp }}"
+    ansible_shell_type: sh
+
+- name: Enroll Windows Velociraptor client
+  when: ludus_velociraptor_client_is_windows | bool
+  ansible.builtin.include_tasks: install-windows.yml
+
+- name: Enroll Linux Velociraptor client
+  when: not (ludus_velociraptor_client_is_windows | bool)
+  ansible.builtin.include_tasks: install-linux.yml

@@ -1,0 +1,32 @@
+---
+ludus_caldera_server: "{{ range_id }}-caldera"
+ludus_caldera_port: 8888
+# Shared Control Zone servers separate teams by this group (ex1-blue vs ex2-blue).
+# Single-range blueprints still override with blue-it / blue-ot when needed.
+ludus_caldera_agent_group: "{{ ((range_id | default('range')) | string | lower) }}-blue"
+ludus_caldera_windows_dir: "C:\\ProgramData\\Caldera"
+ludus_caldera_windows_binary: "C:\\ProgramData\\Caldera\\sandcat.exe"
+ludus_caldera_windows_task: "CalderaSandcatAgent"
+ludus_caldera_linux_dir: "/opt/caldera-agent"
+ludus_caldera_linux_binary: "/opt/caldera-agent/sandcat"
+ludus_caldera_linux_service: "caldera-sandcat"
+
+# Prebuilt upstream Sandcat for Caldera 5.2.0, fetched on the controller so a
+# deploy does not need a running Caldera server.
+ludus_caldera_agent_commit: "0a35cd525f1cfabfcf602282428055c41f144513"
+ludus_caldera_agent_download_base: "https://raw.githubusercontent.com/mitre/sandcat/{{ ludus_caldera_agent_commit }}/payloads"
+ludus_caldera_agent_linux_sha256: "cf3116ee45f29abe91550fe910d39d50c8edcfd47a2b68643810870997bbc729"
+ludus_caldera_agent_windows_sha256: "4854484a90704cff48d94f6f55238d965f4820803a674d8a46959866420fc607"
+# Set true to fetch the agent from the Caldera server, which must then be running.
+ludus_caldera_agent_download_from_server: false
+ludus_caldera_agent_cache_dir: "{{ ludus_controller_remote_tmp }}/ludus-caldera-agent-cache"
+
+ludus_controller_remote_tmp: "{{ lookup('ansible.builtin.pipe', 'bash ' ~ ((role_path + '/files/controller-remote-tmp.sh') | quote)) | trim }}"
+
+# While the URL still holds this placeholder, the agent is installed but left stopped.
+ludus_caldera_agent_placeholder: "10.CTRL.99.10"
+
+# Dummy service and simulator alias used by the exercise marker abilities.
+ludus_caldera_agent_marker_service: exercise-marker
+ludus_caldera_agent_sim_alias: exercise-sim
+ludus_caldera_agent_sim_address: ""

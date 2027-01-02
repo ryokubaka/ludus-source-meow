@@ -1,0 +1,23 @@
+---
+- name: Install syslog, cron, and log rotation
+  ansible.builtin.apt:
+    name: "{{ ludus_telemetry_linux_packages }}"
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+  become: true
+
+- name: Keep the journal across reboots
+  ansible.builtin.file:
+    path: /var/log/journal
+    state: directory
+    mode: "2755"
+  become: true
+
+- name: Start syslog and cron
+  ansible.builtin.systemd:
+    name: "{{ item }}"
+    enabled: true
+    state: started
+  loop: [rsyslog, cron]
+  become: true

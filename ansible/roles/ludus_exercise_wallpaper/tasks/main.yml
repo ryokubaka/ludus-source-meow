@@ -1,0 +1,249 @@
+---
+- name: Apply scenario corporate wallpaper on Windows
+  when: ansible_os_family == 'Windows'
+  block:
+    - name: Ensure Windows branding directory exists
+      ansible.windows.win_file:
+        path: "{{ ludus_exercise_wallpaper_win_dir }}"
+        state: directory
+
+    - name: Copy scenario wallpaper image to Windows host
+      ansible.windows.win_copy:
+        src: "{{ ludus_exercise_wallpaper_file }}"
+        dest: "{{ ludus_exercise_wallpaper_win_dir }}\\wallpaper.jpg"
+
+    - name: Install Set-ExerciseWallpaper.ps1 logon helper
+      ansible.windows.win_copy:
+        dest: "{{ ludus_exercise_wallpaper_win_dir }}\\Set-ExerciseWallpaper.ps1"
+        content: |
+          param(
+            [string]$Path = "{{ ludus_exercise_wallpaper_win_dir }}\wallpaper.jpg"
+          )
+          $ErrorActionPreference = 'SilentlyContinue'
+          if (-not (Test-Path $Path)) { exit 0 }
+          # Convert to BMP alongside JPG so Windows 11/Server SystemParametersInfo
+          # updates the live desktop reliably without transcoder cache races.
+          $bmpPath = [IO.Path]::ChangeExtension($Path, '.bmp')
+          try {
+            Add-Type -AssemblyName System.Drawing
+            $img = [System.Drawing.Image]::FromFile($Path)
+            $img.Save($bmpPath, [System.Drawing.Imaging.ImageFormat]::Bmp)
+            $img.Dispose()
+            if (Test-Path $bmpPath) { $Path = $bmpPath }
+          } catch {}
+          Set-ItemProperty -Path 'HKCU:\Control Panel\Desktop' -Name 'WallPaper' -Value $Path -Type String
+          Set-ItemProperty -Path 'HKCU:\Control Panel\Desktop' -Name 'WallpaperStyle' -Value '10' -Type String
+          Set-ItemProperty -Path 'HKCU:\Control Panel\Desktop' -Name 'TileWallpaper' -Value '0' -Type String
+          Remove-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Policies\System' -Name 'Wallpaper' -ErrorAction SilentlyContinue
+          Remove-Item -Path "$env:APPDATA\Microsoft\Windows\Themes\TranscodedWallpaper" -Force -ErrorAction SilentlyContinue
+          Remove-Item -Path "$env:APPDATA\Microsoft\Windows\Themes\CachedFiles\*" -Force -ErrorAction SilentlyContinue
+          Add-Type -TypeDefinition @"
+          using System;
+          using System.Runtime.InteropServices;
+          public class ExerciseWallpaperNative {
+            [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+            public static extern bool SystemParametersInfo(int uAction, int uParam, string lpvParam, int fuWinIni);
+          }
+          "@
+          [ExerciseWallpaperNative]::SystemParametersInfo(0x0014, 0, $Path, 0x0001 -bor 0x0002) | Out-Null
+          & rundll32.exe user32.dll,UpdatePerUserSystemParameters 1, True
+
+    - name: Replace Ludus wallpaper assets, disable dynamic wallpaper tasks, update registry hives, and refresh active desktop
+      ansible.windows.win_powershell:
+        script: |
+          $ErrorActionPreference = 'Stop'
+          $wallJpg = '{{ ludus_exercise_wallpaper_win_dir }}\wallpaper.jpg'
+          $wallBmp = '{{ ludus_exercise_wallpaper_win_dir }}\wallpaper.bmp'
+          $helper = '{{ ludus_exercise_wallpaper_win_dir }}\Set-ExerciseWallpaper.ps1'
+
+          # Generate BMP companion once at install time for both BMP and JPG targets
+          try {
+            Add-Type -AssemblyName System.Drawing
+            $img = [System.Drawing.Image]::FromFile($wallJpg)
+            $img.Save($wallBmp, [System.Drawing.Imaging.ImageFormat]::Bmp)
+            $img.Dispose()
+          } catch {}
+          $wall = if (Test-Path $wallBmp) { $wallBmp } else { $wallJpg }
+
+          # 1. Disable Ludus dynamic wallpaper / bginfo Scheduled Tasks, Startup items, and Run keys
+          if ('{{ ludus_exercise_wallpaper_disable_ludus_bginfo | bool }}' -eq 'True') {
+            Get-ScheduledTask -ErrorAction SilentlyContinue | ForEach-Object {
+              $t = $_
+              if ($t.TaskName -like 'LUX-*') { return }
+              $actStr = ($t.Actions | ForEach-Object { "$($_.Execute) $($_.Arguments)" }) -join ' '
+              if ($t.TaskName -match 'ludus|wallpaper|bginfo|set-bg|background' -or $actStr -match 'bginfo|set-bg\.ps1|ludus.*(wall|back)|enable_dynamic_wallpaper') {
+                Disable-ScheduledTask -TaskName $t.TaskName -TaskPath $t.TaskPath -ErrorAction SilentlyContinue | Out-Null
+                Unregister-ScheduledTask -TaskName $t.TaskName -TaskPath $t.TaskPath -Confirm:$false -ErrorAction SilentlyContinue
+              }
+            }
+            # Replace C:\ludus\background\set-bg.ps1 so any future Ludus trigger or logon hook
+            # reapplies the scenario corporate wallpaper instead of red.bgi / green.bgi.
+            if (Test-Path 'C:\ludus\background\set-bg.ps1') {
+              $shim = "& `"$helper`" -Path `"$wall`"`r`nexit 0`r`n"
+              Set-Content -Path 'C:\ludus\background\set-bg.ps1' -Value $shim -Encoding UTF8 -Force
+            }
+            foreach ($startupDir in @(
+              'C:\ProgramData\Microsoft\Windows\Start Menu\Programs\Startup',
+              'C:\Users\Default\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\Startup'
+            )) {
+              if (Test-Path $startupDir) {
+                Get-ChildItem -Path $startupDir -ErrorAction SilentlyContinue |
+                  Where-Object { $_.Name -match 'bginfo|ludus|wallpaper' } |
+                  Remove-Item -Force -ErrorAction SilentlyContinue
+              }
+            }
+            foreach ($runKey in @(
+              'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Run',
+              'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Run'
+            )) {
+              if (Test-Path $runKey) {
+                $props = (Get-ItemProperty -Path $runKey -ErrorAction SilentlyContinue).PSObject.Properties
+                foreach ($p in $props) {
+                  if ($p.Name -match 'bginfo|ludus' -or ($p.Value -is [string] -and $p.Value -match 'bginfo|C:\\ludus\\')) {
+                    Remove-ItemProperty -Path $runKey -Name $p.Name -ErrorAction SilentlyContinue
+                  }
+                }
+              }
+            }
+            # Remove any machine-level wallpaper policy override
+            Remove-ItemProperty -Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System' -Name 'Wallpaper' -ErrorAction SilentlyContinue
+          }
+
+          # 2. Recursively overwrite any Ludus stock wallpaper / bginfo images under C:\ludus and temp BGInfo bitmaps
+          if (Test-Path 'C:\ludus') {
+            Get-ChildItem -Path 'C:\ludus' -Recurse -File -ErrorAction SilentlyContinue |
+              Where-Object { $_.Extension -match '^\.(jpg|jpeg|png|bmp)$' } |
+              ForEach-Object {
+                $src = if ($_.Extension -ieq '.bmp' -and (Test-Path $wallBmp)) { $wallBmp } else { $wallJpg }
+                Copy-Item -Path $src -Destination $_.FullName -Force -ErrorAction SilentlyContinue
+              }
+          }
+          Get-ChildItem -Path 'C:\Users\*\AppData\Local\Temp\BGInfo.bmp','C:\Windows\Temp\BGInfo.bmp' -ErrorAction SilentlyContinue |
+            ForEach-Object {
+              Copy-Item -Path $wall -Destination $_.FullName -Force -ErrorAction SilentlyContinue
+            }
+
+          # 3. Register machine-wide Run entry so every user session gets the scenario wallpaper
+          $runPath = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Run'
+          Set-ItemProperty -Path $runPath -Name 'ExerciseCorporateWallpaper' `
+            -Value "powershell.exe -NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$helper`"" -Type String
+
+          # Update every loaded user hive (including currently logged-in domain users)
+          if (-not (Get-PSDrive -Name HKU -ErrorAction SilentlyContinue)) {
+            New-PSDrive -Name HKU -PSProvider Registry -Root HKEY_USERS | Out-Null
+          }
+          foreach ($hive in (Get-ChildItem -Path 'HKU:\' -ErrorAction SilentlyContinue)) {
+            $desk = Join-Path $hive.PSPath 'Control Panel\Desktop'
+            if (Test-Path $desk) {
+              Set-ItemProperty -Path $desk -Name 'WallPaper' -Value $wall -Type String -ErrorAction SilentlyContinue
+              Set-ItemProperty -Path $desk -Name 'WallpaperStyle' -Value '10' -Type String -ErrorAction SilentlyContinue
+              Set-ItemProperty -Path $desk -Name 'TileWallpaper' -Value '0' -Type String -ErrorAction SilentlyContinue
+            }
+            $uPol = Join-Path $hive.PSPath 'Software\Microsoft\Windows\CurrentVersion\Policies\System'
+            if (Test-Path $uPol) {
+              Remove-ItemProperty -Path $uPol -Name 'Wallpaper' -ErrorAction SilentlyContinue
+            }
+            $uRun = Join-Path $hive.PSPath 'Software\Microsoft\Windows\CurrentVersion\Run'
+            if (Test-Path $uRun) {
+              $uProps = (Get-ItemProperty -Path $uRun -ErrorAction SilentlyContinue).PSObject.Properties
+              foreach ($p in $uProps) {
+                if ($p.Name -match 'bginfo|ludus' -or ($p.Value -is [string] -and $p.Value -match 'bginfo|C:\\ludus\\')) {
+                  Remove-ItemProperty -Path $uRun -Name $p.Name -ErrorAction SilentlyContinue
+                }
+              }
+            }
+          }
+
+          # Update C:\Users\Default\NTUSER.DAT so newly created domain profiles inherit it on first sign-in
+          $defaultDat = 'C:\Users\Default\NTUSER.DAT'
+          if (Test-Path $defaultDat) {
+            & reg.exe load HKU\TempDefaultWall $defaultDat 2>$null | Out-Null
+            if ($LASTEXITCODE -eq 0) {
+              try {
+                & reg.exe add "HKU\TempDefaultWall\Control Panel\Desktop" /v WallPaper /t REG_SZ /d $wall /f | Out-Null
+                & reg.exe add "HKU\TempDefaultWall\Control Panel\Desktop" /v WallpaperStyle /t REG_SZ /d 10 /f | Out-Null
+                & reg.exe add "HKU\TempDefaultWall\Control Panel\Desktop" /v TileWallpaper /t REG_SZ /d 0 /f | Out-Null
+              } finally {
+                [gc]::Collect()
+                Start-Sleep -Milliseconds 300
+                & reg.exe unload HKU\TempDefaultWall 2>$null | Out-Null
+              }
+            }
+          }
+
+          # 4. Trigger an immediate interactive refresh for any currently logged-in user and wait for completion
+          $activeUser = $null
+          try {
+            $cs = Get-CimInstance Win32_ComputerSystem -ErrorAction SilentlyContinue
+            if ($cs -and $cs.UserName) { $activeUser = $cs.UserName }
+          } catch {}
+          if (-not $activeUser) {
+            try {
+              $q = (& quser.exe 2>$null | Select-String -Pattern 'Active' | Select-Object -First 1).ToString().Trim()
+              if ($q) {
+                $uname = ($q -replace '^>', '' -split '\s+')[0]
+                if ($uname) { $activeUser = $uname }
+              }
+            } catch {}
+          }
+          if ($activeUser) {
+            $tName = 'LUX-Apply-Exercise-Wallpaper'
+            $act = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument "-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$helper`" -Path `"$wall`""
+            $prin = New-ScheduledTaskPrincipal -UserId $activeUser -LogonType Interactive -RunLevel Limited
+            Register-ScheduledTask -TaskName $tName -Action $act -Principal $prin -Force | Out-Null
+            Start-ScheduledTask -TaskName $tName -ErrorAction SilentlyContinue
+            for ($i = 0; $i -lt 15; $i++) {
+              Start-Sleep -Seconds 1
+              $st = (Get-ScheduledTask -TaskName $tName -ErrorAction SilentlyContinue).State
+              if ($st -ne 'Running') { break }
+            }
+            Unregister-ScheduledTask -TaskName $tName -Confirm:$false -ErrorAction SilentlyContinue
+          }
+
+- name: Apply scenario corporate wallpaper on Linux desktops
+  when: ansible_os_family != 'Windows'
+  become: true
+  block:
+    - name: Ensure /usr/share/backgrounds exists
+      ansible.builtin.file:
+        path: /usr/share/backgrounds
+        state: directory
+        mode: "0755"
+
+    - name: Copy scenario wallpaper image to Linux host
+      ansible.builtin.copy:
+        src: "{{ ludus_exercise_wallpaper_file }}"
+        dest: "{{ ludus_exercise_wallpaper_linux_path }}"
+        mode: "0644"
+
+    - name: Configure XFCE default backdrop when XFCE is installed
+      ansible.builtin.shell: |
+        set -eu
+        if [ -d /etc/xdg/xfce4 ]; then
+          mkdir -p /etc/xdg/xfce4/xfconf/xfce-perchannel-xml
+          cat > /etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xfce4-desktop.xml <<'EOF'
+        <?xml version="1.0" encoding="UTF-8"?>
+        <channel name="xfce4-desktop" version="1.0">
+          <property name="backdrop" type="empty">
+            <property name="screen0" type="empty">
+              <property name="monitorVirtual-1" type="empty">
+                <property name="workspace0" type="empty">
+                  <property name="last-image" type="string" value="{{ ludus_exercise_wallpaper_linux_path }}"/>
+                  <property name="image-style" type="int" value="5"/>
+                </property>
+              </property>
+            </property>
+          </property>
+        </channel>
+        EOF
+        fi
+        if command -v dconf >/dev/null 2>&1 && [ -d /etc/dconf/db/local.d ]; then
+          cat > /etc/dconf/db/local.d/01-exercise-wallpaper <<'EOF'
+        [org/gnome/desktop/background]
+        picture-uri='file://{{ ludus_exercise_wallpaper_linux_path }}'
+        picture-uri-dark='file://{{ ludus_exercise_wallpaper_linux_path }}'
+        picture-options='zoom'
+        EOF
+          dconf update || true
+        fi
+      changed_when: false

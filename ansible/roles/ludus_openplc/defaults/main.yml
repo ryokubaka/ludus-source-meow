@@ -1,0 +1,11 @@
+---
+ludus_openplc_repo: "https://github.com/Autonomy-Logic/openplc-runtime.git"
+ludus_openplc_version: "v4.0.4"
+ludus_openplc_dir: /opt/openplc-runtime
+ludus_openplc_service: openplc-runtime
+# Load the plant supervisor program when the range has a ludus_process_sim VM.
+ludus_openplc_load_program: true
+ludus_openplc_program_dir: /opt/ludus-openplc
+ludus_openplc_sim_address: ""
+ludus_openplc_user: openplc
+ludus_openplc_password: MeowMeow123

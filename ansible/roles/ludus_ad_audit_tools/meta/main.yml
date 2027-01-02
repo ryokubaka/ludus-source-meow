@@ -1,0 +1,17 @@
+---
+galaxy_info:
+  role_name: ludus_ad_audit_tools
+  author: ryokubaka
+  description: >
+    Host BloodHound CE and read-only Active Directory and certificate audit collectors for defenders.
+  license: AGPL-3.0-or-later
+  min_ansible_version: "2.14"
+  version: "1.0.0"
+  platforms:
+    - name: Debian
+      versions:
+        - all
+  galaxy_tags:
+    - exercise
+    - ludus
+dependencies: []

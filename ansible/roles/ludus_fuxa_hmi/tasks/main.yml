@@ -1,0 +1,195 @@
+---
+- name: Install Docker download prerequisites
+  ansible.builtin.apt:
+    name:
+      - ca-certificates
+      - curl
+    state: present
+    update_cache: true
+  become: true
+
+- name: Check for Docker Compose plugin
+  ansible.builtin.command: docker compose version
+  register: ludus_fuxa_compose
+  failed_when: false
+  changed_when: false
+  become: true
+
+- name: Download Docker install script
+  ansible.builtin.get_url:
+    url: https://get.docker.com
+    dest: /tmp/get-docker.sh
+    mode: "0755"
+  when: ludus_fuxa_compose.rc != 0
+  become: true
+
+- name: Install Docker Engine and Compose plugin
+  ansible.builtin.command: sh /tmp/get-docker.sh
+  when: ludus_fuxa_compose.rc != 0
+  become: true
+
+- name: Enable and start Docker
+  ansible.builtin.systemd:
+    name: docker
+    enabled: true
+    state: started
+  become: true
+
+- name: Create FUXA install directory
+  ansible.builtin.file:
+    path: "{{ ludus_fuxa_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  become: true
+
+- name: Find the process simulator in the range config
+  ansible.builtin.set_fact:
+    ludus_fuxa_sim_vms: >-
+      {{
+        ludus | default([])
+        | selectattr('roles', 'defined')
+        | selectattr('roles', 'search', 'ludus_process_sim')
+        | list
+      }}
+
+- name: Set the process simulator address
+  ansible.builtin.set_fact:
+    ludus_fuxa_sim_resolved: >-
+      {{
+        ludus_fuxa_sim_address
+        if ludus_fuxa_sim_address | length > 0
+        else (
+          '10.' ~ range_second_octet ~ '.' ~ ludus_fuxa_sim_vms[0].vlan ~ '.' ~ ludus_fuxa_sim_vms[0].ip_last_octet
+          if ludus_fuxa_sim_vms | length > 0
+          else ''
+        )
+      }}
+
+# The project stores names. The container maps them to addresses, so it does not
+# depend on Docker's resolver and a rerun after cloning only refreshes the mapping.
+- name: Use stable names for the simulator and PLC
+  ansible.builtin.set_fact:
+    ludus_fuxa_hosts: "{{ ludus_fuxa_found }}"
+  vars:
+    ludus_fuxa_found: >-
+      {%- set out = {} -%}
+      {%- for key, role in [('sim', 'ludus_process_sim'), ('plc', 'ludus_openplc')] -%}
+      {%- set vms = ludus | default([]) | selectattr('roles', 'defined') | selectattr('roles', 'search', role) | list -%}
+      {%- if vms | length > 0 and vms[0].hostname | default('') | length > 0 -%}
+      {%- set _ = out.update({key: {'name': (vms[0].hostname | lower) ~ '.home.arpa', 'ip': '10.' ~ range_second_octet ~ '.' ~ vms[0].vlan ~ '.' ~ vms[0].ip_last_octet}}) -%}
+      {%- endif -%}
+      {%- endfor -%}
+      {{ out }}
+
+- name: Use the simulator name
+  ansible.builtin.set_fact:
+    ludus_fuxa_sim_resolved: "{{ ludus_fuxa_hosts.sim.name }}"
+  when:
+    - ludus_fuxa_use_dns_name | bool
+    - ludus_fuxa_sim_address | length == 0
+    - ludus_fuxa_hosts.sim is defined
+
+- name: Use the PLC name
+  ansible.builtin.set_fact:
+    ludus_fuxa_plc_resolved: >-
+      {{ ludus_fuxa_hosts.plc.name if (ludus_fuxa_add_plc | bool and ludus_fuxa_hosts.plc is defined) else '' }}
+
+- name: Install FUXA compose file
+  ansible.builtin.template:
+    src: compose.yaml.j2
+    dest: "{{ ludus_fuxa_dir }}/compose.yaml"
+    owner: root
+    group: root
+    mode: "0644"
+  become: true
+
+- name: Start FUXA
+  ansible.builtin.command: docker compose -f {{ ludus_fuxa_dir }}/compose.yaml up -d
+  args:
+    chdir: "{{ ludus_fuxa_dir }}"
+  become: true
+  register: ludus_fuxa_up
+  changed_when: ludus_fuxa_up.rc == 0
+
+- name: Wait for FUXA UI on tcp/1881
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:{{ ludus_fuxa_port }}/"
+    status_code: [200, 301, 302]
+  register: ludus_fuxa_ui
+  retries: 30
+  delay: 5
+  until: (ludus_fuxa_ui.status | default(-1)) in [200, 301, 302]
+  become: true
+
+- name: List FUXA plugins
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:{{ ludus_fuxa_port }}/api/plugins"
+    return_content: true
+  register: ludus_fuxa_plugins
+  retries: 12
+  delay: 5
+  until: ludus_fuxa_plugins.json is defined
+
+- name: Find the Modbus plugin this FUXA release asks for
+  ansible.builtin.set_fact:
+    ludus_fuxa_modbus: "{{ ludus_fuxa_plugins.json | selectattr('name', 'equalto', 'modbus-serial') | first }}"
+
+# FUXA downloads it from npm, which testing mode blocks later.
+- name: Install the FUXA Modbus plugin
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:{{ ludus_fuxa_port }}/api/plugins"
+    method: POST
+    body_format: json
+    body:
+      params:
+        name: modbus-serial
+        version: "{{ ludus_fuxa_modbus.version }}"
+    timeout: 180
+  register: ludus_fuxa_plugin_install
+  retries: 3
+  delay: 10
+  until: ludus_fuxa_plugin_install.status | default(-1) == 200
+  changed_when: true
+  when: ludus_fuxa_modbus.current | default('') | length == 0
+
+- name: Read the FUXA project
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:{{ ludus_fuxa_port }}/api/project"
+    return_content: true
+  register: ludus_fuxa_project
+
+# Only an empty project gets the plant screen, so a redeploy keeps what operators built.
+- name: Add the process simulator and plant screen
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:{{ ludus_fuxa_port }}/api/project"
+    method: POST
+    body_format: json
+    body: "{{ ludus_fuxa_project.json | combine(lookup('ansible.builtin.template', 'plant.json.j2') | from_json, recursive=true) }}"
+  changed_when: true
+  when:
+    - ludus_fuxa_sim_resolved | length > 0
+    - ludus_fuxa_project.json.devices | default({}) | length == 0
+    - ludus_fuxa_project.json.hmi.views | default([]) | length == 0
+
+- name: Point existing devices at their current addresses
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:{{ ludus_fuxa_port }}/api/projectData"
+    method: POST
+    body_format: json
+    body:
+      cmd: set-device
+      data: "{{ ludus_fuxa_device | combine({'property': {'address': item.address}}, recursive=true) }}"
+  vars:
+    ludus_fuxa_device: "{{ (ludus_fuxa_project.json.devices | default({})).get(item.id, {}) }}"
+  loop:
+    - { id: d_process_sim, address: "{{ ludus_fuxa_sim_resolved }}:{{ ludus_fuxa_sim_port }}" }
+    - { id: d_plc, address: "{{ ludus_fuxa_plc_resolved }}:502" }
+  loop_control:
+    label: "{{ item.id }}"
+  changed_when: true
+  when:
+    - not item.address.startswith(':')
+    - ludus_fuxa_device | length > 0
+    - (ludus_fuxa_device.property | default({})).get('address', '') != item.address

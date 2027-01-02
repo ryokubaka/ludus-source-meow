@@ -1,0 +1,144 @@
+---
+- name: Ensure curl and QEMU guest agent are installed on Linux target
+  ansible.builtin.apt:
+    name:
+      - curl
+      - python3
+      - qemu-guest-agent
+    state: present
+    update_cache: true
+  become: true
+
+- name: Ensure QEMU guest agent is enabled and running
+  ansible.builtin.systemd:
+    name: qemu-guest-agent
+    enabled: true
+    state: started
+  become: true
+
+- name: Ensure Caldera agent directory on Linux
+  ansible.builtin.file:
+    path: "{{ ludus_caldera_linux_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  become: true
+
+- name: Install dummy exercise marker service
+  ansible.builtin.copy:
+    dest: "/etc/systemd/system/{{ ludus_caldera_agent_marker_service }}.service"
+    owner: root
+    group: root
+    mode: "0644"
+    content: |
+      [Unit]
+      Description=Exercise marker service (does nothing; stop and start it during an exercise)
+
+      [Service]
+      ExecStart=/bin/sleep infinity
+      DynamicUser=yes
+
+      [Install]
+      WantedBy=multi-user.target
+  become: true
+
+- name: Start dummy exercise marker service
+  ansible.builtin.systemd:
+    name: "{{ ludus_caldera_agent_marker_service }}"
+    enabled: true
+    state: started
+    daemon_reload: true
+  become: true
+
+- name: Find the process simulator in the range config
+  ansible.builtin.set_fact:
+    ludus_caldera_agent_sim_vms: >-
+      {{
+        ludus | default([])
+        | selectattr('roles', 'defined')
+        | selectattr('roles', 'search', 'ludus_process_sim')
+        | list
+      }}
+
+- name: Map the process simulator alias for marker abilities
+  ansible.builtin.lineinfile:
+    path: /etc/hosts
+    regexp: '\s{{ ludus_caldera_agent_sim_alias }}$'
+    line: "{{ ludus_caldera_agent_sim_resolved }} {{ ludus_caldera_agent_sim_alias }}"
+  vars:
+    ludus_caldera_agent_sim_resolved: >-
+      {{
+        ludus_caldera_agent_sim_address
+        if ludus_caldera_agent_sim_address | length > 0
+        else '10.' ~ range_second_octet ~ '.' ~ ludus_caldera_agent_sim_vms[0].vlan ~ '.' ~ ludus_caldera_agent_sim_vms[0].ip_last_octet
+      }}
+  when: ludus_caldera_agent_sim_address | length > 0 or ludus_caldera_agent_sim_vms | length > 0
+  become: true
+
+- name: Install prebuilt Sandcat Linux binary
+  ansible.builtin.copy:
+    src: "{{ ludus_caldera_agent_cache_dir }}/sandcat.go-linux"
+    dest: "{{ ludus_caldera_linux_binary }}"
+    owner: root
+    group: root
+    mode: "0755"
+  register: ludus_caldera_linux_copy
+  when: not (ludus_caldera_agent_download_from_server | bool)
+  become: true
+
+- name: Download Sandcat Linux binary from slot Caldera server
+  ansible.builtin.get_url:
+    url: "{{ ludus_caldera_server_url }}/file/download"
+    dest: "{{ ludus_caldera_linux_binary }}"
+    headers:
+      platform: "linux"
+      file: "sandcat.go"
+    timeout: 300
+    force: true
+    mode: "0755"
+  register: ludus_caldera_linux_download
+  until: ludus_caldera_linux_download is succeeded
+  retries: 3
+  delay: 10
+  when:
+    - ludus_caldera_agent_download_from_server | bool
+    - not (ludus_caldera_agent_deferred | bool)
+  become: true
+
+- name: Install Sandcat systemd service
+  ansible.builtin.template:
+    src: sandcat.service.j2
+    dest: "/etc/systemd/system/{{ ludus_caldera_linux_service }}.service"
+    owner: root
+    group: root
+    mode: "0644"
+  register: ludus_caldera_linux_unit
+  become: true
+
+- name: Keep Sandcat stopped until a Control Zone address is set
+  ansible.builtin.systemd:
+    name: "{{ ludus_caldera_linux_service }}"
+    enabled: false
+    state: stopped
+    daemon_reload: true
+  when: ludus_caldera_agent_deferred | bool
+  become: true
+
+- name: Enable and start Sandcat service
+  ansible.builtin.systemd:
+    name: "{{ ludus_caldera_linux_service }}"
+    enabled: true
+    state: >-
+      {{
+        'restarted'
+        if (
+          (ludus_caldera_linux_copy.changed | default(false) | bool)
+          or (ludus_caldera_linux_download.changed | default(false) | bool)
+          or (ludus_caldera_linux_unit.changed | bool)
+        )
+        else 'started'
+      }}
+    daemon_reload: true
+  when: not (ludus_caldera_agent_deferred | bool)
+  become: true

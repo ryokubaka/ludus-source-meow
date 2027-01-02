@@ -1,0 +1,19 @@
+manifest_version: 1
+id: securityonion35-lab
+name: "Security Onion 3.5 Lab"
+description: Standalone Security Onion 3.5.0 with meow.local DC + Win11, Kali Adaptix C2; ludus_securityonion attaches sniff NIC for VLAN 10 traffic.
+version: 1.0.0
+config: range-config.yml
+
+tags:
+  - securityonion
+  - securityonion35
+  - nsm
+  - standalone
+  - kali
+  - detection
+  - windows
+  - ad
+  - adaptix
+
+min_ludus_version: "2.0.0"

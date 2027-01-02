@@ -1,0 +1,38 @@
+---
+# A cloned range keeps Security Onion's install but gets a new 10.<n> prefix.
+# The marker survives a failed run, so the next run finishes the job.
+- name: Check for an unfinished Security Onion re-address
+  ansible.builtin.stat:
+    path: "{{ ludus_so_readdress_marker }}"
+  register: ludus_so_readdress_pending
+  become: true
+
+- name: Move Security Onion configuration to this range's addresses
+  ansible.builtin.script:
+    cmd: "readdress_so.py {{ ansible_host | default('') | quote }}"
+    executable: python3
+  register: ludus_so_readdress
+  changed_when: "'moved ' in ludus_so_readdress.stdout"
+  become: true
+
+- name: Record that Security Onion was re-addressed
+  ansible.builtin.copy:
+    dest: "{{ ludus_so_readdress_marker }}"
+    content: "{{ ludus_so_readdress.stdout_lines | last }}\n"
+    mode: "0644"
+  when: ludus_so_readdress is changed
+  become: true
+
+- name: Decide whether re-addressing still has to finish
+  ansible.builtin.set_fact:
+    ludus_so_readdressing: "{{ (ludus_so_readdress is changed) or ludus_so_readdress_pending.stat.exists }}"
+
+- name: Reboot Security Onion on its new address
+  ansible.builtin.reboot:
+    msg: "Ludus Security Onion role applying a new range address"
+    connect_timeout: 5
+    reboot_timeout: "{{ ludus_so_reboot_timeout | int }}"
+    post_reboot_delay: 60
+    test_command: whoami
+  when: ludus_so_readdressing | bool
+  become: true

@@ -1,0 +1,12 @@
+---
+ludus_ad_audit_dir: /opt/ad-audit
+ludus_ad_audit_port: 8080
+ludus_ad_audit_bloodhound_image: specterops/bloodhound:9.11.0
+ludus_ad_audit_postgres_image: postgres:18
+ludus_ad_audit_collector_version: "1.10.0"
+ludus_ad_audit_admin_user: admin
+ludus_ad_audit_admin_password: "MeowMeow123!Audit"
+ludus_ad_audit_db_password: bloodhoundcommunityedition
+# Domain account the collectors use. Empty values are asked for at run time.
+ludus_ad_audit_domain_user: domainuser
+ludus_ad_audit_domain_password: password

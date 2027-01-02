@@ -10,13 +10,13 @@ Standalone Security Onion 2.4 with a `meow.local` domain (Win2019 DC + domain-jo
 | `{{ range_id }}-dc01` / `win11` | `ludus_sysmon` → `ludus_so_elastic_agent` (depends_on SO) |
 | `{{ range_id }}-kali` | `ludus_adaptix_deps` → `badsectorlabs.ludus_adaptix_c2` → `ludus_adaptix_c2_fix` |
 
-Kali pins `ludus_adaptix_c2_version: v1.2` and `ludus_adaptix_c2_go_version: "1.25.4"`. See role READMEs under [`ansible/roles/`](../../ansible/roles/) for why each step exists.
+Kali Adaptix wiring is documented in [`ansible/README.md`](../../ansible/README.md). See role READMEs under [`ansible/roles/`](../../ansible/roles/) for why each step exists.
 
 ## Quick Start
 
 ```bash
 ludus source add https://github.com/ryokubaka/ludus-source-meow --all
-ludus templates build -n securityonion-2.4-x64-template,win2019-server-x64-template,win11-22h2-x64-enterprise-template,kali-x64-desktop-template
+ludus templates build -n securityonion-2.4-x64-template,win2019-server-x64-template,win11-25h2-x64-enterprise-template,kali-x64-desktop-template
 ludus blueprint apply ryokubaka-ludus-source-meow/securityonion-lab
 # Deploy via Ludus CLI or LUX:
 ludus range deploy
@@ -54,10 +54,10 @@ graph TB
 |---|---|---|---|
 | `{{ range_id }}-so` | securityonion-2.4-x64-template | 10.X.20.20 | Standalone SO |
 | `{{ range_id }}-dc01` | win2019-server-x64-template | 10.X.10.10 | primary-dc `meow.local` + Sysmon + Fleet agent |
-| `{{ range_id }}-win11` | win11-22h2-x64-enterprise-template | 10.X.10.11 | domain member + Sysmon + Fleet agent |
+| `{{ range_id }}-win11` | win11-25h2-x64-enterprise-template | 10.X.10.11 | domain member + Sysmon + Fleet agent |
 | `{{ range_id }}-kali` | kali-x64-desktop-template | 10.X.99.1 | attacker + Adaptix C2 |
 
-**RAM required:** ~44 GB (SO 8–24 + DC 4 + Win11 4 + Kali 4)  
+**RAM required:** ~32 GB (SO 20 + DC 4 + Win11 4 + Kali 4)  
 **SO mode:** Standalone (`so-setup iso standalone-net`)  
 **Domain:** `meow.local`
 
@@ -103,8 +103,8 @@ VM-level `depends_on` is ignored by Ludus.
 ## Requirements
 
 - Ludus v2.0+
-- Templates built: `securityonion-2.4-x64-template`, `win2019-server-x64-template`, `win11-22h2-x64-enterprise-template`, `kali-x64-desktop-template`
+- Templates built: `securityonion-2.4-x64-template`, `win2019-server-x64-template`, `win11-25h2-x64-enterprise-template`, `kali-x64-desktop-template`
 - Source roles: `ludus_securityonion`, `ludus_so_elastic_security`, `ludus_so_elastic_agent`, `ludus_sysmon`, `ludus_adaptix_deps`, `ludus_adaptix_c2_fix`
 - Galaxy role: `badsectorlabs.ludus_adaptix_c2` (declared in `requirements.yml`)
 - **Testing Mode off** (or SO repo hosts allowlisted) before first SO setup
-- Adequate Proxmox RAM for SO 2.4 (often higher than SO 3 — see VM table above)
+- ~32 GB RAM free on the Proxmox node for a full deploy

@@ -1,0 +1,22 @@
+---
+galaxy_info:
+  role_name: ludus_ad_badblood
+  author: ryokubaka
+  description: >
+    Populate a Ludus Active Directory domain controller with hundreds of
+    synthetic users, nested security groups, OUs, randomized corporate GPOs,
+    ACLs (via upstream BadBlood), and deterministic emulated-user accounts
+    for cyber training exercises.
+  license: AGPL-3.0-or-later
+  min_ansible_version: "2.14"
+  version: "1.1.0"
+  platforms:
+    - name: Windows
+      versions:
+        - all
+  galaxy_tags:
+    - activedirectory
+    - badblood
+    - exercise
+    - ludus
+dependencies: []

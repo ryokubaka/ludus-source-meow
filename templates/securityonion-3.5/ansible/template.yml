@@ -1,0 +1,6 @@
+- import_playbook: ludus-linux-prereqs.yml
+- import_playbook: securityonion-prep.yml
+  vars:
+    so_template_marker: securityonion-3-packer
+- import_playbook: reset-machine-id.yml
+- import_playbook: reset-ssh-host-keys.yml

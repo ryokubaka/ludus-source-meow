@@ -1,0 +1,13 @@
+---
+- id: f729143d-0faa-4a7b-b69b-38b1c1817933
+  name: 'Exercise marker: stop dummy service'
+  description: Stop the dummy systemd service exercise-marker.
+  tactic: impact
+  technique:
+    attack_id: T1489
+    name: Service Stop
+  repeatable: true
+  platforms:
+    linux:
+      sh:
+        command: systemctl stop exercise-marker

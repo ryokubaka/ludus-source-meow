@@ -1,0 +1,74 @@
+{
+  "Status": "Run",
+  "TimeLineHandlers": [
+{% if ludus_ghosts_browse_enabled | bool %}
+    {
+      "HandlerType": "Command",
+      "Initial": "",
+      "UtcTimeOn": "00:00:00",
+      "UtcTimeOff": "23:59:59",
+      "Loop": true,
+      "HandlerArgs": {
+        "execution-probability": "100",
+        "delay-jitter": "10"
+      },
+      "TimeLineEvents": [
+        {
+          "Command": "random",
+          "CommandArgs": [
+            "powershell.exe -NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File {{ ludus_ghosts_win_dir | replace('\\', '\\\\') }}\\Invoke-BrowseActivity.ps1 -Profile {{ ludus_ghosts_profile }}"
+          ],
+          "DelayAfter": {{ [(ludus_ghosts_interval_minutes | int) * 60000, 45000] | max }},
+          "DelayBefore": 5000
+        }
+      ]
+    },
+{% endif %}
+{% if ludus_ghosts_office_enabled | bool %}
+    {
+      "HandlerType": "Command",
+      "Initial": "",
+      "UtcTimeOn": "00:00:00",
+      "UtcTimeOff": "23:59:59",
+      "Loop": true,
+      "HandlerArgs": {
+        "execution-probability": "100",
+        "delay-jitter": "10"
+      },
+      "TimeLineEvents": [
+        {
+          "Command": "random",
+          "CommandArgs": [
+            "powershell.exe -NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File {{ ludus_ghosts_win_dir | replace('\\', '\\\\') }}\\Invoke-OfficeActivity.ps1 -Profile {{ ludus_ghosts_profile }}"
+          ],
+          "DelayAfter": {{ [(ludus_ghosts_interval_minutes | int) * 60000, 60000] | max }},
+          "DelayBefore": 12000
+        }
+      ]
+    },
+{% endif %}
+    {
+      "HandlerType": "Command",
+      "Initial": "",
+      "UtcTimeOn": "00:00:00",
+      "UtcTimeOff": "23:59:59",
+      "Loop": true,
+      "HandlerArgs": {
+        "execution-probability": "100",
+        "delay-jitter": "15"
+      },
+      "TimeLineEvents": [
+        {
+          "Command": "random",
+          "CommandArgs": [
+            "whoami",
+            "ipconfig",
+            "dir %USERPROFILE%\\Documents"
+          ],
+          "DelayAfter": {{ [(ludus_ghosts_interval_minutes | int) * 120000, 120000] | max }},
+          "DelayBefore": 20000
+        }
+      ]
+    }
+  ]
+}

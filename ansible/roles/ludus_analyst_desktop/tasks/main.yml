@@ -1,0 +1,61 @@
+---
+- name: Collect links to the range's tools
+  ansible.builtin.set_fact:
+    ludus_analyst_links: "{{ ludus_analyst_found }}"
+  vars:
+    ludus_analyst_found: >-
+      {%- set out = [] -%}
+      {%- for tool in ludus_analyst_tools -%}
+      {%- for vm in ludus | default([]) -%}
+      {%- for r in vm.roles | default([]) -%}
+      {%- set rname = (r.name if r is mapping else r) | string -%}
+      {%- if rname == tool.role or rname.endswith('.' ~ tool.role) -%}
+      {%- set host = '10.' ~ range_second_octet ~ '.' ~ vm.vlan ~ '.' ~ vm.ip_last_octet -%}
+      {%- set _ = out.append({'name': tool.name, 'url': tool.url | replace('{host}', host)}) -%}
+      {%- endif -%}
+      {%- endfor -%}
+      {%- endfor -%}
+      {%- endfor -%}
+      {{ out + ludus_analyst_extra_links }}
+
+- name: Add tool bookmarks on Windows
+  when: ansible_facts.os_family | default(ansible_os_family | default('')) == 'Windows'
+  ansible.windows.win_powershell:
+    parameters:
+      Links: "{{ ludus_analyst_links | to_json }}"
+      Folder: "{{ ludus_analyst_folder }}"
+    script: |
+      param([string]$Links, [string]$Folder)
+      $ErrorActionPreference = 'Stop'
+      $items = @($Links | ConvertFrom-Json | ForEach-Object { $_ })
+      $children = @($items | ForEach-Object { @{ name = $_.name; url = $_.url } })
+      $policy = '[' + ((@(@{ toplevel_name = $Folder }) + $children | ForEach-Object { ConvertTo-Json -Compress -InputObject $_ }) -join ',') + ']'
+      foreach ($base in 'HKLM:\SOFTWARE\Policies\Microsoft\Edge', 'HKLM:\SOFTWARE\Policies\Google\Chrome') {
+        if (-not (Test-Path $base)) { New-Item -Path $base -Force | Out-Null }
+        New-ItemProperty -Path $base -Name ManagedBookmarks -Value $policy -PropertyType String -Force | Out-Null
+        New-ItemProperty -Path $base -Name BookmarkBarEnabled -Value 1 -PropertyType DWord -Force | Out-Null
+        New-ItemProperty -Path $base -Name HideFirstRunExperience -Value 1 -PropertyType DWord -Force | Out-Null
+      }
+      $dir = Join-Path 'C:\Users\Public\Desktop' $Folder
+      if (Test-Path $dir) { Remove-Item -Recurse -Force $dir }
+      New-Item -ItemType Directory -Path $dir -Force | Out-Null
+      foreach ($i in $items) {
+        Set-Content -Path (Join-Path $dir ($i.name + '.url')) -Encoding ASCII -Value "[InternetShortcut]`r`nURL=$($i.url)"
+      }
+
+- name: Prepare a Linux analyst host
+  when: ansible_facts.os_family | default(ansible_os_family | default('')) != 'Windows'
+  become: true
+  block:
+    - name: Install investigation tools
+      ansible.builtin.apt:
+        name: "{{ ludus_analyst_linux_packages }}"
+        state: present
+        update_cache: true
+        cache_valid_time: 3600
+
+    - name: List the range's hosts and tools at login
+      ansible.builtin.template:
+        src: motd.j2
+        dest: /etc/motd
+        mode: "0644"

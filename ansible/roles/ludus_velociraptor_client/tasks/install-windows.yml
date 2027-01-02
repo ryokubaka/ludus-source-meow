@@ -1,0 +1,33 @@
+---
+- name: Create Ludus directory on Windows
+  ansible.windows.win_file:
+    path: "{{ ludus_velociraptor_windows_dir }}"
+    state: directory
+
+- name: Copy Velociraptor Windows binary
+  ansible.windows.win_copy:
+    src: "{{ ludus_velociraptor_cache_dir }}/velociraptor-{{ ludus_velociraptor_version }}-windows-amd64.exe"
+    dest: "{{ ludus_velociraptor_windows_dir }}\\velociraptor.exe"
+  register: ludus_velociraptor_win_bin
+
+- name: Copy Velociraptor client config
+  ansible.windows.win_copy:
+    dest: "{{ ludus_velociraptor_windows_dir }}\\client.config.yaml"
+    content: "{{ ludus_velociraptor_client_config }}"
+  register: ludus_velociraptor_win_cfg
+
+- name: Check Velociraptor Windows service
+  ansible.windows.win_service:
+    name: Velociraptor
+  register: ludus_velociraptor_win_service
+  failed_when: false
+
+- name: Install Velociraptor Windows service
+  ansible.windows.win_shell: >
+    & "{{ ludus_velociraptor_windows_dir }}\velociraptor.exe"
+    --config "{{ ludus_velociraptor_windows_dir }}\client.config.yaml"
+    service install
+  when: >-
+    ludus_velociraptor_win_service.name is not defined
+    or (ludus_velociraptor_win_bin.changed | bool)
+    or (ludus_velociraptor_win_cfg.changed | bool)

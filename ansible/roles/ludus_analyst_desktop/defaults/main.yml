@@ -1,0 +1,12 @@
+---
+# Tools found by role in the range config. {host} becomes that VM's address.
+ludus_analyst_tools:
+  - { role: ludus_securityonion, name: Security Onion, url: "https://{host}/" }
+  - { role: ludus_velociraptor_server, name: Velociraptor, url: "https://{host}:8889/" }
+  - { role: ludus_openvas, name: OpenVAS, url: "https://{host}/" }
+  - { role: ludus_ad_audit_tools, name: BloodHound, url: "http://{host}:8080/" }
+  - { role: ludus_fuxa_hmi, name: FUXA HMI, url: "http://{host}:1881/" }
+# Extra links: [{ name: ..., url: ... }]
+ludus_analyst_extra_links: []
+ludus_analyst_folder: Exercise tools
+ludus_analyst_linux_packages: [curl, dnsutils, tcpdump, jq, less, procps, iproute2]

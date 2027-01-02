@@ -1,0 +1,110 @@
+---
+- name: Ensure Caldera agent directory on Windows
+  ansible.windows.win_file:
+    path: "{{ ludus_caldera_windows_dir }}"
+    state: directory
+
+- name: Exclude Caldera agent directory from Windows Defender and ensure QEMU guest agent
+  ansible.windows.win_shell: |
+    try {
+      Add-MpPreference -ExclusionPath "{{ ludus_caldera_windows_dir }}" -ErrorAction SilentlyContinue
+    } catch {}
+    $svc = Get-Service -Name 'QEMU-GA' -ErrorAction Stop
+    if ($svc.Status -ne 'Running') {
+      Start-Service -Name 'QEMU-GA' -ErrorAction Stop
+    }
+    if ((Get-Service -Name 'QEMU-GA' -ErrorAction Stop).Status -ne 'Running') {
+      throw 'QEMU-GA is not running'
+    }
+  changed_when: false
+
+- name: Stage prebuilt Sandcat Windows binary
+  ansible.windows.win_copy:
+    src: "{{ ludus_caldera_agent_cache_dir }}/sandcat.go-windows"
+    dest: "{{ ludus_caldera_windows_binary }}.tmp"
+  when: not (ludus_caldera_agent_download_from_server | bool)
+
+- name: Download Sandcat Windows binary from slot Caldera server
+  when:
+    - ludus_caldera_agent_download_from_server | bool
+    - not (ludus_caldera_agent_deferred | bool)
+  ansible.windows.win_shell: |
+    $ErrorActionPreference = 'Stop'
+    $ProgressPreference = 'SilentlyContinue'
+    $dest = "{{ ludus_caldera_windows_binary }}"
+    $tmp = "$dest.tmp"
+    $url = "{{ ludus_caldera_server_url }}/file/download"
+    $headers = @{
+      platform = "windows"
+      file = "sandcat.go"
+    }
+    if (Test-Path $tmp) {
+      Remove-Item -Force $tmp
+    }
+    Invoke-WebRequest -Uri $url -Headers $headers -OutFile $tmp -TimeoutSec 300 -UseBasicParsing
+    if (-not (Test-Path $tmp) -or ((Get-Item $tmp).Length -le 0)) {
+      throw "Sandcat download produced an empty file"
+    }
+  register: ludus_caldera_windows_download
+  until: ludus_caldera_windows_download is succeeded
+  retries: 5
+  delay: 15
+
+- name: Keep Sandcat stopped until a Control Zone address is set
+  when: ludus_caldera_agent_deferred | bool
+  ansible.windows.win_shell: |
+    $ErrorActionPreference = 'Stop'
+    $dest = "{{ ludus_caldera_windows_binary }}"
+    $tmp = "$dest.tmp"
+    $taskName = "{{ ludus_caldera_windows_task }}"
+    if (Get-ScheduledTask -TaskName $taskName -ErrorAction SilentlyContinue) {
+      Stop-ScheduledTask -TaskName $taskName
+      Unregister-ScheduledTask -TaskName $taskName -Confirm:$false
+    }
+    Get-Process -Name sandcat -ErrorAction SilentlyContinue | Stop-Process -Force
+    if (Test-Path $tmp) {
+      Start-Sleep -Seconds 1
+      Move-Item -Force $tmp $dest
+    }
+
+- name: Register and start Sandcat scheduled task as SYSTEM
+  when: not (ludus_caldera_agent_deferred | bool)
+  ansible.windows.win_shell: |
+    $ErrorActionPreference = 'Stop'
+    $dest = "{{ ludus_caldera_windows_binary }}"
+    $tmp = "$dest.tmp"
+    $taskName = "{{ ludus_caldera_windows_task }}"
+    $desiredArgs = "-server {{ ludus_caldera_server_url }} -group {{ ludus_caldera_agent_group }} -v"
+    $needReplace = -not (Test-Path $dest)
+    if ((Test-Path $dest) -and (Test-Path $tmp)) {
+      $needReplace = ((Get-FileHash -Path $dest).Hash -ne (Get-FileHash -Path $tmp).Hash)
+    }
+    $task = Get-ScheduledTask -TaskName $taskName -ErrorAction SilentlyContinue
+    $argsChanged = $true
+    if ($null -ne $task) {
+      $argsChanged = ($task.Actions[0].Arguments -ne $desiredArgs)
+    }
+    if ($needReplace -or $argsChanged) {
+      if ($null -ne $task -and $task.State -eq 'Running') {
+        Stop-ScheduledTask -TaskName $taskName
+      }
+      Get-Process -Name sandcat -ErrorAction SilentlyContinue | Stop-Process -Force
+      Start-Sleep -Seconds 1
+    }
+    if ($needReplace) {
+      if (-not (Test-Path $tmp) -or ((Get-Item $tmp).Length -le 0)) {
+        throw "Sandcat temporary binary is missing or empty"
+      }
+      Move-Item -Force $tmp $dest
+    } elseif (Test-Path $tmp) {
+      Remove-Item -Force $tmp
+    }
+    $action = New-ScheduledTaskAction -Execute $dest -Argument $desiredArgs
+    $trigger = New-ScheduledTaskTrigger -AtStartup
+    $principal = New-ScheduledTaskPrincipal -UserId "NT AUTHORITY\SYSTEM" -LogonType ServiceAccount -RunLevel Highest
+    $settings = New-ScheduledTaskSettingsSet -RestartCount 999 -RestartInterval (New-TimeSpan -Minutes 1) -ExecutionTimeLimit (New-TimeSpan -Seconds 0) -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries
+    Register-ScheduledTask -TaskName $taskName -Action $action -Trigger $trigger -Principal $principal -Settings $settings -Force | Out-Null
+    $state = (Get-ScheduledTask -TaskName $taskName).State
+    if ($state -ne 'Running') {
+      Start-ScheduledTask -TaskName $taskName
+    }

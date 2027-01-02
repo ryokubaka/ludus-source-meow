@@ -1,0 +1,298 @@
+---
+- name: Require a Windows workstation
+  ansible.builtin.assert:
+    that: ansible_os_family == 'Windows'
+    fail_msg: ryokubaka.ludus_ghosts_client supports Windows workstations only.
+
+- name: Ensure controller download cache directory exists
+  delegate_to: localhost
+  become: false
+  run_once: true
+  ansible.builtin.file:
+    path: "{{ ludus_ghosts_controller_cache_dir }}"
+    state: directory
+    mode: "0755"
+  vars:
+    ansible_connection: local
+    ansible_remote_tmp: "{{ ludus_controller_remote_tmp }}"
+    ansible_shell_type: sh
+
+- name: Download GHOSTS Windows release zip on controller
+  delegate_to: localhost
+  become: false
+  run_once: true
+  ansible.builtin.get_url:
+    url: "{{ ludus_ghosts_win_zip_url }}"
+    dest: "{{ ludus_ghosts_controller_cache_dir }}/ghosts-win-x64-{{ ludus_ghosts_version }}.zip"
+    mode: "0644"
+    timeout: 300
+  vars:
+    ansible_connection: local
+    ansible_remote_tmp: "{{ ludus_controller_remote_tmp }}"
+    ansible_shell_type: sh
+
+- name: Download .NET 11 Windows Desktop Runtime on controller
+  delegate_to: localhost
+  become: false
+  run_once: true
+  ansible.builtin.get_url:
+    url: "{{ ludus_ghosts_dotnet_runtime_url }}"
+    dest: "{{ ludus_ghosts_controller_cache_dir }}/windowsdesktop-runtime-11-win-x64.exe"
+    mode: "0644"
+    timeout: 300
+  vars:
+    ansible_connection: local
+    ansible_remote_tmp: "{{ ludus_controller_remote_tmp }}"
+    ansible_shell_type: sh
+
+- name: Download Chrome Enterprise MSI on controller
+  when: ludus_ghosts_install_chrome | bool
+  delegate_to: localhost
+  become: false
+  run_once: true
+  ansible.builtin.get_url:
+    url: "{{ ludus_ghosts_chrome_msi_url }}"
+    dest: "{{ ludus_ghosts_controller_cache_dir }}/chrome-enterprise-x64.msi"
+    mode: "0644"
+    timeout: 300
+  vars:
+    ansible_connection: local
+    ansible_remote_tmp: "{{ ludus_controller_remote_tmp }}"
+    ansible_shell_type: sh
+
+- name: Download LibreOffice MSI on controller
+  when: ludus_ghosts_install_libreoffice | bool
+  delegate_to: localhost
+  become: false
+  run_once: true
+  ansible.builtin.get_url:
+    url: "{{ ludus_ghosts_libreoffice_msi_url }}"
+    dest: "{{ ludus_ghosts_controller_cache_dir }}/libreoffice-x64.msi"
+    mode: "0644"
+    timeout: 300
+  vars:
+    ansible_connection: local
+    ansible_remote_tmp: "{{ ludus_controller_remote_tmp }}"
+    ansible_shell_type: sh
+
+- name: Ensure GHOSTS installation directories exist
+  ansible.windows.win_file:
+    path: "{{ item }}"
+    state: directory
+  loop:
+    - "{{ ludus_ghosts_win_dir }}"
+    - "{{ ludus_ghosts_win_dir }}\\config"
+
+- name: Check if GHOSTS client binary is already installed
+  ansible.windows.win_stat:
+    path: "{{ ludus_ghosts_win_dir }}\\ghosts.exe"
+  register: ludus_ghosts_win_exe
+
+- name: Download and extract CMU SEI GHOSTS Windows x64 client (via controller cache)
+  when: not ludus_ghosts_win_exe.stat.exists
+  block:
+    - name: Copy GHOSTS Windows release zip to guest
+      ansible.windows.win_copy:
+        src: "{{ ludus_ghosts_controller_cache_dir }}/ghosts-win-x64-{{ ludus_ghosts_version }}.zip"
+        dest: "C:\\Windows\\Temp\\ghosts-win-x64.zip"
+
+    - name: Extract GHOSTS zip into temporary folder
+      community.windows.win_unzip:
+        src: "C:\\Windows\\Temp\\ghosts-win-x64.zip"
+        dest: "C:\\Windows\\Temp\\ghosts-extract"
+        delete_archive: true
+
+    - name: Move GHOSTS binaries into installation directory
+      ansible.windows.win_powershell:
+        script: |
+          $ErrorActionPreference = 'Stop'
+          $exe = Get-ChildItem -Path 'C:\Windows\Temp\ghosts-extract' -Recurse -Filter 'ghosts.exe' | Select-Object -First 1
+          if (-not $exe) { throw 'ghosts.exe not found inside extracted GHOSTS archive' }
+          Copy-Item -Path (Join-Path $exe.DirectoryName '*') -Destination '{{ ludus_ghosts_win_dir }}' -Recurse -Force
+          Remove-Item -Path 'C:\Windows\Temp\ghosts-extract' -Recurse -Force
+
+- name: Check if .NET 11 Windows Desktop Runtime is installed
+  ansible.windows.win_powershell:
+    script: |
+      $dotnet = 'C:\Program Files\dotnet\dotnet.exe'
+      $has11 = $false
+      if (Test-Path $dotnet) {
+        $runtimes = & $dotnet --list-runtimes 2>$null
+        if ($runtimes -match 'Microsoft\.NETCore\.App 11\.') { $has11 = $true }
+      }
+      if ($has11) { Write-Output 'present' } else { Write-Output 'absent' }
+  register: ludus_ghosts_dotnet_check
+  changed_when: false
+
+- name: Install .NET 11 Windows Desktop Runtime from controller cache
+  when: "'absent' in (ludus_ghosts_dotnet_check.output | default([]))"
+  block:
+    - name: Copy .NET 11 runtime installer to guest
+      ansible.windows.win_copy:
+        src: "{{ ludus_ghosts_controller_cache_dir }}/windowsdesktop-runtime-11-win-x64.exe"
+        dest: "C:\\Windows\\Temp\\windowsdesktop-runtime-11-win-x64.exe"
+
+    - name: Install .NET 11 Windows Desktop Runtime silently
+      ansible.windows.win_package:
+        path: "C:\\Windows\\Temp\\windowsdesktop-runtime-11-win-x64.exe"
+        state: present
+        arguments: "/install /quiet /norestart"
+
+    - name: Remove .NET 11 runtime installer
+      ansible.windows.win_file:
+        path: "C:\\Windows\\Temp\\windowsdesktop-runtime-11-win-x64.exe"
+        state: absent
+
+- name: Check if Google Chrome is already installed
+  when: ludus_ghosts_install_chrome | bool
+  ansible.windows.win_powershell:
+    script: |
+      $hasChrome = (Test-Path 'C:\Program Files\Google\Chrome\Application\chrome.exe') -or (Test-Path 'C:\Program Files (x86)\Google\Chrome\Application\chrome.exe')
+      if ($hasChrome) { Write-Output 'present' } else { Write-Output 'absent' }
+  register: ludus_ghosts_chrome_check
+  changed_when: false
+
+- name: Install Google Chrome from controller cache for GHOSTS BrowserChrome handler
+  when:
+    - ludus_ghosts_install_chrome | bool
+    - "'absent' in (ludus_ghosts_chrome_check.output | default([]))"
+  block:
+    - name: Copy Chrome Enterprise MSI to guest
+      ansible.windows.win_copy:
+        src: "{{ ludus_ghosts_controller_cache_dir }}/chrome-enterprise-x64.msi"
+        dest: "C:\\Windows\\Temp\\chrome-enterprise-x64.msi"
+
+    - name: Install Chrome Enterprise MSI silently
+      ansible.windows.win_package:
+        path: "C:\\Windows\\Temp\\chrome-enterprise-x64.msi"
+        state: present
+        arguments: "/qn /norestart"
+
+    - name: Remove Chrome MSI installer
+      ansible.windows.win_file:
+        path: "C:\\Windows\\Temp\\chrome-enterprise-x64.msi"
+        state: absent
+
+- name: Check if MS Office or LibreOffice is already installed
+  when: ludus_ghosts_install_libreoffice | bool
+  ansible.windows.win_powershell:
+    script: |
+      $hasOffice = (Test-Path 'C:\Program Files\Microsoft Office\root\Office16\WINWORD.EXE') -or (Test-Path 'C:\Program Files\LibreOffice\program\soffice.exe')
+      if ($hasOffice) { Write-Output 'present' } else { Write-Output 'absent' }
+  register: ludus_ghosts_office_check
+  changed_when: false
+
+- name: Install LibreOffice from controller cache for Word (.docx) and PowerPoint (.pptx) emulation
+  when:
+    - ludus_ghosts_install_libreoffice | bool
+    - "'absent' in (ludus_ghosts_office_check.output | default([]))"
+  block:
+    - name: Copy LibreOffice MSI to guest
+      ansible.windows.win_copy:
+        src: "{{ ludus_ghosts_controller_cache_dir }}/libreoffice-x64.msi"
+        dest: "C:\\Windows\\Temp\\libreoffice-x64.msi"
+
+    - name: Install LibreOffice MSI silently
+      ansible.windows.win_package:
+        path: "C:\\Windows\\Temp\\libreoffice-x64.msi"
+        state: present
+        arguments: "/qn /norestart CREATEDESKTOPLINK=0 REGISTER_ALL_MSO_TYPES=1"
+
+    - name: Remove LibreOffice MSI installer
+      ansible.windows.win_file:
+        path: "C:\\Windows\\Temp\\libreoffice-x64.msi"
+        state: absent
+
+- name: Install Invoke-OfficeActivity.ps1 and Invoke-BrowseActivity.ps1 helpers
+  ansible.windows.win_copy:
+    src: "{{ item }}"
+    dest: "{{ ludus_ghosts_win_dir }}\\{{ item }}"
+  loop:
+    - Invoke-OfficeActivity.ps1
+    - Invoke-BrowseActivity.ps1
+
+- name: Render GHOSTS application.json and timeline.json
+  ansible.windows.win_template:
+    src: "{{ item.src }}"
+    dest: "{{ ludus_ghosts_win_dir }}\\config\\{{ item.dest }}"
+  loop:
+    - { src: "application.json.j2", dest: "application.json" }
+    - { src: "timeline.json.j2", dest: "timeline.json" }
+  register: ludus_ghosts_cfg_res
+
+- name: Write LUX emulation metadata file
+  ansible.windows.win_copy:
+    dest: "{{ ludus_ghosts_win_dir }}\\lux-profile.json"
+    content: |
+      {{
+        {
+          "profile": ludus_ghosts_profile,
+          "browseEnabled": ludus_ghosts_browse_enabled | bool,
+          "officeEnabled": ludus_ghosts_office_enabled | bool,
+          "intervalMinutes": ludus_ghosts_interval_minutes | int,
+          "domainUser": (ludus_ghosts_domain_name ~ '\\' ~ ludus_ghosts_domain_user) if (ludus_ghosts_configure_autologon | bool) else ""
+        } | to_nice_json
+      }}
+
+- name: Configure Windows Domain AutoLogon for assigned emulated domain user
+  when: ludus_ghosts_configure_autologon | bool
+  ansible.windows.win_powershell:
+    script: |
+      $ErrorActionPreference = 'Stop'
+      $reg = 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon'
+      $curUser = (Get-ItemProperty -Path $reg -Name 'DefaultUserName' -ErrorAction SilentlyContinue).DefaultUserName
+      $curDom = (Get-ItemProperty -Path $reg -Name 'DefaultDomainName' -ErrorAction SilentlyContinue).DefaultDomainName
+      $curAuto = (Get-ItemProperty -Path $reg -Name 'AutoAdminLogon' -ErrorAction SilentlyContinue).AutoAdminLogon
+      Set-ItemProperty -Path $reg -Name 'AutoAdminLogon' -Value '1' -Type String
+      Set-ItemProperty -Path $reg -Name 'DefaultDomainName' -Value '{{ ludus_ghosts_domain_name }}' -Type String
+      Set-ItemProperty -Path $reg -Name 'DefaultUserName' -Value '{{ ludus_ghosts_domain_user }}' -Type String
+      Set-ItemProperty -Path $reg -Name 'DefaultPassword' -Value '{{ ludus_ghosts_domain_password }}' -Type String
+      if ($curUser -ne '{{ ludus_ghosts_domain_user }}' -or $curDom -ne '{{ ludus_ghosts_domain_name }}' -or $curAuto -ne '1') {
+        $Ansible.Changed = $true
+      } else {
+        $Ansible.Changed = $false
+      }
+  register: ludus_ghosts_autologon_res
+
+- name: Register interactive logon Scheduled Task LUX-GHOSTS-Emulation
+  ansible.windows.win_powershell:
+    script: |
+      $ErrorActionPreference = 'Stop'
+      $taskName = 'LUX-GHOSTS-Emulation'
+      $action = New-ScheduledTaskAction -Execute '{{ ludus_ghosts_win_dir }}\ghosts.exe' -WorkingDirectory '{{ ludus_ghosts_win_dir }}'
+      $trigger = New-ScheduledTaskTrigger -AtLogOn
+      $principalUser = if ('{{ ludus_ghosts_configure_autologon | bool }}' -eq 'True') {
+        '{{ ludus_ghosts_domain_name }}\{{ ludus_ghosts_domain_user }}'
+      } else {
+        'BUILTIN\Users'
+      }
+      $principal = New-ScheduledTaskPrincipal -UserId $principalUser -LogonType Interactive -RunLevel Limited
+      $settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Days 365) -RestartCount 5 -RestartInterval (New-TimeSpan -Minutes 2)
+      Register-ScheduledTask -TaskName $taskName -Action $action -Trigger $trigger -Principal $principal -Settings $settings -Force | Out-Null
+
+- name: Reboot workstation once so assigned domain user auto-logs in and starts GHOSTS
+  when:
+    - ludus_ghosts_configure_autologon | bool
+    - ludus_ghosts_reboot_after_autologon | default(true) | bool
+    - ludus_ghosts_autologon_res is defined and ludus_ghosts_autologon_res.changed
+  ansible.windows.win_reboot:
+    reboot_timeout: 600
+
+- name: Start or restart LUX-GHOSTS-Emulation task immediately when user is already logged in
+  when: not (ludus_ghosts_autologon_res is defined and ludus_ghosts_autologon_res.changed)
+  ansible.windows.win_powershell:
+    script: |
+      $taskName = 'LUX-GHOSTS-Emulation'
+      if ('{{ ludus_ghosts_cfg_res.changed | default(false) }}' -eq 'True') {
+        Stop-ScheduledTask -TaskName $taskName -ErrorAction SilentlyContinue
+        Stop-Process -Name 'ghosts' -Force -ErrorAction SilentlyContinue
+        # A busy VM needs a while to end the process, and Windows ignores a start until it has.
+        foreach ($i in 1..60) {
+          if (-not (Get-Process -Name 'ghosts' -ErrorAction SilentlyContinue) -and (Get-ScheduledTask -TaskName $taskName).State -ne 'Running') { break }
+          Start-Sleep -Seconds 1
+        }
+      }
+      if (-not (Get-Process -Name 'ghosts' -ErrorAction SilentlyContinue)) {
+        Start-ScheduledTask -TaskName $taskName -ErrorAction SilentlyContinue
+      }
+  changed_when: false

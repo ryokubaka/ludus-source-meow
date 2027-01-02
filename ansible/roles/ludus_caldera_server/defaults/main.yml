@@ -1,0 +1,30 @@
+---
+ludus_caldera_repo: "https://github.com/mitre/caldera.git"
+ludus_caldera_version: "5.2.0"
+ludus_caldera_dir: "/opt/caldera"
+ludus_caldera_venv: "/opt/caldera/.venv"
+ludus_caldera_magma_built_marker: "/var/lib/caldera-magma-built"
+# Public port. nginx listens here and Caldera listens only on loopback behind it.
+ludus_caldera_port: 8888
+ludus_caldera_backend_port: 18888
+ludus_caldera_agent_backend_port: 18889
+# Sources that reach the Caldera UI and API. Everyone else reaches agent endpoints only.
+# 127.0.0.0/8: LUX guest-agent relay. 192.0.2.254: the Ludus host. 198.51.100.0/24: WireGuard.
+ludus_caldera_admin_cidrs:
+  - 127.0.0.0/8
+  - 192.0.2.254/32
+  - 198.51.100.0/24
+# Empty values are generated once per install and kept in this file.
+ludus_caldera_credentials_file: /etc/caldera/credentials.json
+ludus_caldera_api_key_red: ""
+ludus_caldera_api_key_blue: ""
+ludus_caldera_red_password: ""
+ludus_caldera_blue_password: ""
+ludus_caldera_install_markers: true
+ludus_caldera_service: "caldera"
+ludus_caldera_plugins:
+  - stockpile
+  - sandcat
+  - atomic
+  - response
+  - debrief

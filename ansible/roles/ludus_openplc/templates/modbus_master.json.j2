@@ -1,0 +1,15 @@
+[
+  {
+    "name": "process_sim",
+    "protocol": "MODBUS",
+    "config": {
+      "type": "SLAVE",
+      "host": "{{ ludus_openplc_sim_resolved }}",
+      "port": 502,
+      "timeout_ms": 2000,
+      "io_points": [
+        {"fc": 3, "offset": "0", "iec_location": "%IW0", "len": 4, "cycle_time_ms": 1000}
+      ]
+    }
+  }
+]

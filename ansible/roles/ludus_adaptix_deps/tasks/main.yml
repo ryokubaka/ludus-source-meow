@@ -11,22 +11,14 @@
 # unversioned path so make client can find them without a private-module cmake link.
 - name: Discover Qt6 Gui private header paths
   ansible.builtin.shell: |
-    set -e
-    multiarch="$(dpkg-architecture -qDEB_HOST_MULTIARCH)"
-    base="/usr/include/${multiarch}/qt6/QtGui"
-    dest="${base}/private"
-    src=""
-    for candidate in "${base}"/[0-9]*/QtGui/private "${dest}"; do
-      if [ -f "${candidate}/qtx11extras_p.h" ]; then
-        src="${candidate}"
-        break
+    for header in /usr/include/*/qt6/QtGui/[0-9]*/QtGui/private/qtx11extras_p.h /usr/include/*/qt6/QtGui/private/qtx11extras_p.h; do
+      if [ -f "${header}" ]; then
+        printf '%s\n%s\n' "${header%/*}" "${header%%/QtGui/*}/QtGui/private"
+        exit 0
       fi
     done
-    if [ -z "${src}" ]; then
-      echo "qtx11extras_p.h not found under ${base}" >&2
-      exit 1
-    fi
-    printf '%s\n%s\n' "${src}" "${dest}"
+    echo "qtx11extras_p.h not found under /usr/include/*/qt6/QtGui" >&2
+    exit 1
   args:
     executable: /bin/bash
   register: ludus_adaptix_qt_private_paths

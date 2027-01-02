@@ -1,0 +1,66 @@
+---
+- name: Ensure Velociraptor directory
+  ansible.builtin.file:
+    path: "{{ ludus_velociraptor_install_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  become: true
+
+- name: Install Velociraptor Linux binary
+  ansible.builtin.copy:
+    src: "{{ ludus_velociraptor_cache_dir }}/velociraptor-{{ ludus_velociraptor_version }}-linux-amd64-musl"
+    dest: "{{ ludus_velociraptor_install_dir }}/velociraptor"
+    owner: root
+    group: root
+    mode: "0755"
+  register: ludus_velociraptor_linux_bin
+  become: true
+
+- name: Install Velociraptor client config
+  ansible.builtin.copy:
+    dest: "{{ ludus_velociraptor_install_dir }}/client.config.yaml"
+    content: "{{ ludus_velociraptor_client_config }}"
+    owner: root
+    group: root
+    mode: "0644"
+  register: ludus_velociraptor_linux_cfg
+  become: true
+
+- name: Check for existing Velociraptor client Debian package
+  ansible.builtin.stat:
+    path: "{{ ludus_velociraptor_install_dir }}/velociraptor_client_{{ ludus_velociraptor_version | regex_replace('^v', '') }}_amd64.deb"
+  register: ludus_velociraptor_linux_deb
+  become: true
+
+- name: Build Velociraptor client Debian package
+  ansible.builtin.command: >
+    {{ ludus_velociraptor_install_dir }}/velociraptor debian client
+    --config {{ ludus_velociraptor_install_dir }}/client.config.yaml
+    --output {{ ludus_velociraptor_install_dir }}
+  register: ludus_velociraptor_linux_deb_build
+  when: >-
+    not ludus_velociraptor_linux_deb.stat.exists
+    or (ludus_velociraptor_linux_bin.changed | bool)
+    or (ludus_velociraptor_linux_cfg.changed | bool)
+  become: true
+
+- name: Install Velociraptor client package
+  ansible.builtin.apt:
+    deb: "{{ ludus_velociraptor_install_dir }}/velociraptor_client_{{ ludus_velociraptor_version | regex_replace('^v', '') }}_amd64.deb"
+  when: not (ludus_velociraptor_linux_deb_build.changed | default(false) | bool)
+  become: true
+
+- name: Reinstall Velociraptor client package
+  ansible.builtin.command:
+    argv:
+      - apt-get
+      - install
+      - --yes
+      - --reinstall
+      - "{{ ludus_velociraptor_install_dir }}/velociraptor_client_{{ ludus_velociraptor_version | regex_replace('^v', '') }}_amd64.deb"
+  environment:
+    DEBIAN_FRONTEND: noninteractive
+  when: ludus_velociraptor_linux_deb_build.changed | default(false) | bool
+  become: true

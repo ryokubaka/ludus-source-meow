@@ -1,0 +1,1816 @@
+{
+  "sites": [
+    {
+      "host": "startpage.com",
+      "title": "Startpage",
+      "category": "search",
+      "real": true
+    },
+    {
+      "host": "ecosia.org",
+      "title": "Ecosia",
+      "category": "search",
+      "real": true
+    },
+    {
+      "host": "qwant.com",
+      "title": "Qwant",
+      "category": "search",
+      "real": true
+    },
+    {
+      "host": "brave.com",
+      "title": "Brave Search",
+      "category": "search",
+      "real": true
+    },
+    {
+      "host": "kagi.com",
+      "title": "Kagi",
+      "category": "search",
+      "real": true
+    },
+    {
+      "host": "searx.org",
+      "title": "SearXNG",
+      "category": "search",
+      "real": true
+    },
+    {
+      "host": "wolframalpha.com",
+      "title": "WolframAlpha",
+      "category": "search",
+      "real": true
+    },
+    {
+      "host": "archive.org",
+      "title": "Internet Archive",
+      "category": "search",
+      "real": true
+    },
+    {
+      "host": "scholar.google.com",
+      "title": "Google Scholar",
+      "category": "search",
+      "real": true
+    },
+    {
+      "host": "maps.google.com",
+      "title": "Google Maps",
+      "category": "search",
+      "real": true
+    },
+    {
+      "host": "translate.google.com",
+      "title": "Google Translate",
+      "category": "search",
+      "real": true
+    },
+    {
+      "host": "weather.com",
+      "title": "The Weather Channel",
+      "category": "search",
+      "real": true
+    },
+    {
+      "host": "accuweather.com",
+      "title": "AccuWeather",
+      "category": "search",
+      "real": true
+    },
+    {
+      "host": "wunderground.com",
+      "title": "Weather Underground",
+      "category": "search",
+      "real": true
+    },
+    {
+      "host": "regional-weather.org",
+      "title": "Regional Weather & Watershed Forecast",
+      "category": "search",
+      "real": false
+    },
+    {
+      "host": "reuters.com",
+      "title": "Reuters",
+      "category": "news",
+      "real": true
+    },
+    {
+      "host": "apnews.com",
+      "title": "Associated Press",
+      "category": "news",
+      "real": true
+    },
+    {
+      "host": "bbc.co.uk",
+      "title": "BBC UK",
+      "category": "news",
+      "real": true
+    },
+    {
+      "host": "nytimes.com",
+      "title": "The New York Times",
+      "category": "news",
+      "real": true
+    },
+    {
+      "host": "washingtonpost.com",
+      "title": "The Washington Post",
+      "category": "news",
+      "real": true
+    },
+    {
+      "host": "wsj.com",
+      "title": "The Wall Street Journal",
+      "category": "news",
+      "real": true
+    },
+    {
+      "host": "ft.com",
+      "title": "Financial Times",
+      "category": "news",
+      "real": true
+    },
+    {
+      "host": "theguardian.com",
+      "title": "The Guardian",
+      "category": "news",
+      "real": true
+    },
+    {
+      "host": "bloomberg.com",
+      "title": "Bloomberg",
+      "category": "news",
+      "real": true
+    },
+    {
+      "host": "cnbc.com",
+      "title": "CNBC",
+      "category": "news",
+      "real": true
+    },
+    {
+      "host": "forbes.com",
+      "title": "Forbes",
+      "category": "news",
+      "real": true
+    },
+    {
+      "host": "economist.com",
+      "title": "The Economist",
+      "category": "news",
+      "real": true
+    },
+    {
+      "host": "npr.org",
+      "title": "NPR",
+      "category": "news",
+      "real": true
+    },
+    {
+      "host": "pbs.org",
+      "title": "PBS News",
+      "category": "news",
+      "real": true
+    },
+    {
+      "host": "usatoday.com",
+      "title": "USA Today",
+      "category": "news",
+      "real": true
+    },
+    {
+      "host": "latimes.com",
+      "title": "Los Angeles Times",
+      "category": "news",
+      "real": true
+    },
+    {
+      "host": "chicagotribune.com",
+      "title": "Chicago Tribune",
+      "category": "news",
+      "real": true
+    },
+    {
+      "host": "bostonglobe.com",
+      "title": "The Boston Globe",
+      "category": "news",
+      "real": true
+    },
+    {
+      "host": "politico.com",
+      "title": "Politico",
+      "category": "news",
+      "real": true
+    },
+    {
+      "host": "axios.com",
+      "title": "Axios",
+      "category": "news",
+      "real": true
+    },
+    {
+      "host": "thehill.com",
+      "title": "The Hill",
+      "category": "news",
+      "real": true
+    },
+    {
+      "host": "time.com",
+      "title": "TIME",
+      "category": "news",
+      "real": true
+    },
+    {
+      "host": "newsweek.com",
+      "title": "Newsweek",
+      "category": "news",
+      "real": true
+    },
+    {
+      "host": "theatlantic.com",
+      "title": "The Atlantic",
+      "category": "news",
+      "real": true
+    },
+    {
+      "host": "wired.com",
+      "title": "WIRED",
+      "category": "news",
+      "real": true
+    },
+    {
+      "host": "arstechnica.com",
+      "title": "Ars Technica",
+      "category": "news",
+      "real": true
+    },
+    {
+      "host": "theverge.com",
+      "title": "The Verge",
+      "category": "news",
+      "real": true
+    },
+    {
+      "host": "techcrunch.com",
+      "title": "TechCrunch",
+      "category": "news",
+      "real": true
+    },
+    {
+      "host": "engadget.com",
+      "title": "Engadget",
+      "category": "news",
+      "real": true
+    },
+    {
+      "host": "zdnet.com",
+      "title": "ZDNET",
+      "category": "news",
+      "real": true
+    },
+    {
+      "host": "cnet.com",
+      "title": "CNET",
+      "category": "news",
+      "real": true
+    },
+    {
+      "host": "bleepingcomputer.com",
+      "title": "BleepingComputer",
+      "category": "news",
+      "real": true
+    },
+    {
+      "host": "therecord.media",
+      "title": "The Record",
+      "category": "news",
+      "real": true
+    },
+    {
+      "host": "darkreading.com",
+      "title": "Dark Reading",
+      "category": "news",
+      "real": true
+    },
+    {
+      "host": "krebsonsecurity.com",
+      "title": "Krebs on Security",
+      "category": "news",
+      "real": true
+    },
+    {
+      "host": "securityweek.com",
+      "title": "SecurityWeek",
+      "category": "news",
+      "real": true
+    },
+    {
+      "host": "thehackernews.com",
+      "title": "The Hacker News",
+      "category": "news",
+      "real": true
+    },
+    {
+      "host": "espn.com",
+      "title": "ESPN",
+      "category": "news",
+      "real": true
+    },
+    {
+      "host": "si.com",
+      "title": "Sports Illustrated",
+      "category": "news",
+      "real": true
+    },
+    {
+      "host": "cbssports.com",
+      "title": "CBS Sports",
+      "category": "news",
+      "real": true
+    },
+    {
+      "host": "nbcnews.com",
+      "title": "NBC News",
+      "category": "news",
+      "real": true
+    },
+    {
+      "host": "abcnews.go.com",
+      "title": "ABC News",
+      "category": "news",
+      "real": true
+    },
+    {
+      "host": "cbsnews.com",
+      "title": "CBS News",
+      "category": "news",
+      "real": true
+    },
+    {
+      "host": "foxnews.com",
+      "title": "Fox News",
+      "category": "news",
+      "real": true
+    },
+    {
+      "host": "aljazeera.com",
+      "title": "Al Jazeera",
+      "category": "news",
+      "real": true
+    },
+    {
+      "host": "dw.com",
+      "title": "Deutsche Welle",
+      "category": "news",
+      "real": true
+    },
+    {
+      "host": "france24.com",
+      "title": "France 24",
+      "category": "news",
+      "real": true
+    },
+    {
+      "host": "cbc.ca",
+      "title": "CBC News",
+      "category": "news",
+      "real": true
+    },
+    {
+      "host": "abc.net.au",
+      "title": "ABC Australia",
+      "category": "news",
+      "real": true
+    },
+    {
+      "host": "scmp.com",
+      "title": "South China Morning Post",
+      "category": "news",
+      "real": true
+    },
+    {
+      "host": "japantimes.co.jp",
+      "title": "The Japan Times",
+      "category": "news",
+      "real": true
+    },
+    {
+      "host": "waterworld.com",
+      "title": "WaterWorld Magazine",
+      "category": "news",
+      "real": true
+    },
+    {
+      "host": "wwdmag.com",
+      "title": "Water & Wastes Digest",
+      "category": "news",
+      "real": true
+    },
+    {
+      "host": "ironwater-municipal.gov",
+      "title": "Iron Water Municipal Water Authority",
+      "category": "corporate",
+      "real": false
+    },
+    {
+      "host": "epa-water-alerts.gov",
+      "title": "EPA Water Sector Advisories",
+      "category": "corporate",
+      "real": false
+    },
+    {
+      "host": "scada-vendor-updates.com",
+      "title": "Industrial SCADA Firmware & HMI Support",
+      "category": "corporate",
+      "real": false
+    },
+    {
+      "host": "metro-transit.org",
+      "title": "Metropolitan Transit Authority",
+      "category": "corporate",
+      "real": false
+    },
+    {
+      "host": "city-utilities-portal.gov",
+      "title": "Municipal Utilities Portal",
+      "category": "corporate",
+      "real": false
+    },
+    {
+      "host": "awwa.org",
+      "title": "American Water Works Association",
+      "category": "corporate",
+      "real": true
+    },
+    {
+      "host": "waterisac.org",
+      "title": "WaterISAC",
+      "category": "corporate",
+      "real": true
+    },
+    {
+      "host": "cisa.gov",
+      "title": "CISA",
+      "category": "corporate",
+      "real": false
+    },
+    {
+      "host": "epa.gov",
+      "title": "US EPA",
+      "category": "corporate",
+      "real": false
+    },
+    {
+      "host": "nist.gov",
+      "title": "NIST",
+      "category": "corporate",
+      "real": false
+    },
+    {
+      "host": "energy.gov",
+      "title": "Department of Energy",
+      "category": "corporate",
+      "real": false
+    },
+    {
+      "host": "fema.gov",
+      "title": "FEMA",
+      "category": "corporate",
+      "real": false
+    },
+    {
+      "host": "noaa.gov",
+      "title": "NOAA",
+      "category": "corporate",
+      "real": false
+    },
+    {
+      "host": "usgs.gov",
+      "title": "USGS Water Data",
+      "category": "corporate",
+      "real": false
+    },
+    {
+      "host": "usa.gov",
+      "title": "USA.gov",
+      "category": "corporate",
+      "real": false
+    },
+    {
+      "host": "irs.gov",
+      "title": "IRS",
+      "category": "corporate",
+      "real": false
+    },
+    {
+      "host": "ssa.gov",
+      "title": "Social Security",
+      "category": "corporate",
+      "real": false
+    },
+    {
+      "host": "siemens.com",
+      "title": "Siemens Industrial",
+      "category": "corporate",
+      "real": true
+    },
+    {
+      "host": "schneider-electric.com",
+      "title": "Schneider Electric",
+      "category": "corporate",
+      "real": true
+    },
+    {
+      "host": "rockwellautomation.com",
+      "title": "Rockwell Automation",
+      "category": "corporate",
+      "real": true
+    },
+    {
+      "host": "honeywell.com",
+      "title": "Honeywell Process",
+      "category": "corporate",
+      "real": true
+    },
+    {
+      "host": "abb.com",
+      "title": "ABB Automation",
+      "category": "corporate",
+      "real": true
+    },
+    {
+      "host": "emerson.com",
+      "title": "Emerson Automation",
+      "category": "corporate",
+      "real": true
+    },
+    {
+      "host": "ge.com",
+      "title": "GE Vernova",
+      "category": "corporate",
+      "real": true
+    },
+    {
+      "host": "xylem.com",
+      "title": "Xylem Water Solutions",
+      "category": "corporate",
+      "real": true
+    },
+    {
+      "host": "veolia.com",
+      "title": "Veolia Water",
+      "category": "corporate",
+      "real": true
+    },
+    {
+      "host": "jacobs.com",
+      "title": "Jacobs Engineering",
+      "category": "corporate",
+      "real": true
+    },
+    {
+      "host": "microsoft.com",
+      "title": "Microsoft",
+      "category": "corporate",
+      "real": true
+    },
+    {
+      "host": "office.com",
+      "title": "Microsoft 365",
+      "category": "corporate",
+      "real": true
+    },
+    {
+      "host": "apple.com",
+      "title": "Apple",
+      "category": "corporate",
+      "real": true
+    },
+    {
+      "host": "dell.com",
+      "title": "Dell Technologies",
+      "category": "corporate",
+      "real": true
+    },
+    {
+      "host": "hp.com",
+      "title": "HP",
+      "category": "corporate",
+      "real": true
+    },
+    {
+      "host": "lenovo.com",
+      "title": "Lenovo",
+      "category": "corporate",
+      "real": true
+    },
+    {
+      "host": "cisco.com",
+      "title": "Cisco",
+      "category": "corporate",
+      "real": true
+    },
+    {
+      "host": "paloaltonetworks.com",
+      "title": "Palo Alto Networks",
+      "category": "corporate",
+      "real": true
+    },
+    {
+      "host": "crowdstrike.com",
+      "title": "CrowdStrike",
+      "category": "corporate",
+      "real": true
+    },
+    {
+      "host": "fortinet.com",
+      "title": "Fortinet",
+      "category": "corporate",
+      "real": true
+    },
+    {
+      "host": "splunk.com",
+      "title": "Splunk",
+      "category": "corporate",
+      "real": true
+    },
+    {
+      "host": "elastic.co",
+      "title": "Elastic",
+      "category": "corporate",
+      "real": true
+    },
+    {
+      "host": "datadoghq.com",
+      "title": "Datadog",
+      "category": "corporate",
+      "real": true
+    },
+    {
+      "host": "cloudflare.com",
+      "title": "Cloudflare",
+      "category": "corporate",
+      "real": true
+    },
+    {
+      "host": "akamai.com",
+      "title": "Akamai",
+      "category": "corporate",
+      "real": true
+    },
+    {
+      "host": "fastly.com",
+      "title": "Fastly",
+      "category": "corporate",
+      "real": true
+    },
+    {
+      "host": "salesforce.com",
+      "title": "Salesforce",
+      "category": "corporate",
+      "real": true
+    },
+    {
+      "host": "servicenow.com",
+      "title": "ServiceNow",
+      "category": "corporate",
+      "real": true
+    },
+    {
+      "host": "workday.com",
+      "title": "Workday",
+      "category": "corporate",
+      "real": true
+    },
+    {
+      "host": "adp.com",
+      "title": "ADP Payroll",
+      "category": "corporate",
+      "real": true
+    },
+    {
+      "host": "intuit.com",
+      "title": "Intuit",
+      "category": "corporate",
+      "real": true
+    },
+    {
+      "host": "sap.com",
+      "title": "SAP",
+      "category": "corporate",
+      "real": true
+    },
+    {
+      "host": "oracle.com",
+      "title": "Oracle",
+      "category": "corporate",
+      "real": true
+    },
+    {
+      "host": "ibm.com",
+      "title": "IBM",
+      "category": "corporate",
+      "real": true
+    },
+    {
+      "host": "vmware.com",
+      "title": "VMware",
+      "category": "corporate",
+      "real": true
+    },
+    {
+      "host": "redhat.com",
+      "title": "Red Hat",
+      "category": "corporate",
+      "real": true
+    },
+    {
+      "host": "canonical.com",
+      "title": "Canonical",
+      "category": "corporate",
+      "real": true
+    },
+    {
+      "host": "atlassian.com",
+      "title": "Atlassian",
+      "category": "corporate",
+      "real": true
+    },
+    {
+      "host": "slack.com",
+      "title": "Slack",
+      "category": "corporate",
+      "real": true
+    },
+    {
+      "host": "zoom.us",
+      "title": "Zoom",
+      "category": "corporate",
+      "real": true
+    },
+    {
+      "host": "dropbox.com",
+      "title": "Dropbox",
+      "category": "corporate",
+      "real": true
+    },
+    {
+      "host": "box.com",
+      "title": "Box",
+      "category": "corporate",
+      "real": true
+    },
+    {
+      "host": "docusign.com",
+      "title": "DocuSign",
+      "category": "corporate",
+      "real": true
+    },
+    {
+      "host": "notion.so",
+      "title": "Notion",
+      "category": "corporate",
+      "real": true
+    },
+    {
+      "host": "figma.com",
+      "title": "Figma",
+      "category": "corporate",
+      "real": true
+    },
+    {
+      "host": "canva.com",
+      "title": "Canva",
+      "category": "corporate",
+      "real": true
+    },
+    {
+      "host": "chase.com",
+      "title": "Chase Bank",
+      "category": "corporate",
+      "real": true
+    },
+    {
+      "host": "bankofamerica.com",
+      "title": "Bank of America",
+      "category": "corporate",
+      "real": true
+    },
+    {
+      "host": "wellsfargo.com",
+      "title": "Wells Fargo",
+      "category": "corporate",
+      "real": true
+    },
+    {
+      "host": "citi.com",
+      "title": "Citibank",
+      "category": "corporate",
+      "real": true
+    },
+    {
+      "host": "capitalone.com",
+      "title": "Capital One",
+      "category": "corporate",
+      "real": true
+    },
+    {
+      "host": "americanexpress.com",
+      "title": "American Express",
+      "category": "corporate",
+      "real": true
+    },
+    {
+      "host": "fidelity.com",
+      "title": "Fidelity Investments",
+      "category": "corporate",
+      "real": true
+    },
+    {
+      "host": "vanguard.com",
+      "title": "Vanguard",
+      "category": "corporate",
+      "real": true
+    },
+    {
+      "host": "schwab.com",
+      "title": "Charles Schwab",
+      "category": "corporate",
+      "real": true
+    },
+    {
+      "host": "paypal.com",
+      "title": "PayPal",
+      "category": "corporate",
+      "real": true
+    },
+    {
+      "host": "stripe.com",
+      "title": "Stripe",
+      "category": "corporate",
+      "real": true
+    },
+    {
+      "host": "delta.com",
+      "title": "Delta Air Lines",
+      "category": "corporate",
+      "real": true
+    },
+    {
+      "host": "united.com",
+      "title": "United Airlines",
+      "category": "corporate",
+      "real": true
+    },
+    {
+      "host": "aa.com",
+      "title": "American Airlines",
+      "category": "corporate",
+      "real": true
+    },
+    {
+      "host": "southwest.com",
+      "title": "Southwest Airlines",
+      "category": "corporate",
+      "real": true
+    },
+    {
+      "host": "marriott.com",
+      "title": "Marriott",
+      "category": "corporate",
+      "real": true
+    },
+    {
+      "host": "hilton.com",
+      "title": "Hilton",
+      "category": "corporate",
+      "real": true
+    },
+    {
+      "host": "expedia.com",
+      "title": "Expedia",
+      "category": "corporate",
+      "real": true
+    },
+    {
+      "host": "booking.com",
+      "title": "Booking.com",
+      "category": "corporate",
+      "real": true
+    },
+    {
+      "host": "airbnb.com",
+      "title": "Airbnb",
+      "category": "corporate",
+      "real": true
+    },
+    {
+      "host": "tripadvisor.com",
+      "title": "Tripadvisor",
+      "category": "corporate",
+      "real": true
+    },
+    {
+      "host": "fedex.com",
+      "title": "FedEx",
+      "category": "corporate",
+      "real": true
+    },
+    {
+      "host": "ups.com",
+      "title": "UPS",
+      "category": "corporate",
+      "real": true
+    },
+    {
+      "host": "usps.com",
+      "title": "USPS",
+      "category": "corporate",
+      "real": true
+    },
+    {
+      "host": "dhl.com",
+      "title": "DHL",
+      "category": "corporate",
+      "real": true
+    },
+    {
+      "host": "mayoclinic.org",
+      "title": "Mayo Clinic",
+      "category": "corporate",
+      "real": true
+    },
+    {
+      "host": "webmd.com",
+      "title": "WebMD",
+      "category": "corporate",
+      "real": true
+    },
+    {
+      "host": "cdc.gov",
+      "title": "CDC",
+      "category": "corporate",
+      "real": false
+    },
+    {
+      "host": "nih.gov",
+      "title": "NIH",
+      "category": "corporate",
+      "real": false
+    },
+    {
+      "host": "who.int",
+      "title": "World Health Organization",
+      "category": "corporate",
+      "real": true
+    },
+    {
+      "host": "cve-feed.org",
+      "title": "CVE Vulnerability Feed",
+      "category": "docs",
+      "real": false
+    },
+    {
+      "host": "nvd.nist.gov",
+      "title": "National Vulnerability Database",
+      "category": "docs",
+      "real": false
+    },
+    {
+      "host": "attack.mitre.org",
+      "title": "MITRE ATT&CK",
+      "category": "docs",
+      "real": true
+    },
+    {
+      "host": "learn.microsoft.com",
+      "title": "Microsoft Learn",
+      "category": "docs",
+      "real": true
+    },
+    {
+      "host": "developer.mozilla.org",
+      "title": "MDN Web Docs",
+      "category": "docs",
+      "real": true
+    },
+    {
+      "host": "docs.python.org",
+      "title": "Python Documentation",
+      "category": "docs",
+      "real": true
+    },
+    {
+      "host": "nodejs.org",
+      "title": "Node.js Docs",
+      "category": "docs",
+      "real": true
+    },
+    {
+      "host": "go.dev",
+      "title": "Go Documentation",
+      "category": "docs",
+      "real": true
+    },
+    {
+      "host": "rust-lang.org",
+      "title": "Rust Language",
+      "category": "docs",
+      "real": true
+    },
+    {
+      "host": "typescriptlang.org",
+      "title": "TypeScript",
+      "category": "docs",
+      "real": true
+    },
+    {
+      "host": "react.dev",
+      "title": "React Documentation",
+      "category": "docs",
+      "real": true
+    },
+    {
+      "host": "nextjs.org",
+      "title": "Next.js",
+      "category": "docs",
+      "real": true
+    },
+    {
+      "host": "kubernetes.io",
+      "title": "Kubernetes Docs",
+      "category": "docs",
+      "real": true
+    },
+    {
+      "host": "docs.docker.com",
+      "title": "Docker Docs",
+      "category": "docs",
+      "real": true
+    },
+    {
+      "host": "ansible.com",
+      "title": "Ansible Documentation",
+      "category": "docs",
+      "real": true
+    },
+    {
+      "host": "terraform.io",
+      "title": "Terraform Docs",
+      "category": "docs",
+      "real": true
+    },
+    {
+      "host": "debian.org",
+      "title": "Debian",
+      "category": "docs",
+      "real": true
+    },
+    {
+      "host": "ubuntu.com",
+      "title": "Ubuntu",
+      "category": "docs",
+      "real": true
+    },
+    {
+      "host": "fedoraproject.org",
+      "title": "Fedora",
+      "category": "docs",
+      "real": true
+    },
+    {
+      "host": "archlinux.org",
+      "title": "Arch Linux",
+      "category": "docs",
+      "real": true
+    },
+    {
+      "host": "kernel.org",
+      "title": "Linux Kernel Archives",
+      "category": "docs",
+      "real": true
+    },
+    {
+      "host": "postgresql.org",
+      "title": "PostgreSQL",
+      "category": "docs",
+      "real": true
+    },
+    {
+      "host": "sqlite.org",
+      "title": "SQLite",
+      "category": "docs",
+      "real": true
+    },
+    {
+      "host": "redis.io",
+      "title": "Redis",
+      "category": "docs",
+      "real": true
+    },
+    {
+      "host": "nginx.org",
+      "title": "NGINX",
+      "category": "docs",
+      "real": true
+    },
+    {
+      "host": "apache.org",
+      "title": "Apache Software Foundation",
+      "category": "docs",
+      "real": true
+    },
+    {
+      "host": "wireshark.org",
+      "title": "Wireshark",
+      "category": "docs",
+      "real": true
+    },
+    {
+      "host": "zeek.org",
+      "title": "Zeek Network Security",
+      "category": "docs",
+      "real": true
+    },
+    {
+      "host": "suricata.io",
+      "title": "Suricata IDS",
+      "category": "docs",
+      "real": true
+    },
+    {
+      "host": "securityonion.net",
+      "title": "Security Onion",
+      "category": "docs",
+      "real": true
+    },
+    {
+      "host": "velociraptor.app",
+      "title": "Velociraptor DFIR",
+      "category": "docs",
+      "real": true
+    },
+    {
+      "host": "openplcproject.com",
+      "title": "OpenPLC",
+      "category": "docs",
+      "real": true
+    },
+    {
+      "host": "pypi.org",
+      "title": "PyPI",
+      "category": "docs",
+      "real": true
+    },
+    {
+      "host": "npmjs.com",
+      "title": "npm Registry",
+      "category": "docs",
+      "real": true
+    },
+    {
+      "host": "crates.io",
+      "title": "crates.io",
+      "category": "docs",
+      "real": true
+    },
+    {
+      "host": "pkg.go.dev",
+      "title": "Go Packages",
+      "category": "docs",
+      "real": true
+    },
+    {
+      "host": "hub.docker.com",
+      "title": "Docker Hub",
+      "category": "docs",
+      "real": true
+    },
+    {
+      "host": "github.com",
+      "title": "GitHub",
+      "category": "docs",
+      "real": true
+    },
+    {
+      "host": "gitlab.com",
+      "title": "GitLab",
+      "category": "docs",
+      "real": true
+    },
+    {
+      "host": "bitbucket.org",
+      "title": "Bitbucket",
+      "category": "docs",
+      "real": true
+    },
+    {
+      "host": "aws.amazon.com",
+      "title": "AWS Cloud",
+      "category": "docs",
+      "real": true
+    },
+    {
+      "host": "cloud.google.com",
+      "title": "Google Cloud",
+      "category": "docs",
+      "real": true
+    },
+    {
+      "host": "azure.microsoft.com",
+      "title": "Microsoft Azure",
+      "category": "docs",
+      "real": true
+    },
+    {
+      "host": "digitalocean.com",
+      "title": "DigitalOcean",
+      "category": "docs",
+      "real": true
+    },
+    {
+      "host": "en.wikipedia.org",
+      "title": "Wikipedia English",
+      "category": "reference",
+      "real": true
+    },
+    {
+      "host": "wiktionary.org",
+      "title": "Wiktionary",
+      "category": "reference",
+      "real": true
+    },
+    {
+      "host": "wikimedia.org",
+      "title": "Wikimedia",
+      "category": "reference",
+      "real": true
+    },
+    {
+      "host": "britannica.com",
+      "title": "Encyclopaedia Britannica",
+      "category": "reference",
+      "real": true
+    },
+    {
+      "host": "merriam-webster.com",
+      "title": "Merriam-Webster",
+      "category": "reference",
+      "real": true
+    },
+    {
+      "host": "dictionary.com",
+      "title": "Dictionary.com",
+      "category": "reference",
+      "real": true
+    },
+    {
+      "host": "thesaurus.com",
+      "title": "Thesaurus.com",
+      "category": "reference",
+      "real": true
+    },
+    {
+      "host": "imdb.com",
+      "title": "IMDb",
+      "category": "reference",
+      "real": true
+    },
+    {
+      "host": "goodreads.com",
+      "title": "Goodreads",
+      "category": "reference",
+      "real": true
+    },
+    {
+      "host": "pubmed.ncbi.nlm.nih.gov",
+      "title": "PubMed",
+      "category": "reference",
+      "real": false
+    },
+    {
+      "host": "arxiv.org",
+      "title": "arXiv",
+      "category": "reference",
+      "real": true
+    },
+    {
+      "host": "ieee.org",
+      "title": "IEEE Xplore",
+      "category": "reference",
+      "real": true
+    },
+    {
+      "host": "acm.org",
+      "title": "ACM Digital Library",
+      "category": "reference",
+      "real": true
+    },
+    {
+      "host": "nature.com",
+      "title": "Nature",
+      "category": "reference",
+      "real": true
+    },
+    {
+      "host": "science.org",
+      "title": "Science",
+      "category": "reference",
+      "real": true
+    },
+    {
+      "host": "mit.edu",
+      "title": "MIT",
+      "category": "reference",
+      "real": true
+    },
+    {
+      "host": "stanford.edu",
+      "title": "Stanford University",
+      "category": "reference",
+      "real": true
+    },
+    {
+      "host": "cmu.edu",
+      "title": "Carnegie Mellon",
+      "category": "reference",
+      "real": true
+    },
+    {
+      "host": "harvard.edu",
+      "title": "Harvard University",
+      "category": "reference",
+      "real": true
+    },
+    {
+      "host": "berkeley.edu",
+      "title": "UC Berkeley",
+      "category": "reference",
+      "real": true
+    },
+    {
+      "host": "coursera.org",
+      "title": "Coursera",
+      "category": "reference",
+      "real": true
+    },
+    {
+      "host": "edx.org",
+      "title": "edX",
+      "category": "reference",
+      "real": true
+    },
+    {
+      "host": "udemy.com",
+      "title": "Udemy",
+      "category": "reference",
+      "real": true
+    },
+    {
+      "host": "khanacademy.org",
+      "title": "Khan Academy",
+      "category": "reference",
+      "real": true
+    },
+    {
+      "host": "duolingo.com",
+      "title": "Duolingo",
+      "category": "reference",
+      "real": true
+    },
+    {
+      "host": "walmart.com",
+      "title": "Walmart",
+      "category": "shop",
+      "real": true
+    },
+    {
+      "host": "target.com",
+      "title": "Target",
+      "category": "shop",
+      "real": true
+    },
+    {
+      "host": "costco.com",
+      "title": "Costco",
+      "category": "shop",
+      "real": true
+    },
+    {
+      "host": "bestbuy.com",
+      "title": "Best Buy",
+      "category": "shop",
+      "real": true
+    },
+    {
+      "host": "homedepot.com",
+      "title": "The Home Depot",
+      "category": "shop",
+      "real": true
+    },
+    {
+      "host": "lowes.com",
+      "title": "Lowe's",
+      "category": "shop",
+      "real": true
+    },
+    {
+      "host": "ikea.com",
+      "title": "IKEA",
+      "category": "shop",
+      "real": true
+    },
+    {
+      "host": "wayfair.com",
+      "title": "Wayfair",
+      "category": "shop",
+      "real": true
+    },
+    {
+      "host": "etsy.com",
+      "title": "Etsy",
+      "category": "shop",
+      "real": true
+    },
+    {
+      "host": "shopify.com",
+      "title": "Shopify",
+      "category": "shop",
+      "real": true
+    },
+    {
+      "host": "newegg.com",
+      "title": "Newegg",
+      "category": "shop",
+      "real": true
+    },
+    {
+      "host": "bhphotovideo.com",
+      "title": "B&H Photo",
+      "category": "shop",
+      "real": true
+    },
+    {
+      "host": "microcenter.com",
+      "title": "Micro Center",
+      "category": "shop",
+      "real": true
+    },
+    {
+      "host": "grainger.com",
+      "title": "Grainger Industrial Supply",
+      "category": "shop",
+      "real": true
+    },
+    {
+      "host": "mcmaster.com",
+      "title": "McMaster-Carr",
+      "category": "shop",
+      "real": true
+    },
+    {
+      "host": "uline.com",
+      "title": "ULINE",
+      "category": "shop",
+      "real": true
+    },
+    {
+      "host": "staples.com",
+      "title": "Staples",
+      "category": "shop",
+      "real": true
+    },
+    {
+      "host": "officedepot.com",
+      "title": "Office Depot",
+      "category": "shop",
+      "real": true
+    },
+    {
+      "host": "nike.com",
+      "title": "Nike",
+      "category": "shop",
+      "real": true
+    },
+    {
+      "host": "adidas.com",
+      "title": "Adidas",
+      "category": "shop",
+      "real": true
+    },
+    {
+      "host": "rei.com",
+      "title": "REI",
+      "category": "shop",
+      "real": true
+    },
+    {
+      "host": "nordstrom.com",
+      "title": "Nordstrom",
+      "category": "shop",
+      "real": true
+    },
+    {
+      "host": "macys.com",
+      "title": "Macy's",
+      "category": "shop",
+      "real": true
+    },
+    {
+      "host": "kroger.com",
+      "title": "Kroger",
+      "category": "shop",
+      "real": true
+    },
+    {
+      "host": "instacart.com",
+      "title": "Instacart",
+      "category": "shop",
+      "real": true
+    },
+    {
+      "host": "doordash.com",
+      "title": "DoorDash",
+      "category": "shop",
+      "real": true
+    },
+    {
+      "host": "stackoverflow.com",
+      "title": "Stack Overflow",
+      "category": "forum",
+      "real": true
+    },
+    {
+      "host": "serverfault.com",
+      "title": "Server Fault",
+      "category": "forum",
+      "real": true
+    },
+    {
+      "host": "superuser.com",
+      "title": "Super User",
+      "category": "forum",
+      "real": true
+    },
+    {
+      "host": "security.stackexchange.com",
+      "title": "Information Security SE",
+      "category": "forum",
+      "real": true
+    },
+    {
+      "host": "unix.stackexchange.com",
+      "title": "Unix & Linux SE",
+      "category": "forum",
+      "real": true
+    },
+    {
+      "host": "news.ycombinator.com",
+      "title": "Hacker News",
+      "category": "forum",
+      "real": true
+    },
+    {
+      "host": "lobste.rs",
+      "title": "Lobsters",
+      "category": "forum",
+      "real": true
+    },
+    {
+      "host": "slashdot.org",
+      "title": "Slashdot",
+      "category": "forum",
+      "real": true
+    },
+    {
+      "host": "quora.com",
+      "title": "Quora",
+      "category": "forum",
+      "real": true
+    },
+    {
+      "host": "discourse.org",
+      "title": "Discourse",
+      "category": "forum",
+      "real": true
+    },
+    {
+      "host": "medium.com",
+      "title": "Medium",
+      "category": "forum",
+      "real": true
+    },
+    {
+      "host": "substack.com",
+      "title": "Substack",
+      "category": "forum",
+      "real": true
+    },
+    {
+      "host": "dev.to",
+      "title": "DEV Community",
+      "category": "forum",
+      "real": true
+    },
+    {
+      "host": "hashnode.com",
+      "title": "Hashnode",
+      "category": "forum",
+      "real": true
+    },
+    {
+      "host": "spiceworks.com",
+      "title": "Spiceworks",
+      "category": "forum",
+      "real": true
+    },
+    {
+      "host": "tomshardware.com",
+      "title": "Tom's Hardware",
+      "category": "forum",
+      "real": true
+    },
+    {
+      "host": "anandtech.com",
+      "title": "AnandTech",
+      "category": "forum",
+      "real": true
+    },
+    {
+      "host": "linustechtips.com",
+      "title": "Linus Tech Tips",
+      "category": "forum",
+      "real": true
+    },
+    {
+      "host": "xdaforums.com",
+      "title": "XDA Forums",
+      "category": "forum",
+      "real": true
+    },
+    {
+      "host": "bsky.app",
+      "title": "Bluesky",
+      "category": "social",
+      "real": true
+    },
+    {
+      "host": "mastodon.social",
+      "title": "Mastodon",
+      "category": "social",
+      "real": true
+    },
+    {
+      "host": "threads.net",
+      "title": "Threads",
+      "category": "social",
+      "real": true
+    },
+    {
+      "host": "pinterest.com",
+      "title": "Pinterest",
+      "category": "social",
+      "real": true
+    },
+    {
+      "host": "tumblr.com",
+      "title": "Tumblr",
+      "category": "social",
+      "real": true
+    },
+    {
+      "host": "discord.com",
+      "title": "Discord",
+      "category": "social",
+      "real": true
+    },
+    {
+      "host": "telegram.org",
+      "title": "Telegram",
+      "category": "social",
+      "real": true
+    },
+    {
+      "host": "signal.org",
+      "title": "Signal",
+      "category": "social",
+      "real": true
+    },
+    {
+      "host": "whatsapp.com",
+      "title": "WhatsApp",
+      "category": "social",
+      "real": true
+    },
+    {
+      "host": "flickr.com",
+      "title": "Flickr",
+      "category": "social",
+      "real": true
+    },
+    {
+      "host": "behance.net",
+      "title": "Behance",
+      "category": "social",
+      "real": true
+    },
+    {
+      "host": "dribbble.com",
+      "title": "Dribbble",
+      "category": "social",
+      "real": true
+    },
+    {
+      "host": "meetup.com",
+      "title": "Meetup",
+      "category": "social",
+      "real": true
+    },
+    {
+      "host": "nextdoor.com",
+      "title": "Nextdoor",
+      "category": "social",
+      "real": true
+    },
+    {
+      "host": "strava.com",
+      "title": "Strava",
+      "category": "social",
+      "real": true
+    },
+    {
+      "host": "spotify.com",
+      "title": "Spotify",
+      "category": "video",
+      "real": true
+    },
+    {
+      "host": "soundcloud.com",
+      "title": "SoundCloud",
+      "category": "video",
+      "real": true
+    },
+    {
+      "host": "bandcamp.com",
+      "title": "Bandcamp",
+      "category": "video",
+      "real": true
+    },
+    {
+      "host": "hulu.com",
+      "title": "Hulu",
+      "category": "video",
+      "real": true
+    },
+    {
+      "host": "disneyplus.com",
+      "title": "Disney+",
+      "category": "video",
+      "real": true
+    },
+    {
+      "host": "max.com",
+      "title": "Max",
+      "category": "video",
+      "real": true
+    },
+    {
+      "host": "primevideo.com",
+      "title": "Prime Video",
+      "category": "video",
+      "real": true
+    },
+    {
+      "host": "peacocktv.com",
+      "title": "Peacock",
+      "category": "video",
+      "real": true
+    },
+    {
+      "host": "crunchyroll.com",
+      "title": "Crunchyroll",
+      "category": "video",
+      "real": true
+    },
+    {
+      "host": "ted.com",
+      "title": "TED Talks",
+      "category": "video",
+      "real": true
+    },
+    {
+      "host": "plex.tv",
+      "title": "Plex",
+      "category": "video",
+      "real": true
+    },
+    {
+      "host": "rumble.com",
+      "title": "Rumble",
+      "category": "video",
+      "real": true
+    }
+  ]
+}

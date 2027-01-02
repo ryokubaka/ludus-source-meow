@@ -1,0 +1,95 @@
+---
+- name: Choose the process simulator address
+  ansible.builtin.set_fact:
+    ludus_openplc_sim_resolved: >-
+      {{
+        ludus_openplc_sim_address
+        if ludus_openplc_sim_address | length > 0
+        else (ludus_openplc_sim_vms[0].hostname | lower) ~ '.home.arpa'
+      }}
+
+- name: Create the PLC program directory
+  ansible.builtin.file:
+    path: "{{ ludus_openplc_program_dir }}"
+    state: directory
+    mode: "0755"
+  become: true
+
+- name: Copy the PLC program and Modbus server settings
+  ansible.builtin.copy:
+    src: "{{ item }}"
+    dest: "{{ ludus_openplc_program_dir }}/{{ item }}"
+    mode: "0644"
+  loop: [plant_supervisor.c, modbus_slave.json]
+  register: ludus_openplc_files
+  become: true
+
+- name: Write the Modbus client settings
+  ansible.builtin.template:
+    src: modbus_master.json.j2
+    dest: "{{ ludus_openplc_program_dir }}/modbus_master.json"
+    mode: "0644"
+  register: ludus_openplc_master
+  become: true
+
+- name: Enable the Modbus plugins
+  ansible.builtin.template:
+    src: plugins.conf.j2
+    dest: "{{ ludus_openplc_dir }}/plugins.conf"
+    mode: "0644"
+  register: ludus_openplc_plugins
+  become: true
+
+- name: Look for a compiled PLC program
+  ansible.builtin.find:
+    paths: "{{ ludus_openplc_dir }}/build"
+    patterns: "libplc_*.so"
+  register: ludus_openplc_libs
+  become: true
+
+# A program an operator uploaded later is kept unless this source changed.
+- name: Compile the PLC program
+  ansible.builtin.shell: |
+    set -e
+    gcc -O2 -fPIC -shared -o libplc.new "{{ ludus_openplc_program_dir }}/plant_supervisor.c"
+    rm -f libplc_*.so
+    mv libplc.new libplc_supervisor.so
+  args:
+    chdir: "{{ ludus_openplc_dir }}/build"
+  register: ludus_openplc_build
+  when: ludus_openplc_build_needed | bool
+  vars:
+    ludus_openplc_build_needed: "{{ (ludus_openplc_files.results[0] is changed) or ludus_openplc_libs.matched == 0 }}"
+  become: true
+
+- name: Restart OpenPLC with the program
+  ansible.builtin.systemd:
+    name: "{{ ludus_openplc_service }}"
+    state: restarted
+  when: >-
+    (ludus_openplc_build is changed) or (ludus_openplc_files is changed)
+    or (ludus_openplc_master is changed) or (ludus_openplc_plugins is changed)
+  become: true
+
+- name: Wait for the PLC Modbus server
+  ansible.builtin.wait_for:
+    host: 127.0.0.1
+    port: 502
+    timeout: 120
+
+- name: Create the OpenPLC API user
+  ansible.builtin.uri:
+    url: https://127.0.0.1:8443/api/create-user
+    method: POST
+    body_format: json
+    body:
+      username: "{{ ludus_openplc_user }}"
+      password: "{{ ludus_openplc_password }}"
+    validate_certs: false
+    status_code: [201, 401, 409]
+  register: ludus_openplc_api_user
+  until: ludus_openplc_api_user.status in [201, 401, 409]
+  retries: 12
+  delay: 5
+  changed_when: ludus_openplc_api_user.status == 201
+  no_log: true

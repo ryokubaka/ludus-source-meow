@@ -1,4 +1,4 @@
-# ludus_sysmon (1.0.5)
+# ludus_sysmon (1.0.7)
 
 Installs Sysmon64 on Windows Ludus hosts and applies a lab config.
 
@@ -39,4 +39,5 @@ A later run applies the config only when the file hash changed. `ludus_sysmon_fo
 ## Notes
 
 - Controller temp paths use `files/controller-remote-tmp.sh` (same Ludus `ProtectHome` pattern as the SO roles).
+- The controller matches `Sysmon64.exe` case-insensitively after extracting `Sysmon.zip`, because Microsoft ships both `Sysmon64.exe` and `sysmon64.exe` and the Ludus host filesystem is case-sensitive.
 - To ship a custom config, set `ludus_sysmon_config_src` to a path readable by the controller play.

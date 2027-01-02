@@ -37,7 +37,7 @@ graph TB
 
 | VM Name | Hostname | Template | IP | Role |
 |---|---|---|---|---|
-| `{{ range_id }}-target` | target | debian-12-x64-server-template | 10.X.10.10 | target |
+| `{{ range_id }}-target` | target | debian-13-x64-server-template | 10.X.10.10 | target |
 | `{{ range_id }}-kali` | kali | kali-x64-desktop-template | 10.X.99.1 | attacker |
 
 **Estimated deploy time:** ~15–25 minutes  
@@ -53,4 +53,4 @@ graph TB
 ## Requirements
 
 - Ludus v2.0+
-- Templates built: `debian-12-x64-server-template`, `kali-x64-desktop-template`
+- Templates built: `debian-13-x64-server-template`, `kali-x64-desktop-template`

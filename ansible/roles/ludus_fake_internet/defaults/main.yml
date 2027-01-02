@@ -1,0 +1,19 @@
+---
+ludus_fake_internet_repo: "https://github.com/simeononsecurity/Hollownet.git"
+ludus_fake_internet_version: "v1.0.3"
+ludus_fake_internet_install_dir: "/opt/hollownet"
+ludus_fake_internet_state_dir: "/var/lib/hollownet/state"
+ludus_fake_internet_packs_dir: "/var/lib/hollownet/packs"
+ludus_fake_internet_custom_dir: "/var/lib/hollownet/custom"
+ludus_fake_internet_user: "hollownet"
+
+# Address returned for all DNS queries. Empty uses this VM's address at each
+# service start, so a cloned range answers with its own address.
+ludus_fake_internet_answer_ip: ""
+ludus_fake_internet_http_port: 80
+ludus_fake_internet_https_port: 443
+ludus_fake_internet_dns_port: 53
+ludus_fake_internet_latency_profile: "broadband"
+ludus_fake_internet_seed: "ironwater-2026"
+ludus_fake_internet_merge_extra_sites: true
+ludus_fake_internet_seed_scenario_pages: true

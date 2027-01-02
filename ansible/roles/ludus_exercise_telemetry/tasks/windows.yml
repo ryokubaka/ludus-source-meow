@@ -1,0 +1,43 @@
+---
+- name: Enable Windows audit policy
+  ansible.windows.win_powershell:
+    parameters:
+      Common: "{{ ludus_telemetry_audit_subcategories | to_json }}"
+      Domain: "{{ ludus_telemetry_dc_audit_subcategories | to_json }}"
+      SecurityMb: "{{ ludus_telemetry_security_log_mb | int }}"
+      SystemMb: "{{ ludus_telemetry_system_log_mb | int }}"
+    script: |
+      param([string]$Common, [string]$Domain, [int]$SecurityMb, [int]$SystemMb)
+      $ErrorActionPreference = 'Stop'
+      function Set-Dword([string]$Path, [string]$Name, [int]$Value) {
+        if (-not (Test-Path $Path)) { New-Item -Path $Path -Force | Out-Null }
+        New-ItemProperty -Path $Path -Name $Name -Value $Value -PropertyType DWord -Force | Out-Null
+      }
+      $isDc = (Get-CimInstance Win32_ComputerSystem).DomainRole -ge 4
+      $subs = @($Common | ConvertFrom-Json | ForEach-Object { $_ })
+      if ($isDc) { $subs += @($Domain | ConvertFrom-Json | ForEach-Object { $_ }) }
+
+      # Advanced subcategories win over any legacy category policy.
+      Set-Dword 'HKLM:\SYSTEM\CurrentControlSet\Control\Lsa' 'SCENoApplyLegacyAuditPolicy' 1
+      foreach ($s in $subs) {
+        $guid = '{0CCE' + $s.id + '-69AE-11D9-BED3-505054503030}'
+        & auditpol.exe /set "/subcategory:$guid" /success:enable /failure:enable | Out-Null
+        if ($LASTEXITCODE -ne 0) { throw "auditpol failed for $($s.name)" }
+      }
+
+      Set-Dword 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System\Audit' 'ProcessCreationIncludeCmdLine_Enabled' 1
+      Set-Dword 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\PowerShell\ScriptBlockLogging' 'EnableScriptBlockLogging' 1
+      & wevtutil.exe sl Microsoft-Windows-TaskScheduler/Operational /e:true
+      Limit-EventLog -LogName Security -MaximumSize ($SecurityMb * 1MB)
+      Limit-EventLog -LogName System -MaximumSize ($SystemMb * 1MB)
+
+      if (Get-Service -Name CertSvc -ErrorAction SilentlyContinue) {
+        $key = 'HKLM:\SYSTEM\CurrentControlSet\Services\CertSvc\Configuration'
+        $ca = (Get-ItemProperty -Path $key).Active
+        $filter = (Get-ItemProperty -Path "$key\$ca" -ErrorAction SilentlyContinue).AuditFilter
+        if ($filter -ne 127) {
+          & certutil.exe -setreg 'CA\AuditFilter' 127 | Out-Null
+          if ($LASTEXITCODE -ne 0) { throw 'certutil could not enable CA auditing' }
+          Restart-Service -Name CertSvc
+        }
+      }

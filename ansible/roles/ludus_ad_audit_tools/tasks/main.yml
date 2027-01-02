@@ -1,0 +1,141 @@
+---
+- name: Find the primary domain controller
+  ansible.builtin.set_fact:
+    ludus_ad_audit_dcs: >-
+      {{ ludus | default([]) | selectattr('domain', 'defined') | selectattr('domain.role', 'equalto', 'primary-dc') | list }}
+
+- name: Require a domain controller
+  ansible.builtin.fail:
+    msg: ludus_ad_audit_tools needs a VM with domain.role primary-dc in the range config.
+  when: ludus_ad_audit_dcs | length == 0
+
+- name: Install prerequisites
+  ansible.builtin.apt:
+    name: [ca-certificates, curl, python3-venv, python3-pip]
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+  become: true
+
+- name: Check for Docker Compose plugin
+  ansible.builtin.command: docker compose version
+  register: ludus_ad_audit_compose
+  failed_when: false
+  changed_when: false
+  become: true
+
+- name: Download Docker install script
+  ansible.builtin.get_url:
+    url: https://get.docker.com
+    dest: /tmp/get-docker.sh
+    mode: "0755"
+  when: ludus_ad_audit_compose.rc != 0
+  become: true
+
+- name: Install Docker Engine and Compose plugin
+  ansible.builtin.command: sh /tmp/get-docker.sh
+  when: ludus_ad_audit_compose.rc != 0
+  become: true
+
+- name: Enable and start Docker
+  ansible.builtin.systemd:
+    name: docker
+    enabled: true
+    state: started
+  become: true
+
+- name: Create the audit tools directory
+  ansible.builtin.file:
+    path: "{{ ludus_ad_audit_dir }}"
+    state: directory
+    mode: "0755"
+  become: true
+
+- name: Install the BloodHound compose file
+  ansible.builtin.template:
+    src: compose.yaml.j2
+    dest: "{{ ludus_ad_audit_dir }}/compose.yaml"
+    mode: "0600"
+  become: true
+
+- name: Start BloodHound
+  ansible.builtin.command:
+    cmd: docker compose up -d
+    chdir: "{{ ludus_ad_audit_dir }}"
+  register: ludus_ad_audit_up
+  changed_when: "'Started' in ludus_ad_audit_up.stderr"
+  become: true
+
+- name: Install the BloodHound collector
+  ansible.builtin.pip:
+    name: "bloodhound-ce=={{ ludus_ad_audit_collector_version }}"
+    virtualenv: "{{ ludus_ad_audit_dir }}/venv"
+    virtualenv_command: python3 -m venv
+  become: true
+
+# Dependencies ship unrelated command-line tools. Only the collector is kept.
+- name: Remove unrelated command-line tools from the collector environment
+  ansible.builtin.shell: |
+    set -e
+    cd "{{ ludus_ad_audit_dir }}/venv/bin"
+    find . -maxdepth 1 -type f \( -name '*.py' -o -name 'ldap*' -o -name 'ldd2*' -o -name flask \) -print -delete
+  register: ludus_ad_audit_pruned
+  changed_when: ludus_ad_audit_pruned.stdout | length > 0
+  become: true
+
+- name: Write collector settings
+  ansible.builtin.copy:
+    dest: "{{ ludus_ad_audit_dir }}/config.json"
+    mode: "0644"
+    content: >-
+      {{
+        {
+          'domain': ludus_ad_audit_dcs[0].domain.fqdn,
+          'dc': (ludus_ad_audit_dcs[0].hostname | lower) ~ '.' ~ ludus_ad_audit_dcs[0].domain.fqdn,
+          'user': ludus_ad_audit_domain_user,
+          'password': ludus_ad_audit_domain_password
+        } | to_nice_json
+      }}
+  become: true
+
+# The Ludus router does not serve the AD zone. /etc/hosts follows a cloned range.
+- name: Map the domain controller name
+  ansible.builtin.lineinfile:
+    path: /etc/hosts
+    regexp: '\s# ludus-ad-audit$'
+    line: >-
+      10.{{ range_second_octet }}.{{ ludus_ad_audit_dcs[0].vlan }}.{{ ludus_ad_audit_dcs[0].ip_last_octet }}
+      {{ ludus_ad_audit_dcs[0].hostname | lower }}.{{ ludus_ad_audit_dcs[0].domain.fqdn }} # ludus-ad-audit
+  become: true
+
+- name: Install the certificate audit
+  ansible.builtin.copy:
+    src: cert_audit.py
+    dest: "{{ ludus_ad_audit_dir }}/cert_audit.py"
+    mode: "0644"
+  become: true
+
+- name: Install the ad-collect command
+  ansible.builtin.template:
+    src: ad-collect.j2
+    dest: /usr/local/bin/ad-collect
+    mode: "0755"
+  become: true
+
+- name: Install the cert-audit command
+  ansible.builtin.copy:
+    dest: /usr/local/bin/cert-audit
+    mode: "0755"
+    content: |
+      #!/bin/sh
+      exec {{ ludus_ad_audit_dir }}/venv/bin/python {{ ludus_ad_audit_dir }}/cert_audit.py --config {{ ludus_ad_audit_dir }}/config.json "$@"
+  become: true
+
+- name: Wait for the BloodHound UI
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:{{ ludus_ad_audit_port }}/ui/login"
+    status_code: 200
+  register: ludus_ad_audit_ui
+  until: ludus_ad_audit_ui.status == 200
+  retries: 40
+  delay: 6

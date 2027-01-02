@@ -1,0 +1,17 @@
+---
+galaxy_info:
+  role_name: ludus_deploy_dns
+  author: ryokubaka
+  description: >
+    Point a domain controller's DNS forwarder back at the Ludus router while a deploy runs.
+  license: AGPL-3.0-or-later
+  min_ansible_version: "2.14"
+  version: "1.0.0"
+  platforms:
+    - name: Windows
+      versions:
+        - all
+  galaxy_tags:
+    - exercise
+    - ludus
+dependencies: []

@@ -1,0 +1,82 @@
+---
+- name: Install nginx and redirector dependencies
+  ansible.builtin.apt:
+    name:
+      - nginx
+      - openssl
+      - python3
+      - ca-certificates
+      - qemu-guest-agent
+    state: present
+    update_cache: true
+  become: true
+
+- name: Ensure qemu-guest-agent is running for LUX out-of-band management
+  ansible.builtin.service:
+    name: qemu-guest-agent
+    state: started
+    enabled: true
+  become: true
+
+- name: Ensure redirector state, artifact, and certificate directories exist
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: directory
+    owner: "{{ item.owner }}"
+    group: "{{ item.group }}"
+    mode: "{{ item.mode }}"
+  loop:
+    - { path: "{{ ludus_redirector_state_dir }}", owner: root, group: root, mode: "0755" }
+    - { path: "{{ ludus_redirector_artifacts_dir }}", owner: root, group: root, mode: "0755" }
+    - { path: "{{ ludus_redirector_nginx_cert_dir }}", owner: root, group: root, mode: "0755" }
+  become: true
+
+- name: Install redirector nginx apply script
+  ansible.builtin.copy:
+    src: lux-redirector-apply.py
+    dest: "{{ ludus_redirector_apply_script }}"
+    owner: root
+    group: root
+    mode: "0755"
+  become: true
+
+- name: Install base nginx configuration including conf.d
+  ansible.builtin.template:
+    src: nginx.conf.j2
+    dest: /etc/nginx/nginx.conf
+    owner: root
+    group: root
+    mode: "0644"
+  become: true
+
+- name: Seed empty redirector state when absent
+  ansible.builtin.copy:
+    dest: "{{ ludus_redirector_state_dir }}/state.json"
+    content: |
+      {"domains": []}
+    owner: root
+    group: root
+    mode: "0644"
+    force: false
+  become: true
+
+- name: Remove Debian default nginx site so only LUX-managed server blocks listen
+  ansible.builtin.file:
+    path: /etc/nginx/sites-enabled/default
+    state: absent
+  become: true
+
+- name: Apply current redirector state and validate nginx configuration
+  ansible.builtin.command:
+    cmd: "{{ ludus_redirector_apply_script }}"
+  register: ludus_redirector_apply
+  changed_when: false
+  become: true
+
+- name: Enable and start nginx
+  ansible.builtin.systemd:
+    name: nginx
+    enabled: true
+    state: started
+    daemon_reload: true
+  become: true

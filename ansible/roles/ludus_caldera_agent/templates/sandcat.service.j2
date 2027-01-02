@@ -1,0 +1,13 @@
+[Unit]
+Description=MITRE Caldera Sandcat Exercise Agent
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+ExecStart={{ ludus_caldera_linux_binary }} -server {{ ludus_caldera_server_url }} -group {{ ludus_caldera_agent_group }} -v
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

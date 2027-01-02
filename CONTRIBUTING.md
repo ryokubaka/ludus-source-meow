@@ -32,7 +32,8 @@ blueprints/my-ad-lab/
 ├── blueprint.yml          Required — display metadata
 ├── range-config.yml       Required — Ludus range configuration
 ├── requirements.yml       Optional — Galaxy / off-Galaxy roles & collections
-└── README.md              Required — diagram, VMs, credentials, attack paths
+├── README.md              Required — diagram, VMs, credentials, attack paths
+└── exercise-manifest.yml  Required for blueprints tagged `exercise` — see docs/exercise-manifest.md
 ```
 
 ## `blueprint.yml` Required Fields
@@ -73,9 +74,9 @@ Vendored copies under `ansible/roles/` or `ansible/collections/` win — Ludus i
 ### Must Have
 
 - `{{ range_id }}` prefix on every `vm_name`
-- `{{ range_second_octet }}` for any IP references inside `role_vars`
+- `{{ range_second_octet }}` for any IP references inside `role_vars` that belong to **this** range. A URL that points at another range may use an operator-replaced placeholder (for example `http://10.CTRL.99.10:8888`) when that range number is unknown at authoring time. `ludus_caldera_agent` installs the agent and leaves it stopped while that placeholder remains
 - Templates from a built Ludus template list
-- **No `router:` block** — Ludus provisions the router
+- Ludus provisions the router. A `router.iptables_commands` list is allowed when a blueprint must admit traffic that default WAN or inter-VLAN rules would drop
 - Deploys successfully end-to-end
 
 ### Should Have
@@ -86,7 +87,7 @@ Vendored copies under `ansible/roles/` or `ansible/collections/` win — Ludus i
 
 ### Must NOT Have
 
-- Hardcoded IPs / range IDs
+- Hardcoded IPs / range IDs, except an operator-replaced cross-range placeholder such as `10.CTRL.99.10`
 - Real credentials or secrets
 
 ## Ansible Roles (vendored)
@@ -189,7 +190,7 @@ After merge to `main`, [`.github/workflows/ci.yml`](./.github/workflows/ci.yml) 
 2. Promote `[Unreleased]` to the next **patch** (`v1.1.2` → `v1.1.3`), commit `chore(release): vX.Y.Z`, tag, and create the GitHub Release.
 3. For a minor or major bump, put `<!-- release: minor -->` or `<!-- release: major -->` in Unreleased.
 
-Local check: `node --test scripts/release.test.mjs scripts/changelog.test.mjs`, `node scripts/release.mjs plan`, and `node scripts/check-changelog.mjs`.
+Local check: `node --test scripts/release.test.mjs scripts/changelog.test.mjs`, `node scripts/release.mjs plan`, and `node scripts/check-changelog.mjs`. Exercise manifests: `python3 scripts/check-exercise-manifests.py` (needs PyYAML).
 
 ## Blueprint README
 
