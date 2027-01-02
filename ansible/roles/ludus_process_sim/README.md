@@ -1,4 +1,4 @@
-# ludus_process_sim (1.0.0)
+# ludus_process_sim (1.0.1)
 
 Runs a Modbus TCP tank-and-pump simulator on port 502.
 
@@ -14,6 +14,8 @@ Holding registers, 0-based client address:
 | 1 | Pump state (0/1) |
 | 2 | Setpoint percent |
 | 3 | Inlet valve (0/1) |
+
+The controller runs the pump to hold the tank level at the setpoint, about one percent per second. Change the setpoint and the level follows it.
 
 ## Variables
 

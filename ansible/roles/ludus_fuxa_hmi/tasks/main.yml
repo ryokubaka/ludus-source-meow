@@ -70,3 +70,76 @@
   delay: 5
   until: (ludus_fuxa_ui.status | default(-1)) in [200, 301, 302]
   become: true
+
+- name: List FUXA plugins
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:{{ ludus_fuxa_port }}/api/plugins"
+    return_content: true
+  register: ludus_fuxa_plugins
+  retries: 12
+  delay: 5
+  until: ludus_fuxa_plugins.json is defined
+
+- name: Find the Modbus plugin this FUXA release asks for
+  ansible.builtin.set_fact:
+    ludus_fuxa_modbus: "{{ ludus_fuxa_plugins.json | selectattr('name', 'equalto', 'modbus-serial') | first }}"
+
+# FUXA downloads it from npm, which testing mode blocks later.
+- name: Install the FUXA Modbus plugin
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:{{ ludus_fuxa_port }}/api/plugins"
+    method: POST
+    body_format: json
+    body:
+      params:
+        name: modbus-serial
+        version: "{{ ludus_fuxa_modbus.version }}"
+    timeout: 180
+  register: ludus_fuxa_plugin_install
+  retries: 3
+  delay: 10
+  until: ludus_fuxa_plugin_install.status | default(-1) == 200
+  changed_when: true
+  when: ludus_fuxa_modbus.current | default('') | length == 0
+
+- name: Find the process simulator in the range config
+  ansible.builtin.set_fact:
+    ludus_fuxa_sim_vms: >-
+      {{
+        ludus | default([])
+        | selectattr('roles', 'defined')
+        | selectattr('roles', 'search', 'ludus_process_sim')
+        | list
+      }}
+
+- name: Set the process simulator address
+  ansible.builtin.set_fact:
+    ludus_fuxa_sim_resolved: >-
+      {{
+        ludus_fuxa_sim_address
+        if ludus_fuxa_sim_address | length > 0
+        else (
+          '10.' ~ range_second_octet ~ '.' ~ ludus_fuxa_sim_vms[0].vlan ~ '.' ~ ludus_fuxa_sim_vms[0].ip_last_octet
+          if ludus_fuxa_sim_vms | length > 0
+          else ''
+        )
+      }}
+
+- name: Read the FUXA project
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:{{ ludus_fuxa_port }}/api/project"
+    return_content: true
+  register: ludus_fuxa_project
+
+# Only an empty project gets the plant screen, so a redeploy keeps what operators built.
+- name: Add the process simulator and plant screen
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:{{ ludus_fuxa_port }}/api/project"
+    method: POST
+    body_format: json
+    body: "{{ ludus_fuxa_project.json | combine(lookup('ansible.builtin.template', 'plant.json.j2') | from_json, recursive=true) }}"
+  changed_when: true
+  when:
+    - ludus_fuxa_sim_resolved | length > 0
+    - ludus_fuxa_project.json.devices | default({}) | length == 0
+    - ludus_fuxa_project.json.hmi.views | default([]) | length == 0

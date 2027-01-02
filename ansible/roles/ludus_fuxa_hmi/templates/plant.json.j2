@@ -1,0 +1,87 @@
+{% set tags = [
+  {'id': 't_tank_level', 'label': 'Tank level %', 'name': 'tank_level'},
+  {'id': 't_pump_state', 'label': 'Pump (1 = on)', 'name': 'pump_state'},
+  {'id': 't_setpoint', 'label': 'Setpoint %', 'name': 'setpoint'},
+  {'id': 't_inlet_valve', 'label': 'Inlet valve (1 = open)', 'name': 'inlet_valve'},
+] %}
+{% set svg %}
+<svg width="1000" height="520" xmlns="http://www.w3.org/2000/svg" xmlns:svg="http://www.w3.org/2000/svg" xmlns:html="http://www.w3.org/1999/xhtml">
+ <g>
+  <title>Layer 1</title>
+  <text id="title" x="500" y="70" text-anchor="middle" font-family="sans-serif" font-size="26" fill="#000000" stroke-width="0">Main Treatment Tank</text>
+{% for tag in tags %}
+  <text id="label_{{ tag.name }}" x="290" y="{{ 160 + loop.index0 * 85 }}" text-anchor="start" font-family="sans-serif" font-size="22" fill="#3f3f3f" stroke-width="0">{{ tag.label }}</text>
+{% if tag.name == 'setpoint' %}
+  <g id="HXI_setpoint" type="svg-ext-html_input" text-anchor="right" font-family="sans-serif" font-size="28" fill="#f1f1f1ff" stroke="#000000">
+   <rect id="HXI_box_setpoint" x="635" y="{{ 128 + loop.index0 * 85 }}" width="110" height="44" fill="#ffffff" stroke="#7f7f7f" stroke-width="1"/>
+   <foreignObject id="H-HXI_setpoint" x="635" y="{{ 128 + loop.index0 * 85 }}" width="110" height="44">
+    <INPUT id="I-HXI_setpoint" type="text" style="width: calc(100% - 7px); height: calc(100% - 7px); text-align: center; font-size: 28px; border: unset; background-color: rgb(255, 255, 255); color: rgb(0, 0, 0);"/>
+   </foreignObject>
+  </g>
+{% else %}
+  <g id="VAL_{{ tag.name }}" type="svg-ext-value" text-anchor="middle" font-family="sans-serif" font-size="28" fill="none" stroke-width="0">
+   <text id="VAL_text_{{ tag.name }}" x="690" y="{{ 160 + loop.index0 * 85 }}" xml:space="preserve" text-anchor="middle" font-family="sans-serif" font-size="28" fill="#000000" stroke-width="0">##</text>
+  </g>
+{% endif %}
+{% endfor %}
+ </g>
+</svg>
+{% endset %}
+{
+  "devices": {
+    "d_process_sim": {
+      "id": "d_process_sim",
+      "name": "Process simulator",
+      "type": "ModbusTCP",
+      "enabled": true,
+      "polling": 1000,
+      "property": {
+        "address": "{{ ludus_fuxa_sim_resolved }}:{{ ludus_fuxa_sim_port }}",
+        "slaveid": "1",
+        "connectionOption": "TcpPort",
+        "delay": 10
+      },
+      "tags": {
+{% for tag in tags %}
+        "{{ tag.id }}": {
+          "id": "{{ tag.id }}",
+          "name": "{{ tag.name }}",
+          "label": "{{ tag.name }}",
+          "type": "UInt16",
+          "memaddress": "400000",
+          "address": "{{ loop.index }}",
+          "daq": {"enabled": false, "interval": 60, "changed": false}
+        }{{ '' if loop.last else ',' }}
+{% endfor %}
+      }
+    }
+  },
+  "hmi": {
+    "views": [
+      {
+        "id": "v_plant",
+        "name": "Plant",
+        "profile": {"width": 1000, "height": 520, "bkcolor": "#ffffffff"},
+        "variables": {},
+        "items": {
+{% for tag in tags %}
+{% set item = 'HXI_setpoint' if tag.name == 'setpoint' else 'VAL_' ~ tag.name %}
+          "{{ item }}": {
+            "id": "{{ item }}",
+            "type": "{{ 'svg-ext-html_input' if tag.name == 'setpoint' else 'svg-ext-value' }}",
+            "name": "{{ tag.name }}",
+            "label": "{{ 'HtmlInput' if tag.name == 'setpoint' else 'Value' }}",
+            "property": {
+              "events": [],
+              "actions": [],
+              "variableId": "{{ tag.id }}",
+              "ranges": [{"type": "unit", "min": 0, "max": 100, "text": ""}]
+            }
+          }{{ '' if loop.last else ',' }}
+{% endfor %}
+        },
+        "svgcontent": {{ svg | to_json }}
+      }
+    ]
+  }
+}

@@ -2,3 +2,6 @@
 ludus_fuxa_dir: /opt/fuxa
 ludus_fuxa_image: "frangoteam/fuxa:latest"
 ludus_fuxa_port: 1881
+# Process simulator address. Empty finds the VM with the ludus_process_sim role.
+ludus_fuxa_sim_address: ""
+ludus_fuxa_sim_port: "{{ ludus_process_sim_port | default(502) }}"

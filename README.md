@@ -114,8 +114,8 @@ Roles are vendored under [`ansible/roles/`](./ansible/roles/). Full tables and s
 | [`ludus_velociraptor_client`](./ansible/roles/ludus_velociraptor_client/) | 1.0.0 | Windows/Debian | Enroll Velociraptor clients from the server config |
 | [`ludus_openvas`](./ansible/roles/ludus_openvas/) | 1.0.0 | Debian | Greenbone Community / OpenVAS containers, UI on 443 |
 | [`ludus_openplc`](./ansible/roles/ludus_openplc/) | 1.0.0 | Debian | OpenPLC Runtime v4 |
-| [`ludus_fuxa_hmi`](./ansible/roles/ludus_fuxa_hmi/) | 1.0.0 | Debian | FUXA web HMI on 1881 |
-| [`ludus_process_sim`](./ansible/roles/ludus_process_sim/) | 1.0.0 | Debian | Modbus TCP tank/pump simulator |
+| [`ludus_fuxa_hmi`](./ansible/roles/ludus_fuxa_hmi/) | 1.1.0 | Debian | FUXA web HMI on 1881, connected to the process simulator |
+| [`ludus_process_sim`](./ansible/roles/ludus_process_sim/) | 1.0.1 | Debian | Modbus TCP tank/pump simulator |
 | [`ludus_caldera_server`](./ansible/roles/ludus_caldera_server/) | 1.0.0 | Debian | MITRE Caldera 5.2.0 on VLAN 99 (slot red or shared Control Zone), REST on 8888, qemu-guest-agent for LUX |
 | [`ludus_caldera_agent`](./ansible/roles/ludus_caldera_agent/) | 1.1.1 | Windows/Debian | Enroll Sandcat against a local Caldera VM or `ludus_caldera_server_url`; default group `{{ range_id }}-blue`; adds Windows Defender exclusion + ensures `qemu-guest-agent` |
 | [`ludus_ad_badblood`](./ansible/roles/ludus_ad_badblood/) | 1.0.0 | Windows DC | Populate BadBlood users, groups, GPOs, and deterministic GHOSTS emulated-user accounts |

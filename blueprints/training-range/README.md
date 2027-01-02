@@ -99,14 +99,14 @@ Adaptix: on kali01 run `adaptixclient`, connect to `https://127.0.0.1:4321/endpo
 
 Caldera runs in the paired [`training-control-zone`](../training-control-zone/) range at `http://10.CTRL.99.10:8888`. Replace `CTRL` with that range number. Control Zone credentials and WireGuard access are documented there.
 
-FUXA: `http://10.X.40.10:1881`. Connect Modbus devices to the PLC and the process simulator after deploy. OpenPLC editor port is tcp/8443. Process simulator holding registers (0-based): 0 tank level, 1 pump, 2 setpoint, 3 inlet valve.
+FUXA: `http://10.X.40.10:1881` opens on the **Plant** screen, already connected to the process simulator. OpenPLC editor port is tcp/8443; the PLC answers Modbus only after you upload a program. Process simulator holding registers (0-based): 0 tank level, 1 pump, 2 setpoint, 3 inlet valve.
 
 Red VLAN 99 cannot open the SOC UI. VLAN 10 analysts can.
 
 ## Still missing
 
 - Security Onion still sniffs only VLAN 10.
-- FUXA starts with an empty project; operators add the Modbus connections.
+- FUXA is connected to the process simulator only. Add the PLC after you upload a program to it.
 
 ## Requirements
 

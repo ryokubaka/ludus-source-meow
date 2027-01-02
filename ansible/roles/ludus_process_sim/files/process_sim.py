@@ -4,7 +4,7 @@
 Holding registers (0-based client address; pymodbus maps client address N to
 datastore index N+1):
   0  tank level percent (0-100)
-  1  pump state (0 stopped, 1 running)
+  1  pump state (0 stopped, 1 running), set by the controller
   2  level setpoint percent
   3  inlet valve (0 closed, 1 open)
 """
@@ -37,18 +37,16 @@ def main() -> None:
     def loop() -> None:
         level = 40
         while True:
-            pump = holding.getValues(2, 1)[0]
             setpoint = holding.getValues(3, 1)[0]
             inlet = holding.getValues(4, 1)[0]
+            # The controller runs the pump to hold the level at the setpoint.
+            pump = 1 if level > setpoint else 0
             if inlet:
-                level = min(100, level + 1)
+                level += 1
             if pump:
-                level = max(0, level - 2)
-            if pump == 0 and inlet == 0:
-                if level < setpoint:
-                    level = min(100, level + 1)
-                elif level > setpoint:
-                    level = max(0, level - 1)
+                level -= 2
+            level = min(100, max(0, level))
+            holding.setValues(2, [pump])
             holding.setValues(1, [level])
             time.sleep(1)
 
