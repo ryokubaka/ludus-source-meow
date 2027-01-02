@@ -10,6 +10,7 @@
       - xxd
       - nasm
       - mingw-w64
+      - default-jre-headless
       - python3
       - tar
       - util-linux
@@ -34,24 +35,50 @@
     update: false
   become: true
 
-- name: Fetch Crystal Palace and Tradecraft Garden dependencies for Reflectra
+# install.sh downloads the Tradecraft Garden source and builds libtcg, which the
+# loader links in. Crystal Palace itself is the bundled jar, set up below, so a
+# failed download here still leaves a working linker.
+- name: Fetch Tradecraft Garden libtcg for Reflectra
   ansible.builtin.command:
     cmd: ./install.sh
     chdir: "{{ ludus_reflectra_loader_dir }}"
-    creates: "{{ ludus_reflectra_loader_dir }}/dist/link"
+    creates: "{{ ludus_reflectra_loader_dir }}/libtcg/libtcg.x64.zip"
   register: ludus_reflectra_loader_install
   failed_when: false
   changed_when: ludus_reflectra_loader_install.rc == 0
   timeout: 600
   become: true
 
-- name: Warn when Reflectra dependencies could not be downloaded at deploy time
+- name: Warn when libtcg could not be downloaded at deploy time
   ansible.builtin.debug:
     msg: >-
       Reflectra install.sh did not complete (rc={{ ludus_reflectra_loader_install.rc | default('unknown') }}).
-      Payload generation will report an error until /opt/reflectra/install.sh runs on kali01 with
+      Payload generation needs {{ ludus_reflectra_loader_dir }}/libtcg; rerun install.sh on kali01 with
       Internet access. Output: {{ (ludus_reflectra_loader_install.stderr | default(''))[-400:] }}
   when: ludus_reflectra_loader_install.rc | default(1) != 0
+
+# build.sh invokes ./dist/link as the Crystal Palace linker. The upstream release
+# ships that as a java launcher over crystalpalace.jar, which the repo already
+# bundles, so recreate it here instead of downloading the release over the Internet.
+- name: Create the Crystal Palace linker directory
+  ansible.builtin.file:
+    path: "{{ ludus_reflectra_loader_dir }}/dist"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  become: true
+
+- name: Install the Crystal Palace linker launcher
+  ansible.builtin.copy:
+    dest: "{{ ludus_reflectra_loader_dir }}/dist/link"
+    owner: root
+    group: root
+    mode: "0755"
+    content: |
+      #!/usr/bin/env bash
+      exec java -jar "{{ ludus_reflectra_loader_dir }}/crystalpalace/crystalpalace.jar" link "$@"
+  become: true
 
 - name: Ensure payload artifact output root exists
   ansible.builtin.file:

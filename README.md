@@ -108,7 +108,7 @@ Roles are vendored under [`ansible/roles/`](./ansible/roles/). Full tables and s
 | [`ludus_sysmon`](./ansible/roles/ludus_sysmon/) | 1.0.7 | Windows | Install Sysmon64 so `windows-endpoints` has the Operational channel SO already collects |
 | [`ludus_adaptix_deps`](./ansible/roles/ludus_adaptix_deps/) | 1.0.3 | Kali | Qt6 Svg/Qml/private headers + git safe.directory / Extension-Kit ownership for Adaptix redeploys |
 | [`ludus_adaptix_c2_fix`](./ansible/roles/ludus_adaptix_c2_fix/) | 1.1.0 | Kali | After [`badsectorlabs.ludus_adaptix_c2`](https://github.com/badsectorlabs/ludus_adaptix_c2): build the v1.2 teamserver, extenders, and profile, and run them under systemd |
-| [`ludus_reflectra_loader`](./ansible/roles/ludus_reflectra_loader/) | 1.0.0 | Kali | Reflectra UDRL + Crystal Palace dependencies and `/usr/local/bin/lux-reflectra` wrapper for LUX payload generation |
+| [`ludus_reflectra_loader`](./ansible/roles/ludus_reflectra_loader/) | 1.1.0 | Kali | Reflectra UDRL + Crystal Palace dependencies and `/usr/local/bin/lux-reflectra` wrapper for LUX payload generation |
 | [`ludus_redirector`](./ansible/roles/ludus_redirector/) | 1.0.0 | Fake Internet (VLAN 50) | Red-cell HTTPS redirector: nginx TLS termination with Hollownet certificates, allowlisted Adaptix proxy paths, decoy pages, payload hosting |
 | [`ludus_velociraptor_server`](./ansible/roles/ludus_velociraptor_server/) | 1.0.0 | Debian | Velociraptor server, GUI on 8889, client config export |
 | [`ludus_velociraptor_client`](./ansible/roles/ludus_velociraptor_client/) | 1.0.0 | Windows/Debian | Enroll Velociraptor clients from the server config |
