@@ -184,6 +184,14 @@
       failed_when: false
       changed_when: false
 
+    - name: Ensure resolved.conf.d exists
+      become: true
+      when: ludus_fake_internet_resolved.rc == 0
+      ansible.builtin.file:
+        path: /etc/systemd/resolved.conf.d
+        state: directory
+        mode: "0755"
+
     - name: Configure resolved.conf.d to free UDP/TCP 53
       become: true
       when: ludus_fake_internet_resolved.rc == 0
