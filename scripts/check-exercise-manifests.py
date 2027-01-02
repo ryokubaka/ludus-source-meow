@@ -184,6 +184,8 @@ def check(bp, man, meta, cfg, reqs):
         need(ab["tactic"] == folder, f"marker {key} ability is in the wrong tactic folder")
         need(mk.get("name") == ab["name"] and mk.get("technique") == ab["technique"]["attack_id"], f"marker {key} differs from its ability")
         need({c["os"] for c in mk["checks"]} == set(ab["platforms"]), f"marker {key} checks do not cover its platforms")
+        if "run_from" in mk:
+            need(AGENT in role_names(ref(mk["run_from"], f"marker {key} run_from")), f"marker {key} runs from a VM without an agent")
         if kind == "team_range":
             need("requires" not in mk or mk["requires"] in man, f"marker {key} requires {mk.get('requires')}")
         for c in mk["checks"]:
@@ -193,7 +195,10 @@ def check(bp, man, meta, cfg, reqs):
             need(os_name == c["os"] and field in c, f"marker {key} check needs os {os_name} and {field}")
             cmds = " ".join(e["command"] for e in ab["platforms"].get(c["os"], {}).values())
             if c["kind"] == "modbus_register_changed":
-                need(f",{c['modbus_register']},{mk.get('value')})" in cmds and c["modbus_host"] in cmds, f"marker {key} writes something else")
+                need(f",{c['modbus_register']},{mk.get('value')})" in cmds, f"marker {key} writes something else")
+                # LUX resolves this name to the team's simulator from any VM. The alias exists only beside an agent.
+                need(c.get("modbus_host") == man.get("process_sim", {}).get("vm", "sim"),
+                     f"marker {key} check must name the simulator VM")
             else:
                 need(str(c.get(field)) in cmds, f"marker {key} ability does not touch {c.get(field)}")
 

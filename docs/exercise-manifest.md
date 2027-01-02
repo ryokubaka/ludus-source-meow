@@ -49,7 +49,7 @@ Control zone: `vm`, `port`, `config_path`, `api_key_field`, `credentials_path`, 
 
 ## `markers[]`
 
-`key`, `ability_id`, `name`, `technique`, and `checks[]`. Each check uses the field names of a LUX scenario check (`os`, `kind`, `file_path`, `task_name`, `service_name`, `modbus_*`, `expected_baseline_value`) and runs on the same VM as the agent. `requires` names a top-level section the range must have. `value` is the value written.
+`key`, `ability_id`, `name`, `technique`, and `checks[]`. Each check uses the field names of a LUX scenario check (`os`, `kind`, `file_path`, `task_name`, `service_name`, `modbus_*`, `expected_baseline_value`) and runs on the same VM as the agent. `requires` names a top-level section the range must have. `value` is the value written. `run_from` names the VM whose agent runs the ability (LUX `caldera.host`). A Modbus check names the simulator VM, which LUX resolves to that team's address.
 
 ## `analyst_seats`
 

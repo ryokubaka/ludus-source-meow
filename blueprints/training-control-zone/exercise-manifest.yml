@@ -86,7 +86,7 @@ markers:
   checks:
   - os: linux
     kind: modbus_register_changed
-    modbus_host: exercise-sim
+    modbus_host: sim
     modbus_port: 502
     modbus_register: 2
     expected_baseline_value: 50
@@ -99,7 +99,7 @@ markers:
   checks:
   - os: linux
     kind: modbus_register_changed
-    modbus_host: exercise-sim
+    modbus_host: sim
     modbus_port: 502
     modbus_register: 2
     expected_baseline_value: 50

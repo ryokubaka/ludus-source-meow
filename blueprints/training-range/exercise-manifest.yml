@@ -308,11 +308,12 @@ markers:
   checks:
   - os: linux
     kind: modbus_register_changed
-    modbus_host: exercise-sim
+    modbus_host: sim
     modbus_port: 502
     modbus_register: 2
     expected_baseline_value: 50
   requires: process_sim
+  run_from: hmi
   value: 85
 - key: marker-setpoint-low
   ability_id: 6052d47c-46a7-440e-8c58-d5584751e24d
@@ -321,11 +322,12 @@ markers:
   checks:
   - os: linux
     kind: modbus_register_changed
-    modbus_host: exercise-sim
+    modbus_host: sim
     modbus_port: 502
     modbus_register: 2
     expected_baseline_value: 50
   requires: process_sim
+  run_from: hmi
   value: 15
 monitoring:
   sensor_vm: so
