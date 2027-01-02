@@ -56,7 +56,7 @@ graph TB
 | `{{ range_id }}-win11` | win11-25h2-x64-enterprise-template | 10.X.10.11 | domain member + Sysmon + Fleet agent |
 | `{{ range_id }}-kali` | kali-x64-desktop-template | 10.X.99.1 | attacker + Adaptix C2 |
 
-**RAM required:** ~28 GB (SO max 20 / min 16 + DC 4 + Win11 4 + Kali 4)  
+**RAM required:** ~32 GB (SO 20 + DC 4 + Win11 4 + Kali 4)  
 **Domain:** `meow.local`
 
 ## Credentials
@@ -93,4 +93,4 @@ roles:
 - Source roles: `ludus_securityonion`, `ludus_so_elastic_security`, `ludus_so_elastic_agent`, `ludus_sysmon`, `ludus_adaptix_deps`, `ludus_adaptix_c2_fix`
 - Galaxy role: `badsectorlabs.ludus_adaptix_c2` (declared in `requirements.yml`)
 - **Testing Mode off** (or SO repo hosts allowlisted) before first SO setup
-- ~28 GB RAM free on the Proxmox node for a full deploy
+- ~32 GB RAM free on the Proxmox node for a full deploy

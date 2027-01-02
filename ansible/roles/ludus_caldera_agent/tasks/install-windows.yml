@@ -6,16 +6,16 @@
 
 - name: Exclude Caldera agent directory from Windows Defender and ensure QEMU guest agent
   ansible.windows.win_shell: |
-    $ErrorActionPreference = 'Continue'
     try {
       Add-MpPreference -ExclusionPath "{{ ludus_caldera_windows_dir }}" -ErrorAction SilentlyContinue
     } catch {}
-    try {
-      $svc = Get-Service -Name 'QEMU-GA' -ErrorAction SilentlyContinue
-      if ($null -ne $svc -and $svc.Status -ne 'Running') {
-        Start-Service -Name 'QEMU-GA' -ErrorAction SilentlyContinue
-      }
-    } catch {}
+    $svc = Get-Service -Name 'QEMU-GA' -ErrorAction Stop
+    if ($svc.Status -ne 'Running') {
+      Start-Service -Name 'QEMU-GA' -ErrorAction Stop
+    }
+    if ((Get-Service -Name 'QEMU-GA' -ErrorAction Stop).Status -ne 'Running') {
+      throw 'QEMU-GA is not running'
+    }
   changed_when: false
 
 - name: Download Sandcat Windows binary from slot Caldera server

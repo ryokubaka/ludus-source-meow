@@ -29,7 +29,6 @@
     name: qemu-guest-agent
     state: started
     enabled: true
-  failed_when: false
 
 - name: Create hollownet system user
   become: true

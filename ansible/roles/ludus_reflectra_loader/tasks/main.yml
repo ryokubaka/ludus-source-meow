@@ -23,7 +23,6 @@
     name: qemu-guest-agent
     state: started
     enabled: true
-  failed_when: false
   become: true
 
 - name: Clone Reflectra into /opt/reflectra

@@ -113,14 +113,20 @@
               -replace 'Read-Host[^\r\n]*', '"badblood"' `
               -replace '(?im)\bcls\b', 'Write-Verbose "cls skipped"'
             Set-Content -Path $patched -Value $autoTxt -Encoding UTF8
-            try {
-              if ($autoTxt -match '\[switch\]\$NonInteractive|NonInteractive') {
-                & $patched -NonInteractive -UserCount $targetUsers -ErrorAction Continue
-              } else {
-                & $patched -ErrorAction Continue
-              }
-            } catch {
-              Write-Warning "Invoke-BadBlood.ps1 exited with non-fatal warning: $($_.Exception.Message)"
+            $ouScript = Join-Path $root.FullName 'AD_OU_CreateStructure\CreateOUStructure.ps1'
+            if (Test-Path $ouScript) {
+              $ouTxt = Get-Content -Path $ouScript -Raw
+              $ouTxt = [regex]::Replace(
+                $ouTxt,
+                '(?m)^(\s*)(?!try \{ )(New-ADOrganizationalUnit\b.*)$',
+                '$1try { $2 } catch { if ($_.Exception.Message -notmatch ''already exists|already in use'') { throw } }'
+              )
+              Set-Content -Path $ouScript -Value $ouTxt -Encoding UTF8
+            }
+            if ($autoTxt -match '\[switch\]\$NonInteractive|NonInteractive') {
+              & $patched -NonInteractive -UserCount $targetUsers -ErrorAction Continue
+            } else {
+              & $patched -ErrorAction Continue
             }
           } finally {
             Pop-Location

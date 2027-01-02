@@ -16,7 +16,6 @@
     name: qemu-guest-agent
     state: started
     enabled: true
-  failed_when: false
   become: true
 
 - name: Ensure redirector state, artifact, and certificate directories exist
