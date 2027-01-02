@@ -7,11 +7,13 @@ Wants=network-online.target
 Type=simple
 User={{ ludus_fake_internet_user }}
 Group={{ ludus_fake_internet_user }}
-ExecStart={{ ludus_fake_internet_install_dir }}/venv/bin/hollownet serve \
+{% if ludus_fake_internet_answer_ip | length > 0 %}
+Environment=HOLLOWNET_ANSWER_IP={{ ludus_fake_internet_answer_ip }}
+{% endif %}
+ExecStart={{ ludus_fake_internet_install_dir }}/hollownet-serve.sh {{ ludus_fake_internet_install_dir }}/venv/bin/hollownet serve \
   --state {{ ludus_fake_internet_state_dir }} \
   --packs {{ ludus_fake_internet_packs_dir }} \
   --custom {{ ludus_fake_internet_custom_dir }} \
-  --answer-ip {{ ludus_fake_internet_answer_ip }} \
   --http-port {{ ludus_fake_internet_http_port }} \
   --https-port {{ ludus_fake_internet_https_port }} \
   --dns-port {{ ludus_fake_internet_dns_port }} \

@@ -69,6 +69,7 @@ Helper installed on the guest: `/usr/local/sbin/ludus-so-ensure-fleet-policy` (a
 |---|---|---|
 | `ludus_so_attach_sniff_nic` | `true` | Attach `net1` via Proxmox API before waiting |
 | `ludus_so_sniff_tag` | `10` | 802.1Q tag on sniff NIC (targets VLAN in SO labs). Empty (`""`) leaves `net1` untagged so SO can sniff every VLAN on the range bridge |
+| `ludus_so_readdress_clone` | `true` | Move a cloned install to its new range addresses |
 | `ludus_so_sniff_mtu` | `""` | Optional Proxmox `net1` MTU (empty = inherit bridge, usually 1500) |
 | `ludus_so_bond_mtu` | `1500` | Monitor/bond MTU for `so-setup` (virtio labs; do not use 9000 without jumbo bridge) |
 | `ludus_so_install_type` | `standalone` | `standalone` or `eval` |
@@ -109,3 +110,7 @@ getent hosts repo.securityonion.net
 - Zeek/Suricata listen on **`bond0`**. If sniff is not enslaved, `bond0` is NO-CARRIER and NSM is empty.
 - Fleet Server policies created here pin the **Elasticsearch** output. When the grid default is `so-manager_logstash`, an unpinned create inherits Logstash and Kibana rejects Fleet Server policies.
 - Marker: `/etc/ludus-so-setup-complete` (also accepts `/opt/so/state/setup-complete` and backfills the Ludus marker for downstream roles).
+
+## Cloned ranges
+
+When an installed Security Onion starts in another Ludus range (same host address, different second octet), the role rewrites the old `10.<n>.` prefix in its Salt pillars, rendered configuration, generated tools, and `/etc`, reboots, waits for boot highstate, and refreshes the Fleet addresses. This follows upstream `so-ip-update`, which its authors mark as experimental. Rerun `ludus_so_elastic_agent` afterwards.

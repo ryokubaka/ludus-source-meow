@@ -103,6 +103,10 @@
               $u = $t `
                 -replace '(?im)^[^\r\n]*CursorPosition[^\r\n]*$', '# stripped CursorPosition for WinRM' `
                 -replace '(?im)\bClear-Host\b', 'Write-Verbose "Clear-Host skipped"'
+              # Fixed order for directory listings, without the range's own joined
+              # computers, so a different number of analyst seats changes nothing.
+              $u = [regex]::Replace($u, '(?im)^(\s*\$\w+\s*=\s*)(get-ad(?:user|group|object|organizationalunit)\s[^\r\n]*?(?:-f|-filter)\s[^\r\n]*?)\s*$', '$1@($2 | Sort-Object DistinguishedName)')
+              $u = [regex]::Replace($u, '(?im)^(\s*\$\w+\s*=\s*)(get-adcomputer\s+(?:-f|-filter)\s+\*[^|\r\n]*?)\s*$', '$1@($2 | Where-Object -Property DistinguishedName -NotMatch '',CN=Computers,'' | Sort-Object DistinguishedName)')
               if ($u -ne $t) { Set-Content -Path $_.FullName -Value $u -Encoding UTF8 }
             }
             $invokePath = Join-Path $root.FullName 'Invoke-BadBlood.ps1'
@@ -122,6 +126,7 @@
               )
               Set-Content -Path $ouScript -Value $ouTxt -Encoding UTF8
             }
+            $null = Get-Random -SetSeed ([int]{{ ludus_badblood_seed | int }})
             if ($autoTxt -match '\[switch\]\$NonInteractive|NonInteractive') {
               & $patched -NonInteractive -UserCount $targetUsers -GroupCount $targetGroups -ErrorAction Continue
             } else {
@@ -172,7 +177,7 @@
           Import-Module GroupPolicy
 
           $domain = Get-ADDomain
-          $ous = @(Get-ADOrganizationalUnit -Filter * | Where-Object { $_.Name -ne 'Domain Controllers' })
+          $ous = @(Get-ADOrganizationalUnit -Filter * | Where-Object { $_.Name -ne 'Domain Controllers' } | Sort-Object DistinguishedName)
           $templates = @(
             @{ Name = 'CORP-Workstation-ScreenLock-Policy'; Key = 'HKCU\Software\Policies\Microsoft\Windows\Control Panel\Desktop'; Value = 'ScreenSaveTimeOut'; Type = 'String'; Data = '900' },
             @{ Name = 'CORP-Legal-Logon-Banner'; Key = 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System'; Value = 'legalnoticecaption'; Type = 'String'; Data = 'Authorized Use Notice' },

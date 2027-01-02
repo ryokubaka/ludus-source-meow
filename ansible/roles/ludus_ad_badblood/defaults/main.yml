@@ -1,6 +1,6 @@
 ---
 # Upstream BadBlood ZIP URL (no Git client required on the Domain Controller).
-ludus_badblood_zip_url: "https://github.com/davidprowe/BadBlood/archive/refs/heads/master.zip"
+ludus_badblood_zip_url: "https://github.com/davidprowe/BadBlood/archive/b3c632514557b2b910db9d936fe39e201109c719.zip"
 ludus_badblood_work_dir: "C:\\Windows\\Temp\\BadBlood"
 ludus_badblood_marker_file: "C:\\ProgramData\\ludus_ad_badblood.done"
 ludus_badblood_force: false
@@ -9,6 +9,9 @@ ludus_badblood_force: false
 # realistic enterprise scale with fast 2-4 minute Ludus range deployment).
 ludus_badblood_user_count: 350
 ludus_badblood_group_count: 60
+
+# Seed for generated content. The same seed gives every team the same domain.
+ludus_badblood_seed: 2026
 
 # Generate randomized realistic corporate GPOs linked to domain OUs.
 ludus_badblood_create_random_gpos: true

@@ -1,0 +1,36 @@
+services:
+  app-db:
+    image: {{ ludus_ad_audit_postgres_image }}
+    restart: unless-stopped
+    environment:
+      - PGUSER=bloodhound
+      - POSTGRES_USER=bloodhound
+      - POSTGRES_PASSWORD={{ ludus_ad_audit_db_password }}
+      - POSTGRES_DB=bloodhound
+    volumes:
+      - postgres-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U bloodhound -d bloodhound -h 127.0.0.1 -p 5432"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+  bloodhound:
+    image: {{ ludus_ad_audit_bloodhound_image }}
+    restart: unless-stopped
+    environment:
+      - bhe_database_connection=user=bloodhound password={{ ludus_ad_audit_db_password }} dbname=bloodhound host=app-db
+      - bhe_graph_driver=pg
+      - bhe_graph_query_memory_limit=1
+      - bhe_crypto_argon2_memory_kibibytes=65536
+      - bhe_crypto_argon2_num_iterations=3
+      - bhe_default_admin_principal_name={{ ludus_ad_audit_admin_user }}
+      - bhe_default_admin_password={{ ludus_ad_audit_admin_password }}
+      - bhe_default_admin_expire_now=false
+    ports:
+      - "{{ ludus_ad_audit_port }}:8080"
+    depends_on:
+      app-db:
+        condition: service_healthy
+volumes:
+  postgres-data:

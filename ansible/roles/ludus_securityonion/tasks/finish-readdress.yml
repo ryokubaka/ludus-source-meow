@@ -1,0 +1,40 @@
+---
+- name: Wait for Security Onion boot highstate after re-addressing
+  ansible.builtin.shell: |
+    case "$(systemctl show -p ActiveState --value so-boot-highstate.service)" in
+      activating|reloading) exit 1 ;;
+    esac
+    if pgrep -f '[s]alt-call.*state.highstate' >/dev/null; then exit 1; fi
+  changed_when: false
+  register: ludus_so_readdress_wait
+  until: ludus_so_readdress_wait.rc == 0
+  retries: "{{ ludus_so_sensor_wait_retries | int }}"
+  delay: "{{ ludus_so_sensor_wait_delay | int }}"
+  become: true
+
+# Boot highstate normally does this. Running it here covers a highstate that gave up early.
+- name: Reissue Security Onion certificates for the new address
+  ansible.builtin.command: salt-call -lerror state.apply elasticfleet.ssl,logstash.ssl,nginx.ssl queue=True
+  register: ludus_so_readdress_ssl
+  changed_when: true
+  failed_when: false
+  become: true
+
+- name: Refresh Fleet addresses
+  ansible.builtin.shell: |
+    set -e
+    for tool in so-elastic-fleet-urls-update so-elastic-fleet-es-url-update so-elastic-fleet-outputs-update; do
+      if [ -x "/usr/sbin/$tool" ]; then "/usr/sbin/$tool"; fi
+    done
+  register: ludus_so_readdress_fleet
+  until: ludus_so_readdress_fleet.rc == 0
+  retries: 10
+  delay: 30
+  changed_when: true
+  become: true
+
+- name: Clear the re-address marker
+  ansible.builtin.file:
+    path: "{{ ludus_so_readdress_marker }}"
+    state: absent
+  become: true

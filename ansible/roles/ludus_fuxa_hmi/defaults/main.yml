@@ -1,7 +1,11 @@
 ---
 ludus_fuxa_dir: /opt/fuxa
-ludus_fuxa_image: "frangoteam/fuxa:latest"
+ludus_fuxa_image: "frangoteam/fuxa:1.3.7"
 ludus_fuxa_port: 1881
 # Process simulator address. Empty finds the VM with the ludus_process_sim role.
 ludus_fuxa_sim_address: ""
 ludus_fuxa_sim_port: "{{ ludus_process_sim_port | default(502) }}"
+# Store a stable name in the FUXA project. The container maps it to the address.
+ludus_fuxa_use_dns_name: true
+# Add a PLC screen when the range has a ludus_openplc VM.
+ludus_fuxa_add_plc: true

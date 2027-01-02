@@ -1,14 +1,68 @@
-{% set tags = [
-  {'id': 't_tank_level', 'label': 'Tank level %', 'name': 'tank_level'},
-  {'id': 't_pump_state', 'label': 'Pump (1 = on)', 'name': 'pump_state'},
-  {'id': 't_setpoint', 'label': 'Setpoint %', 'name': 'setpoint'},
-  {'id': 't_inlet_valve', 'label': 'Inlet valve (1 = open)', 'name': 'inlet_valve'},
-] %}
+{% set screens = [{
+  'device': 'd_process_sim', 'device_name': 'Process simulator', 'view': 'v_plant', 'view_name': 'Plant',
+  'title': 'Main Treatment Tank', 'height': 520, 'address': ludus_fuxa_sim_resolved ~ ':' ~ ludus_fuxa_sim_port,
+  'tags': [
+    {'id': 't_tank_level', 'label': 'Tank level %', 'name': 'tank_level'},
+    {'id': 't_pump_state', 'label': 'Pump (1 = on)', 'name': 'pump_state'},
+    {'id': 't_setpoint', 'label': 'Setpoint %', 'name': 'setpoint'},
+    {'id': 't_inlet_valve', 'label': 'Inlet valve (1 = open)', 'name': 'inlet_valve'},
+  ]}] %}
+{% if ludus_fuxa_plc_resolved | default('') | length > 0 %}
+{% set _ = screens.append({
+  'device': 'd_plc', 'device_name': 'PLC supervisor', 'view': 'v_plc', 'view_name': 'PLC',
+  'title': 'PLC Supervisor', 'height': 860, 'address': ludus_fuxa_plc_resolved ~ ':502',
+  'tags': [
+    {'id': 't_plc_level', 'label': 'Tank level %', 'name': 'plc_level'},
+    {'id': 't_plc_pump', 'label': 'Pump (1 = on)', 'name': 'plc_pump'},
+    {'id': 't_plc_setpoint', 'label': 'Setpoint %', 'name': 'plc_setpoint'},
+    {'id': 't_plc_inlet', 'label': 'Inlet valve (1 = open)', 'name': 'plc_inlet'},
+    {'id': 't_plc_high', 'label': 'High level alarm', 'name': 'plc_high_alarm'},
+    {'id': 't_plc_low', 'label': 'Low level alarm', 'name': 'plc_low_alarm'},
+    {'id': 't_plc_band', 'label': 'Setpoint out of band', 'name': 'plc_band_alarm'},
+    {'id': 't_plc_beat', 'label': 'Heartbeat', 'name': 'plc_heartbeat'},
+  ]}) %}
+{% endif %}
+{
+  "devices": {
+{% for scr in screens %}
+{% set tags = scr.tags %}
+    "{{ scr.device }}": {
+      "id": "{{ scr.device }}",
+      "name": "{{ scr.device_name }}",
+      "type": "ModbusTCP",
+      "enabled": true,
+      "polling": 1000,
+      "property": {
+        "address": "{{ scr.address }}",
+        "slaveid": "1",
+        "connectionOption": "TcpPort",
+        "delay": 10
+      },
+      "tags": {
+{% for tag in tags %}
+        "{{ tag.id }}": {
+          "id": "{{ tag.id }}",
+          "name": "{{ tag.name }}",
+          "label": "{{ tag.name }}",
+          "type": "UInt16",
+          "memaddress": "400000",
+          "address": "{{ loop.index }}",
+          "daq": {"enabled": false, "interval": 60, "changed": false}
+        }{{ '' if loop.last else ',' }}
+{% endfor %}
+      }
+    }{% if not loop.last %},{% endif %}
+{% endfor %}
+  },
+  "hmi": {
+    "views": [
+{% for scr in screens %}
+{% set tags = scr.tags %}
 {% set svg %}
-<svg width="1000" height="520" xmlns="http://www.w3.org/2000/svg" xmlns:svg="http://www.w3.org/2000/svg" xmlns:html="http://www.w3.org/1999/xhtml">
+<svg width="1000" height="{{ scr.height }}" xmlns="http://www.w3.org/2000/svg" xmlns:svg="http://www.w3.org/2000/svg" xmlns:html="http://www.w3.org/1999/xhtml">
  <g>
   <title>Layer 1</title>
-  <text id="title" x="500" y="70" text-anchor="middle" font-family="sans-serif" font-size="26" fill="#000000" stroke-width="0">Main Treatment Tank</text>
+  <text id="title" x="500" y="70" text-anchor="middle" font-family="sans-serif" font-size="26" fill="#000000" stroke-width="0">{{ scr.title }}</text>
 {% for tag in tags %}
   <text id="label_{{ tag.name }}" x="290" y="{{ 160 + loop.index0 * 85 }}" text-anchor="start" font-family="sans-serif" font-size="22" fill="#3f3f3f" stroke-width="0">{{ tag.label }}</text>
 {% if tag.name == 'setpoint' %}
@@ -27,41 +81,10 @@
  </g>
 </svg>
 {% endset %}
-{
-  "devices": {
-    "d_process_sim": {
-      "id": "d_process_sim",
-      "name": "Process simulator",
-      "type": "ModbusTCP",
-      "enabled": true,
-      "polling": 1000,
-      "property": {
-        "address": "{{ ludus_fuxa_sim_resolved }}:{{ ludus_fuxa_sim_port }}",
-        "slaveid": "1",
-        "connectionOption": "TcpPort",
-        "delay": 10
-      },
-      "tags": {
-{% for tag in tags %}
-        "{{ tag.id }}": {
-          "id": "{{ tag.id }}",
-          "name": "{{ tag.name }}",
-          "label": "{{ tag.name }}",
-          "type": "UInt16",
-          "memaddress": "400000",
-          "address": "{{ loop.index }}",
-          "daq": {"enabled": false, "interval": 60, "changed": false}
-        }{{ '' if loop.last else ',' }}
-{% endfor %}
-      }
-    }
-  },
-  "hmi": {
-    "views": [
       {
-        "id": "v_plant",
-        "name": "Plant",
-        "profile": {"width": 1000, "height": 520, "bkcolor": "#ffffffff"},
+        "id": "{{ scr.view }}",
+        "name": "{{ scr.view_name }}",
+        "profile": {"width": 1000, "height": {{ scr.height }}, "bkcolor": "#ffffffff"},
         "variables": {},
         "items": {
 {% for tag in tags %}
@@ -75,13 +98,14 @@
               "events": [],
               "actions": [],
               "variableId": "{{ tag.id }}",
-              "ranges": [{"type": "unit", "min": 0, "max": 100, "text": ""}]
+              "ranges": [{"type": "unit", "min": 0, "max": {{ 65535 if tag.name == "plc_heartbeat" else 100 }}, "text": ""}]
             }
           }{{ '' if loop.last else ',' }}
 {% endfor %}
         },
         "svgcontent": {{ svg | to_json }}
-      }
+      }{% if not loop.last %},{% endif %}
+{% endfor %}
     ]
   }
 }

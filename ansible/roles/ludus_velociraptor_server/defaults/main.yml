@@ -9,5 +9,8 @@ ludus_velociraptor_admin_password: MeowMeow123
 ludus_velociraptor_cache_dir: /tmp/ludus-velociraptor-cache
 # Empty uses this VM's Ludus ansible_host / default IPv4.
 ludus_velociraptor_server_ip: ""
+# Name clients use, such as velo.home.arpa. A name survives cloning the range.
+# Empty uses the IP. Applies when the server config is first generated.
+ludus_velociraptor_server_name: ""
 
 ludus_controller_remote_tmp: "{{ lookup('ansible.builtin.pipe', 'bash ' ~ ((role_path + '/files/controller-remote-tmp.sh') | quote)) | trim }}"

@@ -38,7 +38,17 @@
           $ErrorActionPreference = 'Stop'
           if (Get-Service -Name 'DNS' -ErrorAction SilentlyContinue) {
             Import-Module DnsServer -ErrorAction Stop
+            $zone = '{{ ludus_fake_internet_range_zone }}'
+            $router = '{{ ludus_dns_server | default('') }}'
+            if ($zone -and $router) {
+              if (Get-DnsServerZone -Name $zone -ErrorAction SilentlyContinue) {
+                Set-DnsServerConditionalForwarderZone -Name $zone -MasterServers $router -ErrorAction Stop
+              } else {
+                Add-DnsServerConditionalForwarderZone -Name $zone -MasterServers $router -ErrorAction Stop | Out-Null
+              }
+            }
             Set-DnsServerForwarder -IPAddress '{{ _resolved_fake_internet_ip }}' -UseRootHint $false -ErrorAction Stop
+            Clear-DnsServerCache -Force
             Write-Output "Configured DNS forwarder -> {{ _resolved_fake_internet_ip }}"
           } else {
             Write-Output "DNS Server service not installed on this host; skipping forwarder."

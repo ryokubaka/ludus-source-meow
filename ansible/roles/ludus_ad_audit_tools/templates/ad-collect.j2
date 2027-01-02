@@ -1,0 +1,18 @@
+#!/bin/sh
+# Collect Active Directory data for BloodHound. Usage: ad-collect [domain-user]
+set -eu
+dir={{ ludus_ad_audit_dir }}
+get() { python3 -c 'import json,sys; print(json.load(open(sys.argv[1])).get(sys.argv[2], ""))' "$dir/config.json" "$1"; }
+user=${1:-$(get user)}
+pass=$(get password)
+if [ -n "${1:-}" ] || [ -z "$pass" ]; then
+  [ -n "$user" ] || { printf 'Domain user: '; read -r user; }
+  printf 'Password for %s: ' "$user"; stty -echo 2>/dev/null || true; read -r pass; stty echo 2>/dev/null || true; echo
+fi
+dc=$(get dc)
+ns=$(getent ahostsv4 "$dc" | awk 'NR==1{print $1}')
+out=$HOME/ad-audit
+mkdir -p "$out"
+cd "$out"
+"$dir/venv/bin/bloodhound-ce-python" -c DCOnly --zip -d "$(get domain)" -u "$user" -p "$pass" -dc "$dc" -ns "$ns"
+echo "Upload the zip in $out to BloodHound (Administration > File Ingest)."

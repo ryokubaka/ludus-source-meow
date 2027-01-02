@@ -113,3 +113,8 @@ ludus_so_required_containers:
   - so-suricata
   - so-zeek
   - so-elastic-fleet
+
+# When this install was cloned into another Ludus range, move its configuration
+# to the new 10.<n> prefix and reboot.
+ludus_so_readdress_clone: true
+ludus_so_readdress_marker: /etc/ludus-so-readdress-pending

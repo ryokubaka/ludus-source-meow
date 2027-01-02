@@ -97,13 +97,13 @@
       {{
         {
           'Client': {
-            'server_urls': ['https://' ~ ludus_velociraptor_server_ip_resolved ~ ':' ~ ludus_velociraptor_frontend_port ~ '/'],
+            'server_urls': ['https://' ~ (ludus_velociraptor_server_name or ludus_velociraptor_server_ip_resolved) ~ ':' ~ ludus_velociraptor_frontend_port ~ '/'],
             'use_self_signed_ssl': true
           },
           'API': {'bind_address': '0.0.0.0'},
           'GUI': {'bind_address': '0.0.0.0', 'bind_port': ludus_velociraptor_gui_port | int},
           'Frontend': {
-            'hostname': ludus_velociraptor_server_ip_resolved,
+            'hostname': ludus_velociraptor_server_name or ludus_velociraptor_server_ip_resolved,
             'bind_address': '0.0.0.0',
             'bind_port': ludus_velociraptor_frontend_port | int
           },

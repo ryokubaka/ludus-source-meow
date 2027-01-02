@@ -18,6 +18,15 @@
     mode: "0755"
   become: true
 
+- name: Create process simulator log directory
+  ansible.builtin.file:
+    path: "{{ ludus_process_sim_log_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  become: true
+
 - name: Create process simulator virtualenv
   ansible.builtin.command: python3 -m venv {{ ludus_process_sim_venv }}
   args:

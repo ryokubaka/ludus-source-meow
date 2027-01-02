@@ -1,0 +1,17 @@
+---
+- name: Restore router DNS on the DC for the deploy
+  ansible.windows.win_powershell:
+    parameters:
+      Router: "{{ ludus_deploy_dns_forwarder }}"
+    script: |
+      param([string]$Router)
+      $Ansible.Changed = $false
+      if (Get-Service -Name DNS -ErrorAction SilentlyContinue) {
+        Import-Module DnsServer
+        $current = @((Get-DnsServerForwarder).IPAddress | Where-Object { $_ } | ForEach-Object { $_.IPAddressToString })
+        if ($current.Count -ne 1 -or $current[0] -ne $Router) {
+          Set-DnsServerForwarder -IPAddress $Router -UseRootHint $false
+          Clear-DnsServerCache -Force
+          Clear-DnsClientCache
+            }
+      }

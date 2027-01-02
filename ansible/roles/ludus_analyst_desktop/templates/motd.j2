@@ -1,0 +1,13 @@
+
+Exercise hosts
+{% for vm in ludus | default([]) if 'exercise_cell_blue' in (vm.ansible_groups | default([])) %}
+  {{ '%-12s' | format(vm.hostname) }} 10.{{ range_second_octet }}.{{ vm.vlan }}.{{ vm.ip_last_octet }}
+{% endfor %}
+{% if ludus_analyst_links | length > 0 %}
+
+{{ ludus_analyst_folder }}
+{% for link in ludus_analyst_links %}
+  {{ '%-16s' | format(link.name) }} {{ link.url }}
+{% endfor %}
+{% endif %}
+

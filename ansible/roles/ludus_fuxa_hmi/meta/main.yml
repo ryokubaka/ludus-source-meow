@@ -6,7 +6,7 @@ galaxy_info:
     Install Docker and run the FUXA web HMI/SCADA editor on tcp/1881.
   license: AGPL-3.0-or-later
   min_ansible_version: "2.14"
-  version: "1.1.0"
+  version: "1.2.0"
   platforms:
     - name: Debian
       versions:

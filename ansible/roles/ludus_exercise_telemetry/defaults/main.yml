@@ -1,0 +1,27 @@
+---
+# Advanced audit subcategories by GUID suffix, so the setting works in any language.
+ludus_telemetry_audit_subcategories:
+  - { id: "923F", name: Credential Validation }
+  - { id: "9235", name: User Account Management }
+  - { id: "9236", name: Computer Account Management }
+  - { id: "9237", name: Security Group Management }
+  - { id: "922B", name: Process Creation }
+  - { id: "9215", name: Logon }
+  - { id: "9216", name: Logoff }
+  - { id: "921B", name: Special Logon }
+  - { id: "9227", name: Other Object Access Events }
+  - { id: "922F", name: Audit Policy Change }
+  - { id: "9230", name: Authentication Policy Change }
+  - { id: "9211", name: Security System Extension }
+ludus_telemetry_dc_audit_subcategories:
+  - { id: "9242", name: Kerberos Authentication Service }
+  - { id: "9240", name: Kerberos Service Ticket Operations }
+  - { id: "923B", name: Directory Service Access }
+  - { id: "923C", name: Directory Service Changes }
+  - { id: "9221", name: Certification Services }
+ludus_telemetry_security_log_mb: 512
+ludus_telemetry_system_log_mb: 128
+ludus_telemetry_linux_packages:
+  - rsyslog
+  - cron
+  - logrotate

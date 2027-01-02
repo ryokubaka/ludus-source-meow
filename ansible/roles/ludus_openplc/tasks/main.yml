@@ -14,6 +14,8 @@
     dest: "{{ ludus_openplc_dir }}"
     version: "{{ ludus_openplc_version }}"
     force: false
+    # The program setup edits the tracked plugins.conf.
+    update: false
   become: true
 
 - name: Check OpenPLC install marker
@@ -36,3 +38,19 @@
     enabled: true
     state: started
   become: true
+
+- name: Find the process simulator in the range config
+  ansible.builtin.set_fact:
+    ludus_openplc_sim_vms: >-
+      {{
+        ludus | default([])
+        | selectattr('roles', 'defined')
+        | selectattr('roles', 'search', 'ludus_process_sim')
+        | list
+      }}
+
+- name: Load the plant supervisor program
+  ansible.builtin.include_tasks: program.yml
+  when:
+    - ludus_openplc_load_program | bool
+    - ludus_openplc_sim_address | length > 0 or ludus_openplc_sim_vms | length > 0

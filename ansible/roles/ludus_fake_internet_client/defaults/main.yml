@@ -4,3 +4,6 @@ ludus_fake_internet_ip: ""
 ludus_fake_internet_http_port: 80
 ludus_fake_internet_configure_dc_forwarder: true
 ludus_fake_internet_configure_browser_policies: true
+# Range DNS zone that the DC keeps forwarding to the Ludus router, so
+# <host>.home.arpa still resolves from domain members. Empty skips it.
+ludus_fake_internet_range_zone: home.arpa

@@ -142,7 +142,7 @@
             <!doctype html><html lang="en"><head><meta charset="utf-8"><title>Iron Water Municipal Authority</title>
             <style>body{font-family:system-ui,sans-serif;max-width:860px;margin:40px auto;padding:0 20px;color:#0f172a;background:#f8fafc}header{border-bottom:3px solid #1d4ed8;padding-bottom:12px}main{background:#fff;border:1px solid #e2e8f0;border-radius:8px;padding:24px;margin-top:20px}</style></head>
             <body><header><h1>Iron Water Municipal Water Authority</h1><p>Public Operations &amp; Employee Portal</p></header>
-            <main><h2>System Status: Normal Operations</h2><p>Treatment plants #1 and #2 are operating within standard turbidity and chlorine dosing bands. Scheduled quarterly filter backwash begins Thursday at 02:00 local.</p>
+            <main><h2>System Status: Normal Operations</h2><p>Treatment plants #1 and #2 are operating normally and storage tank levels are at their setpoints. Scheduled quarterly filter backwash begins Thursday at 02:00 local.</p>
             <ul><li><a href="https://epa-water-alerts.gov/">EPA Water Sector Advisories</a></li><li><a href="https://scada-vendor-updates.com/">Control Systems Firmware Portal</a></li><li><a href="https://regional-weather.org/">Regional Weather &amp; Watershed Forecast</a></li></ul></main></body></html>
         - host: "epa-water-alerts.gov"
           html: |
@@ -210,6 +210,16 @@
         name: systemd-resolved
         state: restarted
 
+- name: Install Hollownet launcher
+  become: true
+  ansible.builtin.copy:
+    src: hollownet-serve.sh
+    dest: "{{ ludus_fake_internet_install_dir }}/hollownet-serve.sh"
+    owner: root
+    group: root
+    mode: "0755"
+  register: ludus_fake_internet_launcher
+
 - name: Install Hollownet systemd unit
   become: true
   ansible.builtin.template:
@@ -223,7 +233,7 @@
   ansible.builtin.systemd:
     name: hollownet
     enabled: true
-    state: "{{ 'restarted' if ludus_fake_internet_unit.changed else 'started' }}"
+    state: "{{ 'restarted' if (ludus_fake_internet_unit.changed or ludus_fake_internet_launcher.changed) else 'started' }}"
     daemon_reload: true
 
 - name: Verify Hollownet health endpoint

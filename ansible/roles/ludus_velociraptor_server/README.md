@@ -1,4 +1,4 @@
-# ludus_velociraptor_server (1.0.0)
+# ludus_velociraptor_server (1.1.0)
 
 Installs a Velociraptor server from the official Linux release, binds the frontend and GUI on all interfaces, creates the lab admin user, and writes `client.config.yaml` for enrollment.
 
@@ -22,5 +22,6 @@ Velociraptor's generated config binds the GUI and frontend to localhost. Range c
 | `ludus_velociraptor_admin_password` | `MeowMeow123` | GUI password |
 | `ludus_velociraptor_frontend_port` | `8000` | Client frontend |
 | `ludus_velociraptor_gui_port` | `8889` | Admin GUI |
+| `ludus_velociraptor_server_name` | *(empty)* | DNS name clients use, such as `velo.home.arpa`. Survives cloning. Read only when the config is first generated |
 
 Clients use `ryokubaka.ludus_velociraptor_client` with role-level `depends_on` pointing at this role.

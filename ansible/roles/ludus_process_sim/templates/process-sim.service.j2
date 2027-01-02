@@ -7,7 +7,7 @@ Type=simple
 Restart=on-failure
 RestartSec=3
 WorkingDirectory={{ ludus_process_sim_dir }}
-ExecStart={{ ludus_process_sim_venv }}/bin/python {{ ludus_process_sim_dir }}/process_sim.py --port {{ ludus_process_sim_port }}
+ExecStart={{ ludus_process_sim_venv }}/bin/python {{ ludus_process_sim_dir }}/process_sim.py --port {{ ludus_process_sim_port }} --log {{ ludus_process_sim_log_dir }}/modbus-writes.log
 
 [Install]
 WantedBy=multi-user.target

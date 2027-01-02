@@ -1,0 +1,2 @@
+---
+ludus_deploy_dns_forwarder: "{{ ludus_dns_server }}"
