@@ -1,4 +1,112 @@
 ---
+- name: Ensure controller download cache directory exists
+  when: >-
+    ansible_play_hosts_all
+    | map('extract', hostvars)
+    | selectattr('ansible_os_family', 'defined')
+    | selectattr('ansible_os_family', 'equalto', 'Windows')
+    | list
+    | length > 0
+  delegate_to: localhost
+  become: false
+  run_once: true
+  ansible.builtin.file:
+    path: "{{ ludus_ghosts_controller_cache_dir }}"
+    state: directory
+    mode: "0755"
+  vars:
+    ansible_connection: local
+    ansible_remote_tmp: "{{ ludus_controller_remote_tmp }}"
+    ansible_shell_type: sh
+
+- name: Download GHOSTS Windows release zip on controller
+  when: >-
+    ansible_play_hosts_all
+    | map('extract', hostvars)
+    | selectattr('ansible_os_family', 'defined')
+    | selectattr('ansible_os_family', 'equalto', 'Windows')
+    | list
+    | length > 0
+  delegate_to: localhost
+  become: false
+  run_once: true
+  ansible.builtin.get_url:
+    url: "{{ ludus_ghosts_win_zip_url }}"
+    dest: "{{ ludus_ghosts_controller_cache_dir }}/ghosts-win-x64-{{ ludus_ghosts_version }}.zip"
+    mode: "0644"
+    timeout: 300
+  vars:
+    ansible_connection: local
+    ansible_remote_tmp: "{{ ludus_controller_remote_tmp }}"
+    ansible_shell_type: sh
+
+- name: Download .NET 11 Windows Desktop Runtime on controller
+  when: >-
+    ansible_play_hosts_all
+    | map('extract', hostvars)
+    | selectattr('ansible_os_family', 'defined')
+    | selectattr('ansible_os_family', 'equalto', 'Windows')
+    | list
+    | length > 0
+  delegate_to: localhost
+  become: false
+  run_once: true
+  ansible.builtin.get_url:
+    url: "{{ ludus_ghosts_dotnet_runtime_url }}"
+    dest: "{{ ludus_ghosts_controller_cache_dir }}/windowsdesktop-runtime-11-win-x64.exe"
+    mode: "0644"
+    timeout: 300
+  vars:
+    ansible_connection: local
+    ansible_remote_tmp: "{{ ludus_controller_remote_tmp }}"
+    ansible_shell_type: sh
+
+- name: Download Chrome Enterprise MSI on controller
+  when:
+    - ludus_ghosts_install_chrome | bool
+    - >-
+      ansible_play_hosts_all
+      | map('extract', hostvars)
+      | selectattr('ansible_os_family', 'defined')
+      | selectattr('ansible_os_family', 'equalto', 'Windows')
+      | list
+      | length > 0
+  delegate_to: localhost
+  become: false
+  run_once: true
+  ansible.builtin.get_url:
+    url: "{{ ludus_ghosts_chrome_msi_url }}"
+    dest: "{{ ludus_ghosts_controller_cache_dir }}/chrome-enterprise-x64.msi"
+    mode: "0644"
+    timeout: 300
+  vars:
+    ansible_connection: local
+    ansible_remote_tmp: "{{ ludus_controller_remote_tmp }}"
+    ansible_shell_type: sh
+
+- name: Download LibreOffice MSI on controller
+  when:
+    - ludus_ghosts_install_libreoffice | bool
+    - >-
+      ansible_play_hosts_all
+      | map('extract', hostvars)
+      | selectattr('ansible_os_family', 'defined')
+      | selectattr('ansible_os_family', 'equalto', 'Windows')
+      | list
+      | length > 0
+  delegate_to: localhost
+  become: false
+  run_once: true
+  ansible.builtin.get_url:
+    url: "{{ ludus_ghosts_libreoffice_msi_url }}"
+    dest: "{{ ludus_ghosts_controller_cache_dir }}/libreoffice-x64.msi"
+    mode: "0644"
+    timeout: 300
+  vars:
+    ansible_connection: local
+    ansible_remote_tmp: "{{ ludus_controller_remote_tmp }}"
+    ansible_shell_type: sh
+
 - name: Install and configure CMU SEI GHOSTS client on Windows
   when: ansible_os_family == 'Windows'
   block:
@@ -18,23 +126,6 @@
     - name: Download and extract CMU SEI GHOSTS Windows x64 client (via controller cache)
       when: not ludus_ghosts_win_exe.stat.exists
       block:
-        - name: Ensure controller download cache directory exists
-          delegate_to: localhost
-          become: false
-          ansible.builtin.file:
-            path: "{{ ludus_ghosts_controller_cache_dir }}"
-            state: directory
-            mode: "0755"
-
-        - name: Download GHOSTS Windows release zip on controller
-          delegate_to: localhost
-          become: false
-          ansible.builtin.get_url:
-            url: "{{ ludus_ghosts_win_zip_url }}"
-            dest: "{{ ludus_ghosts_controller_cache_dir }}/ghosts-win-x64-{{ ludus_ghosts_version }}.zip"
-            mode: "0644"
-            timeout: 300
-
         - name: Copy GHOSTS Windows release zip to guest
           ansible.windows.win_copy:
             src: "{{ ludus_ghosts_controller_cache_dir }}/ghosts-win-x64-{{ ludus_ghosts_version }}.zip"
@@ -71,23 +162,6 @@
     - name: Install .NET 11 Windows Desktop Runtime from controller cache
       when: "'absent' in (ludus_ghosts_dotnet_check.output | default([]))"
       block:
-        - name: Ensure controller download cache directory exists for .NET runtime
-          delegate_to: localhost
-          become: false
-          ansible.builtin.file:
-            path: "{{ ludus_ghosts_controller_cache_dir }}"
-            state: directory
-            mode: "0755"
-
-        - name: Download .NET 11 Windows Desktop Runtime on controller
-          delegate_to: localhost
-          become: false
-          ansible.builtin.get_url:
-            url: "{{ ludus_ghosts_dotnet_runtime_url }}"
-            dest: "{{ ludus_ghosts_controller_cache_dir }}/windowsdesktop-runtime-11-win-x64.exe"
-            mode: "0644"
-            timeout: 300
-
         - name: Copy .NET 11 runtime installer to guest
           ansible.windows.win_copy:
             src: "{{ ludus_ghosts_controller_cache_dir }}/windowsdesktop-runtime-11-win-x64.exe"
@@ -118,23 +192,6 @@
         - ludus_ghosts_install_chrome | bool
         - "'absent' in (ludus_ghosts_chrome_check.output | default([]))"
       block:
-        - name: Ensure controller download cache directory exists for Chrome
-          delegate_to: localhost
-          become: false
-          ansible.builtin.file:
-            path: "{{ ludus_ghosts_controller_cache_dir }}"
-            state: directory
-            mode: "0755"
-
-        - name: Download Chrome Enterprise MSI on controller
-          delegate_to: localhost
-          become: false
-          ansible.builtin.get_url:
-            url: "{{ ludus_ghosts_chrome_msi_url }}"
-            dest: "{{ ludus_ghosts_controller_cache_dir }}/chrome-enterprise-x64.msi"
-            mode: "0644"
-            timeout: 300
-
         - name: Copy Chrome Enterprise MSI to guest
           ansible.windows.win_copy:
             src: "{{ ludus_ghosts_controller_cache_dir }}/chrome-enterprise-x64.msi"
@@ -165,23 +222,6 @@
         - ludus_ghosts_install_libreoffice | bool
         - "'absent' in (ludus_ghosts_office_check.output | default([]))"
       block:
-        - name: Ensure controller download cache directory exists for LibreOffice
-          delegate_to: localhost
-          become: false
-          ansible.builtin.file:
-            path: "{{ ludus_ghosts_controller_cache_dir }}"
-            state: directory
-            mode: "0755"
-
-        - name: Download LibreOffice MSI on controller
-          delegate_to: localhost
-          become: false
-          ansible.builtin.get_url:
-            url: "{{ ludus_ghosts_libreoffice_msi_url }}"
-            dest: "{{ ludus_ghosts_controller_cache_dir }}/libreoffice-x64.msi"
-            mode: "0644"
-            timeout: 300
-
         - name: Copy LibreOffice MSI to guest
           ansible.windows.win_copy:
             src: "{{ ludus_ghosts_controller_cache_dir }}/libreoffice-x64.msi"
@@ -288,6 +328,7 @@
 
 - name: Install and configure CMU SEI GHOSTS client on Linux
   when: ansible_os_family != 'Windows'
+  become: true
   block:
     - name: Install unzip and curl
       ansible.builtin.apt:

@@ -34,7 +34,9 @@ bump is not a patch. Do not invent a version heading on a feature branch.
 - [Fix] **`ludus_sysmon` 1.0.7** — Microsoft's current `Sysmon.zip` names the installer `sysmon64.exe`. The role looked for `Sysmon64.exe` on the case-sensitive Ludus host, so every Windows host failed with "missing after extracting". It now matches either case.
 - [Fix] **Velociraptor on Debian 12** — Linux server and client roles download the official `linux-amd64-musl` 0.77.5 binary. The glibc build needs `GLIBC_2.38`, so `config generate` failed on the Debian 12 template (`glibc` 2.36) and the GUI never started.
 - [Fix] **Security Onion 3 unattended builds** — Packer boots a single Kickstart from a temporary CD, so 3.3 and 3.5 skip the interactive disk prompt and defer `so-setup` to range deployment. Ansible connects to the VM identified by its guest agent.
+- [Fix] **Training-range Debian roles and controller caches** — Fake Internet, GHOSTS, and wallpaper Linux tasks now escalate with `become`. GHOSTS controller downloads use a writable `ansible_remote_tmp` and `run_once` so parallel Windows hosts share one cache write. Velociraptor client caches the same way, and a second deploy skips Velociraptor `user add` when `admin` already exists.
 - [Docs] **Range-config authoring** — `CONTRIBUTING.md` allows `router.iptables_commands` when a blueprint must admit traffic Ludus defaults drop, and a cross-range URL placeholder in `role_vars` when the other range number is unknown at authoring time.
+- [Docs] **Training-range and SO 3.5 lab catalogs** — Root catalog lists `training-range` as 14 VMs. The training-range README points Caldera at `training-control-zone`. `securityonion35-lab` documents `win11-25h2-x64-enterprise-template`.
 
 ## [1.2.24] - 2026-12-22
 

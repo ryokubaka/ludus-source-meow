@@ -202,6 +202,7 @@
 
 - name: Apply scenario corporate wallpaper on Linux desktops
   when: ansible_os_family != 'Windows'
+  become: true
   block:
     - name: Ensure /usr/share/backgrounds exists
       ansible.builtin.file:

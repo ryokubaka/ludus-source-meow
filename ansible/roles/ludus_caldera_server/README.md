@@ -1,6 +1,6 @@
 # ludus_caldera_server
 
-Installs MITRE Caldera 5.2.0 on a Debian 12 VM. Training-range slots put that VM on VLAN 99 of the same range. The `training-control-zone` blueprint puts it on a dedicated out-of-scope Control Zone range so Blue Team recon never finds Caldera inside a blue network.
+Installs MITRE Caldera 5.2.0 on a Debian 12 VM. The `training-control-zone` blueprint puts that VM on a dedicated out-of-scope Control Zone range so Blue Team recon never finds Caldera inside a blue network.
 
 ## What it does
 

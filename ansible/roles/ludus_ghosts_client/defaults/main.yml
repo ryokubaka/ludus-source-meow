@@ -7,6 +7,8 @@ ludus_ghosts_libreoffice_msi_url: "https://download.documentfoundation.org/libre
 ludus_ghosts_dotnet_runtime_url: "https://builds.dotnet.microsoft.com/dotnet/WindowsDesktop/11.0.1/windowsdesktop-runtime-11.0.1-win-x64.exe"
 ludus_ghosts_controller_cache_dir: "/tmp/lux-ghosts-cache"
 
+ludus_controller_remote_tmp: "{{ lookup('ansible.builtin.pipe', 'bash ' ~ ((role_path + '/files/controller-remote-tmp.sh') | quote)) | trim }}"
+
 ludus_ghosts_win_dir: "C:\\opt\\ghosts"
 ludus_ghosts_linux_dir: "/opt/ghosts"
 

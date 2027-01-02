@@ -31,6 +31,7 @@
   delegate_to: localhost
   connection: local
   become: false
+  run_once: true
   vars:
     ansible_connection: local
     ansible_remote_tmp: "{{ ludus_controller_remote_tmp }}"
@@ -44,6 +45,7 @@
   delegate_to: localhost
   connection: local
   become: false
+  run_once: true
   vars:
     ansible_connection: local
     ansible_remote_tmp: "{{ ludus_controller_remote_tmp }}"
@@ -59,6 +61,7 @@
   delegate_to: localhost
   connection: local
   become: false
+  run_once: true
   vars:
     ansible_connection: local
     ansible_remote_tmp: "{{ ludus_controller_remote_tmp }}"
@@ -184,6 +187,19 @@
     mode: "0644"
   become: true
 
+- name: Check whether Velociraptor administrator already exists
+  ansible.builtin.command: >
+    {{ ludus_velociraptor_install_dir }}/velociraptor
+    --config /etc/velociraptor/server.config.yaml
+    user show
+    {{ ludus_velociraptor_admin_user }}
+  register: ludus_velociraptor_admin_user_show
+  changed_when: false
+  failed_when: false
+  become: true
+  become_user: velociraptor
+  no_log: true
+
 - name: Add Velociraptor administrator
   ansible.builtin.command: >
     {{ ludus_velociraptor_install_dir }}/velociraptor
@@ -191,6 +207,7 @@
     user add --role administrator
     {{ ludus_velociraptor_admin_user }}
     {{ ludus_velociraptor_admin_password }}
+  when: ludus_velociraptor_admin_user_show.rc != 0
   become: true
   become_user: velociraptor
   no_log: true

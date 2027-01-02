@@ -13,7 +13,7 @@ ludus blueprint apply ryokubaka-ludus-source-meow/training-range
 ludus range deploy
 ```
 
-Testing Mode blocks guest internet after deploy. Leave Testing Mode off until Security Onion, Velociraptor, OpenVAS, OpenPLC, FUXA, the process simulator, Caldera, and Adaptix have finished their first install.
+Testing Mode blocks guest internet after deploy. Leave Testing Mode off until Security Onion, Velociraptor, OpenVAS, OpenPLC, FUXA, the process simulator, and Adaptix have finished their first install. Pair this range with [`training-control-zone`](../training-control-zone/) and replace `CTRL` in `ludus_caldera_server_url` before Sandcat enrollment.
 
 ## Network Diagram
 
@@ -22,7 +22,6 @@ graph TB
     subgraph VLAN99["VLAN 99 - Red"]
         KALI1["kali01 + Adaptix<br/>10.X.99.1"]
         KALI2["kali02<br/>10.X.99.2"]
-        CALDERA["caldera 5.2.0<br/>10.X.99.10:8888"]
     end
     subgraph VLAN10["VLAN 10 - IT"]
         DC["dc01 meow.local<br/>10.X.10.10"]
@@ -93,16 +92,12 @@ graph TB
 | Domain user | `MEOW\domainuser` | `password` | `meow.local` |
 | Windows local | `localuser` | `password` | DC / Win11 local admin |
 | Kali | kali | kali | attack boxes |
-| Debian | debian | debian | velo / openvas / caldera / OT hosts |
-| Caldera red | red | MeowRedPassword123! | UI `http://10.X.99.10:8888` |
-| Caldera blue | blue | MeowBluePassword123! | UI `http://10.X.99.10:8888` |
-| Caldera API red | — | `LUX-CALDERA-RED-KEY-CHANGE-ME` | REST `KEY` header |
-| Caldera API blue | — | `LUX-CALDERA-BLUE-KEY-CHANGE-ME` | REST `KEY` header |
+| Debian | debian | debian | velo / openvas / inet / cdn01 / OT hosts |
 | Adaptix | any username | `pass` | teamserver `localhost:4321` /endpoint |
 
 Adaptix: on kali01 run `adaptixclient`, connect to `https://127.0.0.1:4321/endpoint` (password `pass`). WireGuard can reach kali01 `:4321`. In LUX, Red Cell members use the **Red Infrastructure** tab to deploy a redirector domain on `cdn01` (Hollownet certificate + DNS pin + nginx), create a matching `BeaconHTTP` listener on port `8443`, generate an x64 DLL through Adaptix and Reflectra (`stub.exe`), host it at `https://<domain>/_dl/<name>`, or deliver it to an exercise VM.
 
-Caldera: `http://10.X.99.10:8888`. WireGuard can reach the REST API on `:8888`.
+Caldera runs in the paired [`training-control-zone`](../training-control-zone/) range at `http://10.CTRL.99.10:8888`. Replace `CTRL` with that range number. Control Zone credentials and WireGuard access are documented there.
 
 FUXA: `http://10.X.40.10:1881`. Connect Modbus devices to the PLC and the process simulator after deploy. OpenPLC editor port is tcp/8443. Process simulator holding registers (0-based): 0 tank level, 1 pump, 2 setpoint, 3 inlet valve.
 

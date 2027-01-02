@@ -98,6 +98,7 @@
 
 - name: Configure Linux host for Hollownet Fake Internet
   when: ansible_os_family != 'Windows'
+  become: true
   block:
     - name: Download Hollownet Root CA into system trust store
       ansible.builtin.get_url:

@@ -1,5 +1,6 @@
 ---
 - name: Install Docker and Compose plugin
+  become: true
   ansible.builtin.apt:
     name:
       - docker.io
@@ -9,18 +10,21 @@
     update_cache: true
 
 - name: Ensure Docker service is running
+  become: true
   ansible.builtin.service:
     name: docker
     state: started
     enabled: true
 
 - name: Ensure GHOSTS server directory exists
+  become: true
   ansible.builtin.file:
     path: "{{ ludus_ghosts_server_dir }}"
     state: directory
     mode: "0755"
 
 - name: Write GHOSTS server docker-compose.yml
+  become: true
   ansible.builtin.copy:
     dest: "{{ ludus_ghosts_server_dir }}/docker-compose.yml"
     mode: "0644"
@@ -57,6 +61,7 @@
         ghosts_pg:
 
 - name: Start GHOSTS server stack
+  become: true
   ansible.builtin.command:
     cmd: docker compose up -d
     chdir: "{{ ludus_ghosts_server_dir }}"
