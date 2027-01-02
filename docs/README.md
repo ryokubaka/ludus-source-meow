@@ -8,6 +8,7 @@ Dummy-friendly notes for Ludus sources. Official product docs stay at [docs.ludu
 | [Ansible catalog](../ansible/README.md) | You need the role list, versions, and stack wiring |
 | [Templates & Packer for dummies](./templates-for-dummies.md) | You want the ISO → golden VM → range clone story, or a build just ate your VM |
 | [Templates README](../templates/README.md) | You need this source’s ISO pins, inventory notes, and shared-storage caveats |
+| [Exercise manifest](./exercise-manifest.md) | You change an exercise blueprint and need to know what LUX reads from it |
 | [Contributing](../CONTRIBUTING.md) | You are adding a blueprint, role, or template |
 | [Changelog](../CHANGELOG.md) | You are writing release notes — put them under `[Unreleased]` |
 
@@ -36,6 +37,10 @@ Dummy-friendly notes for Ludus sources. Official product docs stay at [docs.ludu
 | Fake Internet client / DC DNS | [`ludus_fake_internet_client`](../ansible/roles/ludus_fake_internet_client/README.md) |
 | GHOSTS user emulation | [`ludus_ghosts_client`](../ansible/roles/ludus_ghosts_client/README.md) |
 | Exercise wallpaper | [`ludus_exercise_wallpaper`](../ansible/roles/ludus_exercise_wallpaper/README.md) |
+| Exercise telemetry | [`ludus_exercise_telemetry`](../ansible/roles/ludus_exercise_telemetry/README.md) |
+| Analyst desktop | [`ludus_analyst_desktop`](../ansible/roles/ludus_analyst_desktop/README.md) |
+| AD audit tools | [`ludus_ad_audit_tools`](../ansible/roles/ludus_ad_audit_tools/README.md) |
+| Deploy-time DNS | [`ludus_deploy_dns`](../ansible/roles/ludus_deploy_dns/README.md) |
 
 ## Official Ludus (go deeper)
 

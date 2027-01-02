@@ -2,5 +2,7 @@
 roles:
   - name: ryokubaka.ludus_caldera_agent
   - name: ryokubaka.ludus_exercise_wallpaper
+  - name: ryokubaka.ludus_exercise_telemetry
+  - name: ryokubaka.ludus_analyst_desktop
 
 collections: []

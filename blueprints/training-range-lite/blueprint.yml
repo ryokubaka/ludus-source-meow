@@ -2,7 +2,7 @@ manifest_version: 1
 id: training-range-lite
 name: "Cyber Training Exercise Range (Lite)"
 description: Lightweight 3-VM Blue Team cyber training range (~8 GB RAM, 6 vCPUs) on VLAN 10 (Debian 13 Sandcat target, Windows Server 2019 Sandcat target, and Debian 13 analyst host). No local Caldera VM; pairs with training-control-zone for shared out-of-scope Caldera.
-version: 0.4.0
+version: 0.5.0
 config: range-config.yml
 
 tags:

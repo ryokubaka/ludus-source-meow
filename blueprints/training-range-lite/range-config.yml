@@ -3,6 +3,7 @@
 # No local Caldera VM: Sandcat agents on target01 and ws01 enroll against the shared
 # `training-control-zone` Caldera. Replace CTRL in `ludus_caldera_server_url` with that
 # Control Zone range number (example: range 1 -> http://10.1.99.10:8888).
+# Left as is, agents are installed but stay stopped until the address is set and the role reruns.
 
 defaults:
   enable_dynamic_wallpaper: false
@@ -12,6 +13,14 @@ network:
   rules:
     - name: Allow IT Sandcat beacon to shared Control Zone Caldera
       vlan_src: 10
+      ip_last_octet_src: 10
+      vlan_dst: public
+      protocol: tcp
+      ports: "8888"
+      action: ACCEPT
+    - name: Allow Windows Sandcat beacon to shared Control Zone Caldera
+      vlan_src: 10
+      ip_last_octet_src: 12
       vlan_dst: public
       protocol: tcp
       ports: "8888"
@@ -45,6 +54,7 @@ ludus:
       snapshot: true
       block_internet: true
     roles:
+      - name: ryokubaka.ludus_exercise_telemetry
       - name: ryokubaka.ludus_caldera_agent
       - name: ryokubaka.ludus_exercise_wallpaper
     role_vars:
@@ -68,6 +78,7 @@ ludus:
       block_internet: true
     roles:
       - name: ryokubaka.ludus_exercise_wallpaper
+      - name: ryokubaka.ludus_analyst_desktop
 
   - vm_name: "{{ range_id }}-ws01"
     hostname: "WS01"
@@ -85,6 +96,7 @@ ludus:
       snapshot: true
       block_internet: true
     roles:
+      - name: ryokubaka.ludus_exercise_telemetry
       - name: ryokubaka.ludus_caldera_agent
       - name: ryokubaka.ludus_exercise_wallpaper
     role_vars:

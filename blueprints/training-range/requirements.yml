@@ -11,6 +11,7 @@ roles:
     src: https://github.com/badsectorlabs/ludus_adaptix_c2
   - name: badsectorlabs.ludus_adcs
     src: https://github.com/badsectorlabs/ludus_adcs
+    version: "1.7.0"
   - name: ryokubaka.ludus_ad_badblood
   - name: ryokubaka.ludus_fake_internet
   - name: ryokubaka.ludus_fake_internet_client
@@ -23,5 +24,9 @@ roles:
   - name: ryokubaka.ludus_openplc
   - name: ryokubaka.ludus_fuxa_hmi
   - name: ryokubaka.ludus_process_sim
+  - name: ryokubaka.ludus_deploy_dns
+  - name: ryokubaka.ludus_exercise_telemetry
+  - name: ryokubaka.ludus_analyst_desktop
+  - name: ryokubaka.ludus_ad_audit_tools
 
 collections: []

@@ -57,16 +57,16 @@ The SO labs use the same VLAN layout: **10** = sniffed AD targets, **20** = SO/S
 ### `training-range` deploys
 
 - VLAN 99: two Kali attack boxes; Adaptix C2 on `kali01` (no local Caldera — Caldera runs in `training-control-zone`)
-- VLAN 10: `meow.local` DC (350+ BadBlood users, nested groups, randomized corporate GPOs, vulnerable ADCS `ESC1`/`ESC4`/`ESC8`), two Win11 workstations with CMU SEI GHOSTS constant user emulation (domain AutoLogon, Fake Internet browsing, Word/PowerPoint activity), analyst desktop, Velociraptor, OpenVAS; Sandcat agents on `dc01` / `ws01` / `ws02` enrolled to `training-control-zone`
+- VLAN 10: `meow.local` DC (350+ BadBlood users, nested groups, seeded corporate GPOs, vulnerable ADCS `ESC1`/`ESC4`/`ESC8`), two Win11 workstations with CMU SEI GHOSTS constant user emulation (domain AutoLogon, Fake Internet browsing, Word/PowerPoint activity), analyst desktop, Velociraptor, OpenVAS; Sandcat agents on `dc01` / `ws01` / `ws02` enrolled to `training-control-zone`
 - VLAN 20: Security Onion 3.5 standalone
 - VLAN 40: FUXA HMI, OpenPLC Runtime v4, Modbus process simulator; Sandcat agent on `hmi` enrolled to `training-control-zone`
 - VLAN 50: Hollownet offline Fake Internet (`inet`, `10.X.50.10`) serving catch-all DNS, per-site HTTPS certificates, and 400+ predefined websites + custom scenario overlays while Ludus testing mode blocks external Internet
 - Inter-VLAN DROP, Sysmon, and Fleet agents on the Windows hosts
 
-### `training-range` still missing
+- BloodHound CE and certificate audit tools on `velo`, tool bookmarks on the analyst desktop, and up to six analyst seats
+- The PLC runs a read-only supervisor program that raises alarms from the simulator's values
 
-- Security Onion sniff coverage beyond VLAN 10
-- FUXA is connected to the process simulator only. Add the PLC after you upload a program to it.
+Security Onion deliberately sniffs VLAN 10 only. Defenders watch OT from its own hosts, where the simulator logs every Modbus write. Each exercise blueprint ships an [`exercise-manifest.yml`](./docs/exercise-manifest.md) for LUX.
 
 ### `training-range-lite` deploys
 
@@ -78,7 +78,7 @@ The SO labs use the same VLAN layout: **10** = sniffed AD targets, **20** = SO/S
 
 - 1 Debian 12 VM, ~3 GB RAM, 2 vCPUs
 - VLAN 99: shared MITRE Caldera 5.2.0 on `caldera` (`10.X.99.10:8888`)
-- `exercise_cell_red` / `exercise_zone_control`; WireGuard TCP 8888 and SSH 22; `inter_vlan_default: DROP`; router WAN admits TCP 8888 to Caldera for Blue-range Sandcat
+- `exercise_cell_red` / `exercise_zone_control`; WireGuard TCP 8888 and SSH 22; `inter_vlan_default: DROP`; router admits TCP 8888 from other Ludus ranges; a proxy limits those ranges to agent endpoints, and credentials are generated per install
 
 ## Templates
 
@@ -102,7 +102,7 @@ Roles are vendored under [`ansible/roles/`](./ansible/roles/). Full tables and s
 
 | Role | Version | Runs on | Why it exists |
 |---|---|---|---|
-| [`ludus_securityonion`](./ansible/roles/ludus_securityonion/) | 1.2.25 | SO manager | Attach sniff NIC, run `so-setup`, heal `/nsm` / containers / Fleet grid so boot highstate does not leave SOC on Fault |
+| [`ludus_securityonion`](./ansible/roles/ludus_securityonion/) | 1.3.0 | SO manager | Attach sniff NIC, run `so-setup`, heal `/nsm` / containers / Fleet grid so boot highstate does not leave SOC on Fault |
 | [`ludus_so_elastic_security`](./ansible/roles/ludus_so_elastic_security/) | 1.0.15 | SO manager | Trial license, Elastic Defend detect mode, prebuilt Kibana rules, SOC/Kibana admin grants + file-realm sync for Hunt |
 | [`ludus_so_elastic_agent`](./ansible/roles/ludus_so_elastic_agent/) | 1.0.13 | Endpoints | Enroll Linux/Windows into SO Fleet `endpoints-initial`; Windows uses SO bootstrapper when MSI QuietExec lies and waits out async install |
 | [`ludus_sysmon`](./ansible/roles/ludus_sysmon/) | 1.0.7 | Windows | Install Sysmon64 so `windows-endpoints` has the Operational channel SO already collects |
@@ -110,19 +110,23 @@ Roles are vendored under [`ansible/roles/`](./ansible/roles/). Full tables and s
 | [`ludus_adaptix_c2_fix`](./ansible/roles/ludus_adaptix_c2_fix/) | 1.2.0 | Kali | After [`badsectorlabs.ludus_adaptix_c2`](https://github.com/badsectorlabs/ludus_adaptix_c2): build the v1.2 teamserver, extenders, and profile, run them under systemd, and compile the Extension-Kit BOFs |
 | [`ludus_reflectra_loader`](./ansible/roles/ludus_reflectra_loader/) | 1.1.0 | Kali | Reflectra UDRL + Crystal Palace dependencies and `/usr/local/bin/lux-reflectra` wrapper for LUX payload generation |
 | [`ludus_redirector`](./ansible/roles/ludus_redirector/) | 1.0.0 | Fake Internet (VLAN 50) | Red-cell HTTPS redirector: nginx TLS termination with Hollownet certificates, allowlisted Adaptix proxy paths, decoy pages, payload hosting |
-| [`ludus_velociraptor_server`](./ansible/roles/ludus_velociraptor_server/) | 1.0.0 | Debian | Velociraptor server, GUI on 8889, client config export |
+| [`ludus_velociraptor_server`](./ansible/roles/ludus_velociraptor_server/) | 1.1.0 | Debian | Velociraptor server, GUI on 8889, client config export |
 | [`ludus_velociraptor_client`](./ansible/roles/ludus_velociraptor_client/) | 1.0.0 | Windows/Debian | Enroll Velociraptor clients from the server config |
 | [`ludus_openvas`](./ansible/roles/ludus_openvas/) | 1.0.0 | Debian | Greenbone Community / OpenVAS containers, UI on 443 |
-| [`ludus_openplc`](./ansible/roles/ludus_openplc/) | 1.0.0 | Debian | OpenPLC Runtime v4 |
-| [`ludus_fuxa_hmi`](./ansible/roles/ludus_fuxa_hmi/) | 1.1.0 | Debian | FUXA web HMI on 1881, connected to the process simulator |
-| [`ludus_process_sim`](./ansible/roles/ludus_process_sim/) | 1.0.1 | Debian | Modbus TCP tank/pump simulator |
-| [`ludus_caldera_server`](./ansible/roles/ludus_caldera_server/) | 1.0.0 | Debian | MITRE Caldera 5.2.0 on VLAN 99 (slot red or shared Control Zone), REST on 8888, qemu-guest-agent for LUX |
-| [`ludus_caldera_agent`](./ansible/roles/ludus_caldera_agent/) | 1.1.1 | Windows/Debian | Enroll Sandcat against a local Caldera VM or `ludus_caldera_server_url`; default group `{{ range_id }}-blue`; adds Windows Defender exclusion + ensures `qemu-guest-agent` |
-| [`ludus_ad_badblood`](./ansible/roles/ludus_ad_badblood/) | 1.0.0 | Windows DC | Populate BadBlood users, groups, GPOs, and deterministic GHOSTS emulated-user accounts |
-| [`ludus_fake_internet`](./ansible/roles/ludus_fake_internet/) | 1.0.0 | Debian | Hollownet offline Fake Internet with catch-all DNS, per-site HTTPS, and 400+ sites |
-| [`ludus_fake_internet_client`](./ansible/roles/ludus_fake_internet_client/) | 1.0.0 | Windows/Debian | Point AD DNS at Hollownet, trust the lab Root CA, and disable browser DoH/QUIC |
+| [`ludus_openplc`](./ansible/roles/ludus_openplc/) | 1.1.0 | Debian | OpenPLC Runtime v4 |
+| [`ludus_fuxa_hmi`](./ansible/roles/ludus_fuxa_hmi/) | 1.2.0 | Debian | FUXA web HMI on 1881, connected to the process simulator |
+| [`ludus_process_sim`](./ansible/roles/ludus_process_sim/) | 1.1.0 | Debian | Modbus TCP tank/pump simulator |
+| [`ludus_caldera_server`](./ansible/roles/ludus_caldera_server/) | 2.0.0 | Debian | MITRE Caldera 5.2.0 on VLAN 99 (slot red or shared Control Zone), REST on 8888, qemu-guest-agent for LUX |
+| [`ludus_caldera_agent`](./ansible/roles/ludus_caldera_agent/) | 1.2.0 | Windows/Debian | Enroll Sandcat against a local Caldera VM or `ludus_caldera_server_url`; default group `{{ range_id }}-blue`; adds Windows Defender exclusion + ensures `qemu-guest-agent` |
+| [`ludus_ad_badblood`](./ansible/roles/ludus_ad_badblood/) | 1.1.0 | Windows DC | Populate BadBlood users, groups, GPOs, and deterministic GHOSTS emulated-user accounts |
+| [`ludus_fake_internet`](./ansible/roles/ludus_fake_internet/) | 1.1.0 | Debian | Hollownet offline Fake Internet with catch-all DNS, per-site HTTPS, and 400+ sites |
+| [`ludus_fake_internet_client`](./ansible/roles/ludus_fake_internet_client/) | 1.1.0 | Windows/Debian | Point AD DNS at Hollownet, trust the lab Root CA, and disable browser DoH/QUIC |
 | [`ludus_ghosts_client`](./ansible/roles/ludus_ghosts_client/) | 1.0.0 | Windows | CMU SEI GHOSTS user emulation with domain AutoLogon, Fake Internet browsing, and Office activity |
 | [`ludus_exercise_wallpaper`](./ansible/roles/ludus_exercise_wallpaper/) | 1.0.0 | Windows/Debian | Replace stock Ludus wallpapers with the exercise corporate background |
+| [`ludus_exercise_telemetry`](./ansible/roles/ludus_exercise_telemetry/) | 1.0.0 | Windows/Debian | Windows audit policy, CA auditing, and Linux syslog and cron for exercise evidence |
+| [`ludus_analyst_desktop`](./ansible/roles/ludus_analyst_desktop/) | 1.0.0 | Windows/Debian | Bookmarks for the range's defensive tools on analyst desktops |
+| [`ludus_ad_audit_tools`](./ansible/roles/ludus_ad_audit_tools/) | 1.0.0 | Debian | BloodHound CE on 8080 with read-only directory and certificate audit commands |
+| [`ludus_deploy_dns`](./ansible/roles/ludus_deploy_dns/) | 1.0.0 | Windows DC | Give a DC real DNS while a deploy runs |
 
 ### Recommended order on an SO lab
 

@@ -30,6 +30,21 @@ jobs:
           set -euo pipefail
           python3 ansible/roles/ludus_so_elastic_security/tests/test-select-kibana-admin-privileges.py
           python3 ansible/roles/ludus_so_elastic_security/tests/test-install-prebuilt-rules.py
+      - name: Exercise manifests
+        run: |
+          set -euo pipefail
+          python3 -c 'import yaml' || pip install --break-system-packages pyyaml
+          python3 scripts/check-exercise-manifests.py
+          python3 scripts/test_exercise_manifests.py
+      - name: Exercise role unit tests
+        run: |
+          set -euo pipefail
+          python3 ansible/roles/ludus_caldera_server/tests/test_credentials.py
+          python3 ansible/roles/ludus_ad_audit_tools/tests/test_cert_audit.py
+          python3 ansible/roles/ludus_securityonion/tests/test-readdress-so.py
+          python3 -m venv "$RUNNER_TEMP/sim"
+          "$RUNNER_TEMP/sim/bin/pip" install --quiet pymodbus==3.8.6
+          "$RUNNER_TEMP/sim/bin/python" ansible/roles/ludus_process_sim/tests/test_process_sim.py
       - name: Shell syntax
         run: |
           set -euo pipefail

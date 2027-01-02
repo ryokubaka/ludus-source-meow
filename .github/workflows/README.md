@@ -7,7 +7,7 @@
 
 ## Checks
 
-CI runs the repository checks on pull requests and on pushes to `main`. A failed check blocks the release job.
+CI runs the repository checks on pull requests and on pushes to `main`. A failed check blocks the release job. The checks include `scripts/check-exercise-manifests.py`, which compares each exercise manifest with its range config and roles.
 
 ## Release job
 

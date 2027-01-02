@@ -3,6 +3,7 @@
 # VLAN 10 IT, 20 SOC, 40 OT, 50 Fake Internet (Hollownet), 99 Red (Kali + Adaptix).
 # Caldera lives in a separate shared `training-control-zone` range; replace CTRL in
 # `ludus_caldera_server_url` with that Control Zone range number (e.g. http://10.1.99.10:8888).
+# Left as is, agents are installed but stay stopped until the address is set and the role reruns.
 
 network:
   inter_vlan_default: DROP
@@ -15,12 +16,14 @@ network:
       action: ACCEPT
     - name: Allow IT Sandcat beacon to shared Control Zone Caldera
       vlan_src: 10
+      ip_last_octet_src: "10-12"
       vlan_dst: public
       protocol: tcp
       ports: "8888"
       action: ACCEPT
     - name: Allow OT Sandcat beacon to shared Control Zone Caldera
       vlan_src: 40
+      ip_last_octet_src: 10
       vlan_dst: public
       protocol: tcp
       ports: "8888"
@@ -198,6 +201,8 @@ ludus:
       ludus_so_install_type: standalone
       ludus_so_expect_version: "3.5"
       ludus_so_allow_cidr: "0.0.0.0/0"
+      # Deliberate: the sensor covers IT only. OT is watched from its own hosts.
+      ludus_so_sniff_tag: 10
       ludus_so_web_user: "onion@ludus.local"
       ludus_so_web_password: "MeowMeow123"
 
@@ -220,13 +225,11 @@ ludus:
       snapshot: true
       block_internet: true
     roles:
+      - name: ryokubaka.ludus_deploy_dns
       - name: ryokubaka.ludus_sysmon
       - name: ryokubaka.ludus_ad_badblood
       - name: badsectorlabs.ludus_adcs
-      - name: ryokubaka.ludus_fake_internet_client
-        depends_on:
-          - vm_name: "{{ range_id }}-inet"
-            role: ryokubaka.ludus_fake_internet
+      - name: ryokubaka.ludus_exercise_telemetry
       - name: ryokubaka.ludus_so_elastic_agent
         depends_on:
           - vm_name: "{{ range_id }}-so"
@@ -236,6 +239,11 @@ ludus:
           - vm_name: "{{ range_id }}-velo"
             role: ryokubaka.ludus_velociraptor_server
       - name: ryokubaka.ludus_caldera_agent
+      # Last, so earlier roles keep real DNS during the deploy.
+      - name: ryokubaka.ludus_fake_internet_client
+        depends_on:
+          - vm_name: "{{ range_id }}-inet"
+            role: ryokubaka.ludus_fake_internet
     role_vars:
       # Placeholder: replace CTRL with the training-control-zone range number.
       ludus_caldera_server_url: "http://10.CTRL.99.10:8888"
@@ -278,6 +286,7 @@ ludus:
       snapshot: true
       block_internet: true
     roles:
+      - name: ryokubaka.ludus_exercise_telemetry
       - name: ryokubaka.ludus_sysmon
       - name: ryokubaka.ludus_fake_internet_client
         depends_on:
@@ -287,8 +296,6 @@ ludus:
         depends_on:
           - vm_name: "{{ range_id }}-dc01"
             role: ryokubaka.ludus_ad_badblood
-          - vm_name: "{{ range_id }}-dc01"
-            role: ryokubaka.ludus_fake_internet_client
           - vm_name: "{{ range_id }}-inet"
             role: ryokubaka.ludus_fake_internet
       - name: ryokubaka.ludus_so_elastic_agent
@@ -326,6 +333,7 @@ ludus:
       snapshot: true
       block_internet: true
     roles:
+      - name: ryokubaka.ludus_exercise_telemetry
       - name: ryokubaka.ludus_sysmon
       - name: ryokubaka.ludus_fake_internet_client
         depends_on:
@@ -335,8 +343,6 @@ ludus:
         depends_on:
           - vm_name: "{{ range_id }}-dc01"
             role: ryokubaka.ludus_ad_badblood
-          - vm_name: "{{ range_id }}-dc01"
-            role: ryokubaka.ludus_fake_internet_client
           - vm_name: "{{ range_id }}-inet"
             role: ryokubaka.ludus_fake_internet
       - name: ryokubaka.ludus_so_elastic_agent
@@ -374,6 +380,7 @@ ludus:
       snapshot: true
       block_internet: true
     roles:
+      - name: ryokubaka.ludus_exercise_telemetry
       - name: ryokubaka.ludus_sysmon
       - name: ryokubaka.ludus_fake_internet_client
         depends_on:
@@ -387,13 +394,14 @@ ludus:
         depends_on:
           - vm_name: "{{ range_id }}-velo"
             role: ryokubaka.ludus_velociraptor_server
+      - name: ryokubaka.ludus_analyst_desktop
 
   - vm_name: "{{ range_id }}-velo"
     hostname: "velo"
     template: debian-13-x64-server-template
     vlan: 10
     ip_last_octet: 20
-    ram_gb: 4
+    ram_gb: 6
     cpus: 2
     linux: true
     ansible_groups:
@@ -403,7 +411,11 @@ ludus:
       snapshot: true
       block_internet: true
     roles:
+      - name: ryokubaka.ludus_exercise_telemetry
       - name: ryokubaka.ludus_velociraptor_server
+      - name: ryokubaka.ludus_ad_audit_tools
+    role_vars:
+      ludus_velociraptor_server_name: velo.home.arpa
 
   - vm_name: "{{ range_id }}-openvas"
     hostname: "openvas"
@@ -420,6 +432,7 @@ ludus:
       snapshot: false
       block_internet: true
     roles:
+      - name: ryokubaka.ludus_exercise_telemetry
       - name: ryokubaka.ludus_openvas
 
   - vm_name: "{{ range_id }}-hmi"
@@ -437,6 +450,7 @@ ludus:
       snapshot: true
       block_internet: true
     roles:
+      - name: ryokubaka.ludus_exercise_telemetry
       - name: ryokubaka.ludus_fuxa_hmi
       - name: ryokubaka.ludus_caldera_agent
     role_vars:
@@ -458,6 +472,7 @@ ludus:
       snapshot: true
       block_internet: true
     roles:
+      - name: ryokubaka.ludus_exercise_telemetry
       - name: ryokubaka.ludus_openplc
 
   - vm_name: "{{ range_id }}-sim"
@@ -475,6 +490,7 @@ ludus:
       snapshot: true
       block_internet: true
     roles:
+      - name: ryokubaka.ludus_exercise_telemetry
       - name: ryokubaka.ludus_process_sim
 
   - vm_name: "{{ range_id }}-kali01"
