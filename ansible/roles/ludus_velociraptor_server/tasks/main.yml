@@ -172,15 +172,17 @@
     deb: "{{ ludus_velociraptor_install_dir }}/velociraptor-server-{{ ludus_velociraptor_version | regex_replace('^v', '') }}.amd64.deb"
   become: true
 
+# Ludus Debian templates let `debian` sudo to root only, so step down from root with runuser.
+# Running as velociraptor keeps root-owned files out of the datastore.
 - name: Export Velociraptor client config
   ansible.builtin.command: >
+    runuser -u velociraptor --
     {{ ludus_velociraptor_install_dir }}/velociraptor
     --config /etc/velociraptor/server.config.yaml
     config client
   register: ludus_velociraptor_client_config
   changed_when: false
   become: true
-  become_user: velociraptor
 
 - name: Write Velociraptor client config
   ansible.builtin.copy:
@@ -193,6 +195,7 @@
 
 - name: Check whether Velociraptor administrator already exists
   ansible.builtin.command: >
+    runuser -u velociraptor --
     {{ ludus_velociraptor_install_dir }}/velociraptor
     --config /etc/velociraptor/server.config.yaml
     user show
@@ -201,11 +204,11 @@
   changed_when: false
   failed_when: false
   become: true
-  become_user: velociraptor
   no_log: true
 
 - name: Add Velociraptor administrator
   ansible.builtin.command: >
+    runuser -u velociraptor --
     {{ ludus_velociraptor_install_dir }}/velociraptor
     --config /etc/velociraptor/server.config.yaml
     user add --role administrator
@@ -213,7 +216,6 @@
     {{ ludus_velociraptor_admin_password }}
   when: ludus_velociraptor_admin_user_show.rc != 0
   become: true
-  become_user: velociraptor
   no_log: true
   notify: Restart velociraptor_server
 
