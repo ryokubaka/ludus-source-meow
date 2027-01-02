@@ -79,11 +79,23 @@ network:
       protocol: tcp
       ports: "53,80,443"
       action: ACCEPT
+    - name: Allow Fake Internet Redirector to Adaptix Listeners
+      vlan_src: 50
+      vlan_dst: 99
+      protocol: tcp
+      ports: "8080:8099"
+      action: ACCEPT
     - name: Allow WireGuard to Fake Internet
       vlan_src: wireguard
       vlan_dst: 50
       protocol: tcp
       ports: "80,443"
+      action: ACCEPT
+    - name: Allow WireGuard to Fake Internet Redirector SSH
+      vlan_src: wireguard
+      vlan_dst: 50
+      protocol: tcp
+      ports: 22
       action: ACCEPT
     - name: Allow WireGuard to SO SOC HTTPS
       vlan_src: wireguard
@@ -146,9 +158,26 @@ ludus:
     roles:
       - name: ryokubaka.ludus_fake_internet
 
+  - vm_name: "{{ range_id }}-cdn01"
+    hostname: "cdn-edge"
+    template: debian-13-x64-server-template
+    vlan: 50
+    ip_last_octet: 20
+    ram_gb: 1
+    cpus: 1
+    linux: true
+    ansible_groups:
+      - exercise_cell_red
+      - exercise_zone_inet
+    testing:
+      snapshot: true
+      block_internet: true
+    roles:
+      - name: ryokubaka.ludus_redirector
+
   - vm_name: "{{ range_id }}-so"
-    hostname: "so33"
-    template: securityonion-3.3-x64-template
+    hostname: "so35"
+    template: securityonion-3.5-x64-template
     vlan: 20
     ip_last_octet: 20
     ram_min_gb: 20
@@ -167,7 +196,7 @@ ludus:
       - name: ryokubaka.ludus_so_elastic_security
     role_vars:
       ludus_so_install_type: standalone
-      ludus_so_expect_version: "3.3"
+      ludus_so_expect_version: "3.5"
       ludus_so_allow_cidr: "0.0.0.0/0"
       ludus_so_web_user: "onion@ludus.local"
       ludus_so_web_password: "MeowMeow123"
@@ -462,10 +491,12 @@ ludus:
       - name: ryokubaka.ludus_adaptix_deps
       - name: badsectorlabs.ludus_adaptix_c2
       - name: ryokubaka.ludus_adaptix_c2_fix
+      - name: ryokubaka.ludus_reflectra_loader
     role_vars:
       ludus_adaptix_c2_install_server: true
       ludus_adaptix_c2_install_client: true
       ludus_adaptix_c2_version: v1.2
+      ludus_adaptix_c2_password: "pass"
       # Adaptix v1.2 go.mod requires 1.25.4; role default 1.24.3 cannot build the server.
       ludus_adaptix_c2_go_version: "1.25.4"
 

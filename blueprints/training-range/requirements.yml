@@ -6,6 +6,7 @@ roles:
   - name: ryokubaka.ludus_sysmon
   - name: ryokubaka.ludus_adaptix_deps
   - name: ryokubaka.ludus_adaptix_c2_fix
+  - name: ryokubaka.ludus_reflectra_loader
   - name: badsectorlabs.ludus_adaptix_c2
     src: https://github.com/badsectorlabs/ludus_adaptix_c2
   - name: badsectorlabs.ludus_adcs
@@ -13,6 +14,7 @@ roles:
   - name: ryokubaka.ludus_ad_badblood
   - name: ryokubaka.ludus_fake_internet
   - name: ryokubaka.ludus_fake_internet_client
+  - name: ryokubaka.ludus_redirector
   - name: ryokubaka.ludus_ghosts_client
   - name: ryokubaka.ludus_caldera_agent
   - name: ryokubaka.ludus_velociraptor_server

@@ -1,3 +1,4 @@
 # Shebang scripts must stay LF. CRLF makes the kernel look up "python3\r" / "bash\r".
 *.sh text eol=lf
 *.py text eol=lf
+templates/securityonion-3.*/http/ks.cfg text eol=lf

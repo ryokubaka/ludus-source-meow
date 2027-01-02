@@ -1,6 +1,6 @@
 # Cyber Training Exercise Range
 
-One Ludus range for a cyber training exercise slot. IT, SOC, OT, Fake Internet, and Red Kali/Adaptix sit on separate VLANs with inter-VLAN DROP. MITRE Caldera lives in a separate shared [`training-control-zone`](../training-control-zone/) range so Blue Team recon inside their own network never discovers a Caldera server. Sandcat agents on `dc01`, `ws01`, `ws02`, and `hmi` enroll to `http://10.CTRL.99.10:8888` under group `{{ range_id }}-blue` (replace `CTRL` with your Control Zone range number).
+One Ludus range for a cyber training exercise slot. IT, SOC, OT, Fake Internet, and Red Kali/Adaptix sit on separate VLANs with inter-VLAN DROP. MITRE Caldera lives in a separate shared [`training-control-zone`](../training-control-zone/) range so Blue Team recon inside their own network never discovers a Caldera server. Sandcat agents on `dc01`, `ws01`, `ws02`, and `hmi` enroll to `http://10.CTRL.99.10:8888` under group `{{ range_id }}-blue` (replace `CTRL` with your Control Zone range number). VLAN 50 also hosts a red-cell HTTPS redirector (`cdn01`) with a Hollownet-issued certificate so Red can expose Adaptix `BeaconHTTP` listeners and payloads through a plausible Fake Internet domain.
 
 Security Onion sniff `net1` still tags VLAN 10 only, so Zeek/Suricata see IT traffic. OT, SOC, and red are not on that sniff NIC (see source issue `#11`).
 
@@ -8,7 +8,7 @@ Security Onion sniff `net1` still tags VLAN 10 only, so Zeek/Suricata see IT tra
 
 ```bash
 ludus source add https://github.com/ryokubaka/ludus-source-meow --all
-ludus templates build -n securityonion-3.3-x64-template,win2019-server-x64-template,win11-25h2-x64-enterprise-template,kali-x64-desktop-template,debian-13-x64-server-template
+ludus templates build -n securityonion-3.5-x64-template,win2019-server-x64-template,win11-25h2-x64-enterprise-template,kali-x64-desktop-template,debian-13-x64-server-template
 ludus blueprint apply ryokubaka-ludus-source-meow/training-range
 ludus range deploy
 ```
@@ -41,6 +41,12 @@ graph TB
         PLC["plc OpenPLC<br/>10.X.40.20"]
         SIM["sim Modbus<br/>10.X.40.30"]
     end
+    subgraph VLAN50["VLAN 50 - Fake Internet"]
+        INET["inet Hollownet<br/>10.X.50.10"]
+        CDN["cdn01 redirector<br/>10.X.50.20"]
+    end
+    WS1 -->|HTTPS beacon| CDN
+    CDN -->|Adaptix listener 8080-8099| KALI1
     KALI1 -.-> DC
     KALI1 -.-> WS1
     KALI2 -.-> PLC
@@ -57,21 +63,22 @@ graph TB
 
 | VM Name | Template | IP | Role |
 |---|---|---|---|
-| `{{ range_id }}-kali01` | kali-x64-desktop-template | 10.X.99.1 | Attack box + Adaptix C2 |
+| `{{ range_id }}-kali01` | kali-x64-desktop-template | 10.X.99.1 | Attack box + Adaptix C2 + Reflectra loader |
 | `{{ range_id }}-kali02` | kali-x64-desktop-template | 10.X.99.2 | Attack box |
 | `{{ range_id }}-inet` | debian-13-x64-server-template | 10.X.50.10 | Offline Fake Internet (Hollownet, 400+ predefined HTTPS websites + catch-all DNS + lab CA) |
+| `{{ range_id }}-cdn01` | debian-13-x64-server-template | 10.X.50.20 | Red-cell HTTPS redirector (nginx, Hollownet TLS, Adaptix beacon proxy, decoy pages, payload hosting) |
 | `{{ range_id }}-dc01` | win2019-server-x64-template | 10.X.10.10 | primary-dc `meow.local` + 350+ BadBlood users/groups/GPOs + ADCS (`ESC1`/`ESC4`/`ESC8`) + DNS forwarder to Hollownet + Sysmon + Fleet + Velociraptor + Sandcat |
 | `{{ range_id }}-ws01` | win11-25h2-x64-enterprise-template | 10.X.10.11 | domain member workstation + GHOSTS user emulation (`MEOW\jsmith`, browser + Word/PowerPoint) + Hollownet trust + Sysmon + Fleet + Velociraptor + Sandcat |
 | `{{ range_id }}-ws02` | win11-25h2-x64-enterprise-template | 10.X.10.12 | domain member workstation + GHOSTS user emulation (`MEOW\mgarcia`, executive profile) + Hollownet trust + Sysmon + Fleet + Velociraptor + Sandcat |
 | `{{ range_id }}-analyst01` | win11-25h2-x64-enterprise-template | 10.X.10.13 | analyst desktop + Hollownet trust + Sysmon + Fleet + Velociraptor client |
 | `{{ range_id }}-velo` | debian-13-x64-server-template | 10.X.10.20 | Velociraptor server |
 | `{{ range_id }}-openvas` | debian-13-x64-server-template | 10.X.10.21 | Greenbone / OpenVAS |
-| `{{ range_id }}-so` | securityonion-3.3-x64-template | 10.X.20.20 | Standalone Security Onion 3.3 |
+| `{{ range_id }}-so` | securityonion-3.5-x64-template | 10.X.20.20 | Standalone Security Onion 3.5 |
 | `{{ range_id }}-hmi` | debian-13-x64-server-template | 10.X.40.10 | FUXA HMI + Sandcat + qemu-guest-agent |
 | `{{ range_id }}-plc` | debian-13-x64-server-template | 10.X.40.20 | OpenPLC Runtime v4 |
 | `{{ range_id }}-sim` | debian-13-x64-server-template | 10.X.40.30 | Modbus tank/pump simulator |
 
-**RAM required:** ~64 GB  
+**RAM required:** ~65 GB  
 **Domain:** `meow.local`
 
 ## Credentials
@@ -93,7 +100,7 @@ graph TB
 | Caldera API blue | — | `LUX-CALDERA-BLUE-KEY-CHANGE-ME` | REST `KEY` header |
 | Adaptix | any username | `pass` | teamserver `localhost:4321` /endpoint |
 
-Adaptix: on kali01 run `adaptixclient`, connect to `https://127.0.0.1:4321/endpoint` (password `pass`). WireGuard can reach kali01 `:4321`.
+Adaptix: on kali01 run `adaptixclient`, connect to `https://127.0.0.1:4321/endpoint` (password `pass`). WireGuard can reach kali01 `:4321`. In LUX, Red Cell members use the **Red Infrastructure** tab to deploy a redirector domain on `cdn01` (Hollownet certificate + DNS pin + nginx), create a matching `BeaconHTTP` listener on port `8443`, generate an x64 DLL through Adaptix and Reflectra (`stub.exe`), host it at `https://<domain>/_dl/<name>`, or deliver it to an exercise VM.
 
 Caldera: `http://10.X.99.10:8888`. WireGuard can reach the REST API on `:8888`.
 
@@ -109,7 +116,7 @@ Red VLAN 99 cannot open the SOC UI. VLAN 10 analysts can.
 ## Requirements
 
 - Ludus v2.0+
-- Templates: `securityonion-3.3-x64-template`, `win2019-server-x64-template`, `win11-25h2-x64-enterprise-template`, `kali-x64-desktop-template`, `debian-13-x64-server-template`
+- Templates: `securityonion-3.5-x64-template`, `win2019-server-x64-template`, `win11-25h2-x64-enterprise-template`, `kali-x64-desktop-template`, `debian-13-x64-server-template`
 - Source roles listed in `requirements.yml`
 - Galaxy role: `badsectorlabs.ludus_adaptix_c2` (declared in `requirements.yml`)
 - Testing Mode off (or install hosts allowlisted) for first-time package downloads

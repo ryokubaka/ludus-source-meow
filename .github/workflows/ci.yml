@@ -30,6 +30,8 @@ jobs:
           set -euo pipefail
           python3 ansible/roles/ludus_so_elastic_security/tests/test-select-kibana-admin-privileges.py
           python3 ansible/roles/ludus_so_elastic_security/tests/test-install-prebuilt-rules.py
+      - name: Security Onion unattended installer checks
+        run: python3 templates/test-securityonion-boot.py
       - name: Shell syntax
         run: |
           set -euo pipefail

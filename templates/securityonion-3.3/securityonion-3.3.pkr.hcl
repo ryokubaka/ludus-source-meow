@@ -95,36 +95,28 @@ locals {
 }
 
 source "proxmox-iso" "securityonion3" {
-  # Same as SO 2.4: cancel so-setup → DHCP + sshd.
+  # Escape ISOLINUX and enter a fresh kernel line. Tab would retain the
+  # interactive inst.ks from the ISO, including its disk-wipe prompt.
+  boot_wait         = "6s"
+  boot_key_interval = "60ms"
   boot_command = [
-    "<wait75s>",
-    "yes<enter>",
-    "<wait3s>",
-    "onion<enter>",
-    "<wait2s>",
-    "onion<enter>",
-    "<wait2s>",
-    "onion<enter>",
-    "<wait10m>",
-    "<enter>",
-    "<wait3m>",
-    "onion<enter>",
-    "<wait2s>",
-    "onion<enter>",
-    "<wait20s>",
-    "<esc><wait2s>",
-    "<esc><wait2s>",
-    "<tab><enter><wait3s>",
-    "echo onion | sudo -S pkill -9 -f so-setup || true<enter>",
-    "<wait2s>",
-    "echo onion | sudo -S sed -i '/so-setup/d;/SecurityOnion\\/setup/d' /home/onion/.bash_profile /home/onion/.bashrc 2>/dev/null || true<enter>",
-    "<wait2s>",
-    "echo onion | sudo -S bash -c 'systemctl enable --now NetworkManager sshd; nmcli networking on; for n in $(ls /sys/class/net | grep -v lo); do ip link set $n up; nmcli device connect $n || dhclient -v $n || true; done; firewall-cmd --permanent --add-service=ssh; firewall-cmd --reload; true'<enter>",
-    "<wait45s>"
+    "<esc><wait1s>",
+    "vmlinuz initrd=initrd.img inst.stage2=hd:LABEL=Security-Onion-3.3.0",
+    " inst.ks=hd:LABEL=LUDUSKS:/ks.cfg inst.cmdline<enter>"
   ]
-  boot_wait         = "15s"
-  boot_key_interval = "100ms"
-  communicator      = "none"
+  additional_iso_files {
+    type              = "ide"
+    index             = "1"
+    cd_label          = "LUDUSKS"
+    cd_files          = ["./http/ks.cfg"]
+    iso_storage_pool  = var.iso_storage_pool
+    unmount           = true
+    keep_cdrom_device = false
+  }
+  communicator     = "ssh"
+  ssh_username     = var.ssh_username
+  ssh_password     = var.ssh_password
+  ssh_wait_timeout = "35m"
   boot              = "order=scsi0;ide0"
 
   cores           = "${var.vm_cpu_cores}"
@@ -143,6 +135,7 @@ source "proxmox-iso" "securityonion3" {
   pool                     = "${var.proxmox_pool}"
   insecure_skip_tls_verify = "${var.proxmox_skip_tls_verify}"
   boot_iso {
+    index             = "0"
     type              = "ide"
     iso_url           = "${var.iso_url}"
     iso_checksum      = "${var.iso_checksum}"
@@ -155,7 +148,6 @@ source "proxmox-iso" "securityonion3" {
   network_adapters {
     bridge      = "${var.ludus_nat_interface}"
     model       = "virtio"
-    mac_address = "BC:24:11:50:03:01"
   }
   node                 = "${var.proxmox_host}"
   os                   = "${var.os}"
@@ -170,20 +162,12 @@ source "proxmox-iso" "securityonion3" {
 build {
   sources = ["source.proxmox-iso.securityonion3"]
 
-  provisioner "shell-local" {
-    # `bash script` — do not exec the file directly. Git on Windows stores 0644,
-    # and Packer then fails with permission denied and destroys the VM.
-    execute_command = ["bash", "-c", "{{.Vars}} bash {{.Script}}"]
-    env = {
-      VM_NAME              = "${var.vm_name}"
-      SSH_USER             = "${var.ssh_username}"
-      SSH_PASS             = "${var.ssh_password}"
-      ANSIBLE_HOME         = "${var.ansible_home}"
-      PLAYBOOKS            = "ansible/ludus-linux-prereqs.yml ansible/securityonion-prep.yml ansible/reset-machine-id.yml ansible/reset-ssh-host-keys.yml"
-      SO_TEMPLATE_MARKER   = "securityonion-3-packer"
-      MAX_WAIT_SEC         = "3600"
-      EXPECT_MAC           = "BC:24:11:50:03:01"
-    }
-    script = "scripts/packer-provision-via-dhcp.sh"
+  provisioner "ansible" {
+    playbook_file      = "ansible/template.yml"
+    use_proxy          = false
+    user               = var.ssh_username
+    extra_arguments    = ["--extra-vars", "{ansible_python_interpreter: /usr/bin/python3, ansible_password: ${var.ssh_password}, ansible_sudo_pass: ${var.ssh_password}}"]
+    ansible_env_vars   = ["ANSIBLE_HOME=${var.ansible_home}", "ANSIBLE_LOCAL_TEMP=${var.ansible_home}/tmp", "ANSIBLE_PERSISTENT_CONTROL_PATH_DIR=${var.ansible_home}/pc", "ANSIBLE_SSH_CONTROL_PATH_DIR=${var.ansible_home}/cp"]
+    skip_version_check = true
   }
 }

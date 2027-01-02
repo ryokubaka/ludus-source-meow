@@ -20,7 +20,7 @@ Without those steps, deploy “succeeds” while NSM is empty and SOC shows Faul
 
 ## Requirements
 
-- VM from `securityonion-2.4-x64-template`, `securityonion-3-x64-template`, or `securityonion-3.3-x64-template`
+- VM from `securityonion-2.4-x64-template`, `securityonion-3-x64-template`, `securityonion-3.3-x64-template`, or `securityonion-3.5-x64-template`
 - Role run during **Ludus range deploy** (Ludus injects `PROXMOX_*` into ansible-playbook)
 - Ludus extra vars: `range_second_octet`, `vm_target_nodes`, `inventory_hostname`
 - Internet on the SO management VLAN for Standard install pulls (unless airgap images are present)

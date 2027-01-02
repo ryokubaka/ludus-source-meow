@@ -1,0 +1,21 @@
+---
+galaxy_info:
+  role_name: ludus_redirector
+  author: ryokubaka
+  description: >
+    Red-cell HTTPS redirector on VLAN 50 in the Fake Internet: nginx TLS
+    termination with Hollownet-issued certificates, allowlisted beacon paths
+    proxied to Adaptix, decoy pages, and LUX-hosted payload downloads.
+  license: AGPL-3.0-or-later
+  min_ansible_version: "2.14"
+  version: "1.0.0"
+  platforms:
+    - name: Debian
+      versions:
+        - all
+  galaxy_tags:
+    - redirector
+    - adaptix
+    - exercise
+    - ludus
+dependencies: []

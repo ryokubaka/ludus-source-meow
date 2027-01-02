@@ -34,10 +34,14 @@
         ansible_remote_tmp: "{{ ludus_controller_remote_tmp }}"
         ansible_shell_type: sh
 
-    - name: Stat extracted Sysmon64.exe
-      ansible.builtin.stat:
-        path: "{{ ludus_sysmon_cache_dir }}/Sysmon64.exe"
-      register: ludus_sysmon_exe_stat
+    # Microsoft has shipped the zip with both "Sysmon64.exe" and "sysmon64.exe",
+    # and the controller's filesystem is case-sensitive.
+    - name: Find extracted Sysmon64.exe
+      ansible.builtin.find:
+        paths: "{{ ludus_sysmon_cache_dir }}"
+        patterns: '(?i)^sysmon64\.exe$'
+        use_regex: true
+      register: ludus_sysmon_cached
       delegate_to: localhost
       connection: local
       run_once: true
@@ -65,7 +69,7 @@
       delay: 10
       when: >
         (ludus_sysmon_refresh_installer | bool)
-        or not (ludus_sysmon_exe_stat.stat.exists | default(false))
+        or (ludus_sysmon_cached.files | default([]) | length == 0)
 
     - name: Extract Sysmon zip on controller
       ansible.builtin.unarchive:
@@ -82,12 +86,14 @@
         ansible_shell_type: sh
       when: >
         (ludus_sysmon_refresh_installer | bool)
-        or not (ludus_sysmon_exe_stat.stat.exists | default(false))
+        or (ludus_sysmon_cached.files | default([]) | length == 0)
 
     - name: Require Sysmon64.exe in the zip
-      ansible.builtin.stat:
-        path: "{{ ludus_sysmon_cache_dir }}/Sysmon64.exe"
-      register: ludus_sysmon_exe_ready
+      ansible.builtin.find:
+        paths: "{{ ludus_sysmon_cache_dir }}"
+        patterns: '(?i)^sysmon64\.exe$'
+        use_regex: true
+      register: ludus_sysmon_ready
       delegate_to: localhost
       connection: local
       become: false
@@ -102,7 +108,7 @@
           {{ ludus_sysmon_cache_dir }}/Sysmon64.exe missing after extracting
           {{ ludus_sysmon_url }}. Delete the cache dir and rerun, or set
           ludus_sysmon_refresh_installer=true.
-      when: not (ludus_sysmon_exe_ready.stat.exists | default(false))
+      when: ludus_sysmon_ready.files | default([]) | length == 0
 
     - name: Ensure Sysmon directory on guest
       ansible.windows.win_file:
@@ -111,7 +117,7 @@
 
     - name: Copy Sysmon64.exe to guest
       ansible.windows.win_copy:
-        src: "{{ ludus_sysmon_cache_dir }}/Sysmon64.exe"
+        src: "{{ ludus_sysmon_ready.files[0].path }}"
         dest: "{{ ludus_sysmon_install_dir }}\\Sysmon64.exe"
 
     - name: Copy Sysmon config to guest

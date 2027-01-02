@@ -11,9 +11,11 @@ Place each role under [`roles/`](./roles/) — either a normal directory or a **
 | [`ludus_securityonion`](./roles/ludus_securityonion/) | 1.2.25 | Attach sniff NIC via Proxmox API; run Security Onion `so-setup` (standalone-net default); heal sniff bond, `/nsm`, containers, and Fleet Server policy so `so-boot-highstate` does not leave the grid Fault |
 | [`ludus_so_elastic_security`](./roles/ludus_so_elastic_security/) | 1.0.15 | On SO manager: Elastic trial, Elastic Defend detect-mode on `endpoints-initial`, install/enable Kibana prebuilt rules, grant SOC/Kibana admin and force `so-user sync` so Hunt can `run_as` the SOC email |
 | [`ludus_so_elastic_agent`](./roles/ludus_so_elastic_agent/) | 1.0.13 | Deploy SO Elastic Agent to range endpoints (Linux/Windows) via Fleet `endpoints-initial`; reinstalls on each run; maps `manager` → SO IP; Windows falls back to the SO bootstrapper when MSI QuietExec fails and polls past async `bootstrap_rc=1` |
-| [`ludus_sysmon`](./roles/ludus_sysmon/) | 1.0.5 | Install Sysmon64 on Windows hosts (SO `windows-endpoints` already collects the Sysmon channel) |
+| [`ludus_sysmon`](./roles/ludus_sysmon/) | 1.0.7 | Install Sysmon64 on Windows hosts (SO `windows-endpoints` already collects the Sysmon channel) |
 | [`ludus_adaptix_deps`](./roles/ludus_adaptix_deps/) | 1.0.2 | Install Qt6 Svg/Qml/private-dev, expose private Gui headers, and fix Extension-Kit git ownership so Adaptix v1.2 client builds and redeploys |
 | [`ludus_adaptix_c2_fix`](./roles/ludus_adaptix_c2_fix/) | 1.0.0 | After `badsectorlabs.ludus_adaptix_c2` on Adaptix v1.2+: YAML teamserver profile (token TTLs + renamed extender paths) and a systemd unit without `MemoryDenyWriteExecute` |
+| [`ludus_reflectra_loader`](./roles/ludus_reflectra_loader/) | 1.0.0 | Install Reflectra (Crystal Palace UDRL) and mingw-w64/nasm dependencies on Kali; `/usr/local/bin/lux-reflectra` wraps Adaptix DLLs into `stub.exe` |
+| [`ludus_redirector`](./roles/ludus_redirector/) | 1.0.0 | Red-cell HTTPS redirector on VLAN 50: nginx TLS termination with Hollownet certs, allowlisted Adaptix proxy paths, decoy pages, and LUX payload hosting |
 | [`ludus_velociraptor_server`](./roles/ludus_velociraptor_server/) | 1.0.0 | Velociraptor server with frontend/GUI bound on all interfaces |
 | [`ludus_velociraptor_client`](./roles/ludus_velociraptor_client/) | 1.0.0 | Enroll Windows/Linux Velociraptor clients |
 | [`ludus_openvas`](./roles/ludus_openvas/) | 1.0.0 | Greenbone Community Edition / OpenVAS containers |
@@ -56,6 +58,7 @@ roles:
   - name: ryokubaka.ludus_adaptix_deps
   - name: badsectorlabs.ludus_adaptix_c2
   - name: ryokubaka.ludus_adaptix_c2_fix
+  - name: ryokubaka.ludus_reflectra_loader
 role_vars:
   ludus_adaptix_c2_install_server: true
   ludus_adaptix_c2_install_client: true

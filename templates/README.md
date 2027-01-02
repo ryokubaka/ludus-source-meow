@@ -5,7 +5,8 @@ Dummy-friendly walkthrough (ISO → golden VM → range clone, plus “build des
 | Template | Description |
 |---|---|
 | `securityonion-2.4-x64-template` | SO **2.4.211** (`securityonion-2.4.211-20260407.iso`). `so-setup` at range deploy. |
-| `securityonion-3.3-x64-template` | SO **3.3.0** (`securityonion-3.3.0-20260911.iso`). `so-setup` at range deploy. |
+| `securityonion-3.3-x64-template` | SO **3.3.0** (`securityonion-3.3.0-20260911.iso`). Unattended kickstart; `so-setup` at range deploy. |
+| `securityonion-3.5-x64-template` | SO **3.5.0** (`securityonion-3.5.0-20261222.iso`). Unattended kickstart; `so-setup` at range deploy. |
 
 ## Ludus template compliance
 
@@ -18,32 +19,22 @@ Follows [Ludus template guidance](https://docs.ludus.cloud/docs/using-ludus/temp
 - Console login stays `onion:onion`. Ludus deploy SSH is `localuser:password`.
 - The guest agent reports Oracle Linux id `ol`. Ludus does not ship group vars for that id, so each SO VM sets `ansible_groups: [rhel]` and uses Ludus's built-in `rhel` vars. Nothing is copied into `/opt/ludus`.
 
-**SO-specific:** stock ISO has no guest-agent during install ([proxmox#91](https://github.com/hashicorp/packer-plugin-proxmox/issues/91)), so packer uses `communicator=none` + shell-local DHCP SSH scan instead of BSL's `communicator=ssh` + packer ansible provisioner. Same playbooks and ansible env vars as BSL.
+## Security Onion Packer boot
 
-## Security Onion Packer path
+Security Onion 3.3 and 3.5 boot the vendor ISO in BIOS mode. Packer exits the ISOLINUX menu and supplies a fresh kernel command line with one `inst.ks`. Editing the default entry with Tab leaves its interactive Kickstart on the command line. That script prompts for disk erasure and starts `so-setup` at first login.
 
-1. Stock ISO: `yes` / `onion`×3 / Enter (~10m) / reboot.
-2. Login → **Cancel so-setup** (autostarts; blocks shell/DHCP).
-3. Strip so-setup from profiles; wipe cancelled `sosetup.log`/`installtmp`; `nmcli`/`dhclient` + sshd.
-4. shell-local SSH-scans Ludus DHCP **`192.0.2.50–100`**.
-5. Ansible hardens per Ludus Linux template requirements. `so-setup` runs at range deploy only.
+Packer attaches `http/ks.cfg` as `/ks.cfg` on a temporary CD labeled `LUDUSKS`. The directory name is historical. The installer uses local media for Kickstart and packages. It partitions only the template's SCSI disk, verifies the ISO version, copies the Security Onion payload, and enables DHCP, SSH and the QEMU guest agent. Packer uses the agent to find the guest for Ansible. Run `so-setup` at range deployment.
 
-After installing from this source, Packer content lives under `/opt/ludus/packer/securityonion-2.4/` (or `securityonion-3.3/`). Provision logs print `SCRIPT_VERSION=1.0.0` from `packer-provision-via-dhcp.sh`.
+When changing the ISO, check the stage 2 volume label and the version in `SecurityOnion/VERSION`. A build that asks for disk confirmation has booted the wrong Kickstart. Check both CD drives and the ISOLINUX command line before retrying.
+
+Security Onion 2.4 retains its original console sequence and shell-local provisioner.
 
 **Shared storage note:** If Ludus `ludus` storage is CIFS/NFS, heavy concurrent VM disk I/O during packer can cause storage lock timeouts. Pause busy range VMs for the build if that happens, then resume after.
 
 ```bash
 ludus templates build -n securityonion-2.4-x64-template
 ludus templates build -n securityonion-3.3-x64-template
-```
-
-Packer invokes `scripts/packer-provision-via-dhcp.sh` via `bash`; git marks those scripts `+x`. Shell-local permission failures: [docs/templates-for-dummies.md](../docs/templates-for-dummies.md). SO script paths on an older checkout, or if you copied files without mode bits:
-
-```bash
-chmod +x templates/securityonion-2.4/scripts/*.sh templates/securityonion-3.3/scripts/*.sh
-# already installed on a Ludus host:
-# chmod +x /opt/ludus/packer/securityonion-2.4/scripts/*.sh
-# chmod +x /opt/ludus/packer/securityonion-3.3/scripts/*.sh
+ludus templates build -n securityonion-3.5-x64-template
 ```
 
 ## Unit tests
@@ -55,5 +46,8 @@ cd templates/securityonion-2.4
 bash tests/test-qemu-ga-logic.sh
 
 cd templates/securityonion-3.3
+bash tests/test-qemu-ga-logic.sh
+
+cd templates/securityonion-3.5
 bash tests/test-qemu-ga-logic.sh
 ```

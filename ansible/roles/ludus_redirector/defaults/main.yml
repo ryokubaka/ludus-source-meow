@@ -1,0 +1,8 @@
+---
+# State, artifacts, and nginx config paths are fixed by /usr/local/sbin/lux-redirector-apply
+# and by LUX's Red Infrastructure panel.
+ludus_redirector_state_dir: /opt/lux-redirector
+ludus_redirector_artifacts_dir: /opt/lux-redirector/artifacts
+ludus_redirector_nginx_conf_dir: /etc/nginx/conf.d
+ludus_redirector_nginx_cert_dir: /etc/nginx/lux-redirector
+ludus_redirector_apply_script: /usr/local/sbin/lux-redirector-apply

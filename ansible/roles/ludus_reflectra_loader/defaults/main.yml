@@ -1,0 +1,6 @@
+---
+ludus_reflectra_loader_repo: "https://github.com/k1ng0fn0th1ng/reflectra.git"
+ludus_reflectra_loader_version: "main"
+ludus_reflectra_loader_dir: /opt/reflectra
+ludus_reflectra_loader_wrapper: /usr/local/bin/lux-reflectra
+ludus_reflectra_loader_artifacts_dir: /opt/lux-reflectra-artifacts

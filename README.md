@@ -47,7 +47,8 @@ Upstream Security Onion is not meant for unattended installs. These roles automa
 | [`starter-lab`](./blueprints/starter-lab/) | Starter Lab | 2 | Minimal Kali + Debian target — skeleton for new blueprints |
 | [`securityonion-lab`](./blueprints/securityonion-lab/) | Security Onion 2.4 Lab | 4 | Standalone SO 2.4 + `meow.local` DC/Win11 + Kali Adaptix |
 | [`securityonion3-lab`](./blueprints/securityonion3-lab/) | Security Onion 3 Lab | 4 | Standalone SO 3.3.0 + same topology as above |
-| [`training-range`](./blueprints/training-range/) | Cyber Training Exercise Range | 13 | One range per Blue Team slot: enriched IT AD (350+ BadBlood users/groups/GPOs, ADCS ESC1/ESC4/ESC8, GHOSTS user emulation, Velociraptor, OpenVAS, analyst, Sandcat), SO 3.3, OT HMI/OpenPLC/sim, VLAN 50 Hollownet Fake Internet (400+ HTTPS sites), and Red Kali + Adaptix. Pairs with `training-control-zone` for shared out-of-scope Caldera |
+| [`securityonion35-lab`](./blueprints/securityonion35-lab/) | Security Onion 3.5 Lab | 4 | Standalone SO 3.5.0 + same topology as above |
+| [`training-range`](./blueprints/training-range/) | Cyber Training Exercise Range | 13 | One range per Blue Team slot: enriched IT AD (350+ BadBlood users/groups/GPOs, ADCS ESC1/ESC4/ESC8, GHOSTS user emulation, Velociraptor, OpenVAS, analyst, Sandcat), SO 3.5, OT HMI/OpenPLC/sim, VLAN 50 Hollownet Fake Internet (400+ HTTPS sites), and Red Kali + Adaptix. Pairs with `training-control-zone` for shared out-of-scope Caldera |
 | [`training-range-lite`](./blueprints/training-range-lite/) | Cyber Training Exercise Range (Lite) | 3 | Slim Blue Team Linux + Windows range on VLAN 10: Debian 13 Sandcat target + Windows Server 2019 Sandcat target + Debian 13 analyst (~8 GB RAM, 6 vCPUs). No local Caldera; pairs with `training-control-zone` |
 | [`training-control-zone`](./blueprints/training-control-zone/) | Cyber Training Control Zone | 1 | Out-of-scope shared Caldera 5.2.0 on VLAN 99 (`10.X.99.10:8888`) for all `training-range` and `training-range-lite` Blue slots |
 
@@ -57,7 +58,7 @@ Both SO labs use the same VLAN layout: **10** = sniffed AD targets, **20** = SO/
 
 - VLAN 99: two Kali attack boxes; Adaptix C2 on `kali01` (no local Caldera — Caldera runs in `training-control-zone`)
 - VLAN 10: `meow.local` DC (350+ BadBlood users, nested groups, randomized corporate GPOs, vulnerable ADCS `ESC1`/`ESC4`/`ESC8`), two Win11 workstations with CMU SEI GHOSTS constant user emulation (domain AutoLogon, Fake Internet browsing, Word/PowerPoint activity), analyst desktop, Velociraptor, OpenVAS; Sandcat agents on `dc01` / `ws01` / `ws02` enrolled to `training-control-zone`
-- VLAN 20: Security Onion 3.3 standalone
+- VLAN 20: Security Onion 3.5 standalone
 - VLAN 40: FUXA HMI, OpenPLC Runtime v4, Modbus process simulator; Sandcat agent on `hmi` enrolled to `training-control-zone`
 - VLAN 50: Hollownet offline Fake Internet (`inet`, `10.X.50.10`) serving catch-all DNS, per-site HTTPS certificates, and 400+ predefined websites + custom scenario overlays while Ludus testing mode blocks external Internet
 - Inter-VLAN DROP, Sysmon, and Fleet agents on the Windows hosts
@@ -85,10 +86,12 @@ Both SO labs use the same VLAN layout: **10** = sniffed AD targets, **20** = SO/
 |---|---|
 | `securityonion-2.4-x64-template` | SO 2.4 Packer base — see [`templates/README.md`](./templates/README.md) |
 | `securityonion-3.3-x64-template` | SO 3.3.0 Packer base |
+| `securityonion-3.5-x64-template` | SO 3.5.0 Packer base |
 
 ```bash
 ludus templates build -n securityonion-2.4-x64-template
 ludus templates build -n securityonion-3.3-x64-template
+ludus templates build -n securityonion-3.5-x64-template
 ```
 
 Ludus clones only **one** NIC at deploy time. `ludus_securityonion` attaches sniff `net1` via the Proxmox API and puts the range bridge in hub mode so Zeek/Suricata see VLAN 10 traffic. Set `ludus_so_sniff_tag: ""` to leave that NIC untagged and capture every VLAN on the range bridge. [LUX](https://github.com/ryokubaka/ludus-ux) may also attach that NIC (idempotent). Official packet-capture notes: [Ludus networking](https://docs.ludus.cloud/docs/networking#packet-capture).
@@ -102,9 +105,11 @@ Roles are vendored under [`ansible/roles/`](./ansible/roles/). Full tables and s
 | [`ludus_securityonion`](./ansible/roles/ludus_securityonion/) | 1.2.25 | SO manager | Attach sniff NIC, run `so-setup`, heal `/nsm` / containers / Fleet grid so boot highstate does not leave SOC on Fault |
 | [`ludus_so_elastic_security`](./ansible/roles/ludus_so_elastic_security/) | 1.0.15 | SO manager | Trial license, Elastic Defend detect mode, prebuilt Kibana rules, SOC/Kibana admin grants + file-realm sync for Hunt |
 | [`ludus_so_elastic_agent`](./ansible/roles/ludus_so_elastic_agent/) | 1.0.13 | Endpoints | Enroll Linux/Windows into SO Fleet `endpoints-initial`; Windows uses SO bootstrapper when MSI QuietExec lies and waits out async install |
-| [`ludus_sysmon`](./ansible/roles/ludus_sysmon/) | 1.0.5 | Windows | Install Sysmon64 so `windows-endpoints` has the Operational channel SO already collects |
+| [`ludus_sysmon`](./ansible/roles/ludus_sysmon/) | 1.0.7 | Windows | Install Sysmon64 so `windows-endpoints` has the Operational channel SO already collects |
 | [`ludus_adaptix_deps`](./ansible/roles/ludus_adaptix_deps/) | 1.0.2 | Kali | Qt6 Svg/Qml/private headers + git safe.directory / Extension-Kit ownership for Adaptix redeploys |
 | [`ludus_adaptix_c2_fix`](./ansible/roles/ludus_adaptix_c2_fix/) | 1.0.0 | Kali | After [`badsectorlabs.ludus_adaptix_c2`](https://github.com/badsectorlabs/ludus_adaptix_c2): v1.2 YAML profile + systemd unit Go can run under |
+| [`ludus_reflectra_loader`](./ansible/roles/ludus_reflectra_loader/) | 1.0.0 | Kali | Reflectra UDRL + Crystal Palace dependencies and `/usr/local/bin/lux-reflectra` wrapper for LUX payload generation |
+| [`ludus_redirector`](./ansible/roles/ludus_redirector/) | 1.0.0 | Fake Internet (VLAN 50) | Red-cell HTTPS redirector: nginx TLS termination with Hollownet certificates, allowlisted Adaptix proxy paths, decoy pages, payload hosting |
 | [`ludus_velociraptor_server`](./ansible/roles/ludus_velociraptor_server/) | 1.0.0 | Debian | Velociraptor server, GUI on 8889, client config export |
 | [`ludus_velociraptor_client`](./ansible/roles/ludus_velociraptor_client/) | 1.0.0 | Windows/Debian | Enroll Velociraptor clients from the server config |
 | [`ludus_openvas`](./ansible/roles/ludus_openvas/) | 1.0.0 | Debian | Greenbone Community / OpenVAS containers, UI on 443 |
@@ -119,7 +124,8 @@ Roles are vendored under [`ansible/roles/`](./ansible/roles/). Full tables and s
 ```text
 SO manager:     ludus_securityonion → ludus_so_elastic_security
 Windows hosts:  ludus_sysmon → ludus_so_elastic_agent  (role-level depends_on SO)
-Kali:           ludus_adaptix_deps → badsectorlabs.ludus_adaptix_c2 → ludus_adaptix_c2_fix
+Kali:           ludus_adaptix_deps → badsectorlabs.ludus_adaptix_c2 → ludus_adaptix_c2_fix → ludus_reflectra_loader
+Redirector:     ludus_redirector (VLAN 50, reachable from IT over HTTPS)
 ```
 
 Pin Adaptix with `ludus_adaptix_c2_version: v1.2` and `ludus_adaptix_c2_go_version: "1.25.4"` (v1.2 `go.mod` requires it). Fleet agents need **role-level** `depends_on` pointing at `ludus_securityonion` — VM-level `depends_on` is ignored by Ludus.

@@ -65,7 +65,6 @@ else
 fi
 
 bash -n "${ROOT}/scripts/install-qemu-guest-agent.sh"
-bash -n "${ROOT}/scripts/packer-provision-via-dhcp.sh"
 pass=$((pass + 1))
 echo "PASS: bash -n syntax checks"
 
