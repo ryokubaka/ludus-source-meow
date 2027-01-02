@@ -4,7 +4,7 @@ Installs Docker Engine and the Greenbone Community Edition containers, publishes
 
 ## Why this role exists
 
-Debian 12 no longer ships a simple `openvas` apt stack. Greenbone documents Community Containers for Debian. The official compose file binds nginx to `127.0.0.1`; this role vendors that file with `0.0.0.0` so analysts on the range can open GSA.
+Debian no longer ships a simple `openvas` apt stack. Greenbone documents Community Containers for Debian. The official compose file binds nginx to `127.0.0.1`; this role vendors that file with `0.0.0.0` so analysts on the range can open GSA.
 
 Feed load continues after the UI answers. The first scan may wait until gvmd finishes loading SCAP/NVT data.
 
