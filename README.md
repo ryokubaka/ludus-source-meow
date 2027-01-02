@@ -106,8 +106,8 @@ Roles are vendored under [`ansible/roles/`](./ansible/roles/). Full tables and s
 | [`ludus_so_elastic_security`](./ansible/roles/ludus_so_elastic_security/) | 1.0.15 | SO manager | Trial license, Elastic Defend detect mode, prebuilt Kibana rules, SOC/Kibana admin grants + file-realm sync for Hunt |
 | [`ludus_so_elastic_agent`](./ansible/roles/ludus_so_elastic_agent/) | 1.0.13 | Endpoints | Enroll Linux/Windows into SO Fleet `endpoints-initial`; Windows uses SO bootstrapper when MSI QuietExec lies and waits out async install |
 | [`ludus_sysmon`](./ansible/roles/ludus_sysmon/) | 1.0.7 | Windows | Install Sysmon64 so `windows-endpoints` has the Operational channel SO already collects |
-| [`ludus_adaptix_deps`](./ansible/roles/ludus_adaptix_deps/) | 1.0.2 | Kali | Qt6 Svg/Qml/private headers + git safe.directory / Extension-Kit ownership for Adaptix redeploys |
-| [`ludus_adaptix_c2_fix`](./ansible/roles/ludus_adaptix_c2_fix/) | 1.0.0 | Kali | After [`badsectorlabs.ludus_adaptix_c2`](https://github.com/badsectorlabs/ludus_adaptix_c2): v1.2 YAML profile + systemd unit Go can run under |
+| [`ludus_adaptix_deps`](./ansible/roles/ludus_adaptix_deps/) | 1.0.3 | Kali | Qt6 Svg/Qml/private headers + git safe.directory / Extension-Kit ownership for Adaptix redeploys |
+| [`ludus_adaptix_c2_fix`](./ansible/roles/ludus_adaptix_c2_fix/) | 1.1.0 | Kali | After [`badsectorlabs.ludus_adaptix_c2`](https://github.com/badsectorlabs/ludus_adaptix_c2): build the v1.2 teamserver, extenders, and profile, and run them under systemd |
 | [`ludus_reflectra_loader`](./ansible/roles/ludus_reflectra_loader/) | 1.0.0 | Kali | Reflectra UDRL + Crystal Palace dependencies and `/usr/local/bin/lux-reflectra` wrapper for LUX payload generation |
 | [`ludus_redirector`](./ansible/roles/ludus_redirector/) | 1.0.0 | Fake Internet (VLAN 50) | Red-cell HTTPS redirector: nginx TLS termination with Hollownet certificates, allowlisted Adaptix proxy paths, decoy pages, payload hosting |
 | [`ludus_velociraptor_server`](./ansible/roles/ludus_velociraptor_server/) | 1.0.0 | Debian | Velociraptor server, GUI on 8889, client config export |
@@ -133,7 +133,7 @@ Kali:           ludus_adaptix_deps → badsectorlabs.ludus_adaptix_c2 → ludus_
 Redirector:     ludus_redirector (VLAN 50, reachable from IT over HTTPS)
 ```
 
-Pin Adaptix with `ludus_adaptix_c2_version: v1.2` and `ludus_adaptix_c2_go_version: "1.25.4"` (v1.2 `go.mod` requires it). Fleet agents need **role-level** `depends_on` pointing at `ludus_securityonion` — VM-level `depends_on` is ignored by Ludus.
+Pin Adaptix with `ludus_adaptix_c2_version: v1.2`, `ludus_adaptix_c2_install_server: false` (`ludus_adaptix_c2_fix` builds the v1.2 server), and `ludus_adaptix_c2_go_version: "1.25.4"` (v1.2 `go.mod` requires it). Fleet agents need **role-level** `depends_on` pointing at `ludus_securityonion` — VM-level `depends_on` is ignored by Ludus.
 
 ## Layout
 

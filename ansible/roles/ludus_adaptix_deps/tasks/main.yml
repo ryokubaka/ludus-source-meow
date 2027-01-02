@@ -36,24 +36,6 @@
     - ludus_adaptix_qt_private_paths.stdout_lines | length >= 2
     - ludus_adaptix_qt_private_paths.stdout_lines[0] != ludus_adaptix_qt_private_paths.stdout_lines[1]
 
-# badsectorlabs.ludus_adaptix_c2 links Go into /usr/local/bin and builds the server with
-# sudo, but Kali's secure_path has no /usr/local. The link points nowhere until that role
-# has unpacked Go.
-- name: Check for a system Go binary
-  ansible.builtin.stat:
-    path: /usr/bin/go
-    follow: false
-  register: ludus_adaptix_system_go
-
-- name: Put the Adaptix Go toolchain on sudo's path
-  ansible.builtin.file:
-    src: /usr/local/go/bin/go
-    dest: /usr/bin/go
-    state: link
-    force: true
-  become: true
-  when: not ludus_adaptix_system_go.stat.exists
-
 # After a successful Adaptix server install the tree is chown'd to adaptix:.
 # badsectorlabs.ludus_adaptix_c2 clones Extension-Kit as ansible_user without
 # become, so redeploy fails with "dubious ownership" / cannot create under

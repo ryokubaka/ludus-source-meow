@@ -8,13 +8,9 @@ Teamserver:
   cert: "/opt/adaptix/server.rsa.crt"
   key: "/opt/adaptix/server.rsa.key"
   extenders:
-    - "/opt/adaptix/dist/extenders/beacon_listener_http/config.yaml"
-    - "/opt/adaptix/dist/extenders/beacon_listener_smb/config.yaml"
-    - "/opt/adaptix/dist/extenders/beacon_listener_tcp/config.yaml"
-    - "/opt/adaptix/dist/extenders/beacon_listener_dns/config.yaml"
-    - "/opt/adaptix/dist/extenders/beacon_agent/config.yaml"
-    - "/opt/adaptix/dist/extenders/gopher_listener_tcp/config.yaml"
-    - "/opt/adaptix/dist/extenders/gopher_agent/config.yaml"
+{% for extender in ludus_adaptix_c2_fix_extenders %}
+    - "/opt/adaptix/dist/extenders/{{ extender }}/config.yaml"
+{% endfor %}
   axscripts: []
   access_token_live_hours: 12
   refresh_token_live_hours: 168

@@ -1,4 +1,4 @@
-# ludus_adaptix_deps (1.0.2)
+# ludus_adaptix_deps (1.0.3)
 
 Install the Qt 6 packages Adaptix C2’s **client** build needs on Kali, then expose private Gui headers at the include path KDDockWidgets expects.
 
@@ -36,7 +36,7 @@ roles:
   - name: badsectorlabs.ludus_adaptix_c2
   - name: ryokubaka.ludus_adaptix_c2_fix
 role_vars:
-  ludus_adaptix_c2_install_server: true
+  ludus_adaptix_c2_install_server: false
   ludus_adaptix_c2_install_client: true
   ludus_adaptix_c2_version: v1.2
   ludus_adaptix_c2_go_version: "1.25.4"
@@ -51,6 +51,5 @@ role_vars:
 
 ## Notes
 
-- Server build needs **Go 1.25.4+** for Adaptix v1.2 (`go.mod`); that is a `ludus_adaptix_c2_go_version` pin on the upstream role, not this package list.
 - Idempotent: re-running only ensures packages and the symlink.
-- Pair with [`ludus_adaptix_c2_fix`](../ludus_adaptix_c2_fix/) so the teamserver profile/unit match v1.2 after the upstream role finishes.
+- Pair with [`ludus_adaptix_c2_fix`](../ludus_adaptix_c2_fix/) which builds and runs the v1.2 teamserver after the upstream role finishes.

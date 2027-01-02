@@ -6,6 +6,8 @@ After=network.target
 Type=simple
 User=adaptix
 WorkingDirectory=/opt/adaptix
+# /opt/adaptix/.git belongs to root, so Go cannot read it to stamp Gopher payload builds.
+Environment=GOFLAGS=-buildvcs=false
 ExecStart=/usr/local/bin/adaptixserver -profile /opt/adaptix/profile.yaml
 Restart=always
 RestartSec=5

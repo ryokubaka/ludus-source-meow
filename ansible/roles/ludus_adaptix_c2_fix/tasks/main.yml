@@ -1,4 +1,166 @@
 ---
+# badsectorlabs.ludus_adaptix_c2 clones Adaptix and builds the client. Its server steps are for
+# v0.5 (Extenders/agent_gopher, JSON profile), so the v1.2 server is built here.
+- name: Install Adaptix server build dependencies
+  ansible.builtin.apt:
+    name:
+      - build-essential
+      - ca-certificates
+      - make
+      - mingw-w64
+      - openssl
+    state: present
+    update_cache: true
+  become: true
+
+- name: Read the installed Go version
+  ansible.builtin.command: /usr/local/go/bin/go version
+  register: ludus_adaptix_c2_fix_go
+  changed_when: false
+  failed_when: false
+
+- name: Install Go
+  when: ('go' ~ ludus_adaptix_c2_fix_go_version ~ ' ') not in (ludus_adaptix_c2_fix_go.stdout | default(''))
+  become: true
+  block:
+    - name: Download Go
+      ansible.builtin.get_url:
+        url: "https://go.dev/dl/go{{ ludus_adaptix_c2_fix_go_version }}.linux-amd64.tar.gz"
+        dest: "/tmp/go{{ ludus_adaptix_c2_fix_go_version }}.linux-amd64.tar.gz"
+        mode: "0644"
+
+    - name: Remove the previous Go
+      ansible.builtin.file:
+        path: /usr/local/go
+        state: absent
+
+    - name: Unpack Go
+      ansible.builtin.unarchive:
+        src: "/tmp/go{{ ludus_adaptix_c2_fix_go_version }}.linux-amd64.tar.gz"
+        dest: /usr/local
+        remote_src: true
+
+- name: Link Go into /usr/local/bin
+  ansible.builtin.file:
+    src: /usr/local/go/bin/go
+    dest: /usr/local/bin/go
+    state: link
+    force: true
+  become: true
+
+# Kali's sudo secure_path has no /usr/local, so the builds name Go's folder themselves.
+- name: Build the Adaptix server
+  ansible.builtin.command:
+    cmd: make server
+    chdir: /opt/adaptix
+    creates: /opt/adaptix/dist/adaptixserver
+  environment:
+    PATH: "/usr/local/go/bin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+  become: true
+  notify: Restart adaptix-c2
+
+- name: Check which extenders are built
+  ansible.builtin.stat:
+    path: "/opt/adaptix/dist/extenders/{{ item }}/config.yaml"
+  loop: "{{ ludus_adaptix_c2_fix_extenders }}"
+  register: ludus_adaptix_c2_fix_built
+  become: true
+
+- name: Build the Adaptix extenders
+  when: ludus_adaptix_c2_fix_built.results | rejectattr('stat.exists') | list | length > 0
+  become: true
+  notify: Restart adaptix-c2
+  block:
+    # `make extenders` moves each build into place, which nests it when an old one is there.
+    - name: Remove a partial extender build
+      ansible.builtin.file:
+        path: /opt/adaptix/dist/extenders
+        state: absent
+
+    - name: Run make extenders
+      ansible.builtin.command:
+        cmd: make extenders
+        chdir: /opt/adaptix
+      environment:
+        PATH: "/usr/local/go/bin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+      changed_when: true
+
+# make carries on after an extender fails, and the server then refuses its profile.
+- name: Verify every extender was built
+  ansible.builtin.stat:
+    path: "/opt/adaptix/dist/extenders/{{ item }}/config.yaml"
+  loop: "{{ ludus_adaptix_c2_fix_extenders }}"
+  register: ludus_adaptix_c2_fix_verify
+  failed_when: not ludus_adaptix_c2_fix_verify.stat.exists
+  become: true
+
+- name: Link the server into /usr/local/bin
+  ansible.builtin.file:
+    src: /opt/adaptix/dist/adaptixserver
+    dest: /usr/local/bin/adaptixserver
+    state: link
+    force: true
+  become: true
+
+- name: Create the Adaptix service user
+  ansible.builtin.user:
+    name: adaptix
+    home: /home/adaptix
+    shell: /bin/bash
+    create_home: true
+  become: true
+
+- name: Generate the teamserver certificate
+  ansible.builtin.command:
+    cmd: >-
+      openssl req -x509 -newkey rsa:4096 -sha256 -days 3650 -nodes
+      -keyout /opt/adaptix/server.rsa.key -out /opt/adaptix/server.rsa.crt
+      -subj "/CN=localhost/O=Adaptix C2"
+      -addext "subjectAltName=DNS:localhost,IP:127.0.0.1"
+    creates: /opt/adaptix/server.rsa.crt
+  become: true
+  notify: Restart adaptix-c2
+
+- name: Copy the 404 page
+  ansible.builtin.copy:
+    src: /opt/adaptix/dist/404page.html
+    dest: /opt/adaptix/404page.html
+    remote_src: true
+    force: false
+    owner: adaptix
+    group: adaptix
+    mode: "0644"
+  become: true
+
+# The server writes its data next to the profile. Extension-Kit stays with the Ansible user.
+- name: Let the service user write to the Adaptix directory
+  ansible.builtin.file:
+    path: /opt/adaptix
+    state: directory
+    owner: adaptix
+    group: adaptix
+  become: true
+
+- name: Hand the server build to the service user
+  ansible.builtin.file:
+    path: /opt/adaptix/dist
+    state: directory
+    owner: adaptix
+    group: adaptix
+    recurse: true
+  become: true
+
+- name: Restrict the teamserver key to the service user
+  ansible.builtin.file:
+    path: "/opt/adaptix/{{ item.name }}"
+    owner: adaptix
+    group: adaptix
+    mode: "{{ item.mode }}"
+  loop:
+    - { name: server.rsa.key, mode: "0600" }
+    - { name: server.rsa.crt, mode: "0644" }
+  become: true
+
 - name: Write Adaptix v1.2 YAML teamserver profile
   ansible.builtin.template:
     src: profile.yaml.j2
@@ -23,4 +185,33 @@
     enabled: true
     state: started
     daemon_reload: true
+  become: true
+
+- name: Start the new build now when one was made
+  ansible.builtin.meta: flush_handlers
+
+- name: Wait for the teamserver to listen
+  ansible.builtin.wait_for:
+    port: "{{ ludus_adaptix_c2_fix_port | int }}"
+    timeout: 60
+
+# A Gopher payload build must finish in 5 seconds and fetches modules on first use, which
+# testing mode blocks. Fill the service user's Go cache while the Internet is there, with the
+# same build command Adaptix uses.
+- name: Warm the Gopher agent build cache
+  ansible.builtin.shell:
+    cmd: |
+      set -e
+      for target in linux/amd64 linux/arm64 darwin/arm64 darwin/amd64 windows/amd64 windows/arm64; do
+        GOWORK=off CGO_ENABLED=0 GOOS="${target%/*}" GOARCH="${target#*/}" \
+          runuser -u adaptix -- go build -trimpath -ldflags="-s -w" -o /dev/null
+      done
+      runuser -u adaptix -- touch /home/adaptix/.gopher-cache-ready
+    chdir: /opt/adaptix/dist/extenders/gopher_agent/src_gopher
+    creates: /home/adaptix/.gopher-cache-ready
+    executable: /bin/bash
+  environment:
+    PATH: "/usr/local/go/bin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+    HOME: /home/adaptix
+    GOFLAGS: -buildvcs=false
   become: true

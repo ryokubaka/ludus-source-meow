@@ -60,7 +60,7 @@ roles:
   - name: ryokubaka.ludus_adaptix_c2_fix
   - name: ryokubaka.ludus_reflectra_loader
 role_vars:
-  ludus_adaptix_c2_install_server: true
+  ludus_adaptix_c2_install_server: false
   ludus_adaptix_c2_install_client: true
   ludus_adaptix_c2_version: v1.2
   ludus_adaptix_c2_go_version: "1.25.4"
