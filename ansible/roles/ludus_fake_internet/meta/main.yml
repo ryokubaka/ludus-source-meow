@@ -4,8 +4,8 @@ galaxy_info:
   author: ryokubaka
   description: >
     Deploy an isolated offline Fake Internet (DNS + HTTPS + per-site TLS
-    certificates + 360+ predefined websites + custom scenario overlays)
-    powered by upstream simeononsecurity/Hollownet on Debian 12.
+    certificates + 400+ predefined websites + custom scenario overlays)
+    powered by upstream simeononsecurity/Hollownet on Debian 13.
   license: AGPL-3.0-or-later
   min_ansible_version: "2.14"
   version: "1.0.0"

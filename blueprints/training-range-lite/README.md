@@ -18,9 +18,9 @@ ludus range deploy
 
 | VM Name | Template | IP | Role |
 |---|---|---|---|
-| `{{ range_id }}-target01` | debian-13-x64-server-template | 10.X.10.10 | Blue IT Linux Sandcat agent (`{{ range_id }}-blue`) + qemu-guest-agent |
-| `{{ range_id }}-analyst01` | debian-13-x64-server-template | 10.X.10.11 | Blue analyst host |
-| `{{ range_id }}-ws01` | win2019-server-x64-template | 10.X.10.12 | Blue IT Windows Sandcat agent (`{{ range_id }}-blue`) + qemu-guest-agent |
+| `{{ range_id }}-target01` | debian-13-x64-server-template | 10.X.10.10 | Blue IT Linux Sandcat agent (`{{ range_id }}-blue`) + qemu-guest-agent + exercise wallpaper |
+| `{{ range_id }}-analyst01` | debian-13-x64-server-template | 10.X.10.11 | Blue analyst host + exercise wallpaper |
+| `{{ range_id }}-ws01` | win2019-server-x64-template | 10.X.10.12 | Blue IT Windows Sandcat agent (`{{ range_id }}-blue`) + qemu-guest-agent + exercise wallpaper |
 
 **RAM required:** ~8 GB  
 **vCPUs:** 6
@@ -30,4 +30,4 @@ ludus range deploy
 - Ludus v2.0+
 - Templates: `debian-13-x64-server-template`, `win2019-server-x64-template`
 - Deployed [`training-control-zone`](../training-control-zone/) range for shared Caldera orchestration
-- Source role: `ryokubaka.ludus_caldera_agent`
+- Source roles: `ryokubaka.ludus_caldera_agent`, `ryokubaka.ludus_exercise_wallpaper`
