@@ -83,7 +83,6 @@
           $createUsersScript = Get-ChildItem -Path $root.FullName -Recurse -Filter '*CreateUsers*.ps1' | Select-Object -First 1
           if ($createUsersScript) {
             $txt = Get-Content -Path $createUsersScript.FullName -Raw
-            $txt = $txt -replace 'Get-Random\s+-Minimum\s+\d+\s+-Maximum\s+\d+', "$targetUsers"
             $txt = $txt -replace '\$NumOfUsers\s*=\s*\d+', "`$NumOfUsers = $targetUsers"
             Set-Content -Path $createUsersScript.FullName -Value $txt -Encoding UTF8
           }
@@ -124,9 +123,9 @@
               Set-Content -Path $ouScript -Value $ouTxt -Encoding UTF8
             }
             if ($autoTxt -match '\[switch\]\$NonInteractive|NonInteractive') {
-              & $patched -NonInteractive -UserCount $targetUsers -ErrorAction Continue
+              & $patched -NonInteractive -UserCount $targetUsers -GroupCount $targetGroups -ErrorAction Continue
             } else {
-              & $patched -ErrorAction Continue
+              & $patched -UserCount $targetUsers -GroupCount $targetGroups -ErrorAction Continue
             }
           } finally {
             Pop-Location

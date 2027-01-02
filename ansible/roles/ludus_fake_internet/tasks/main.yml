@@ -218,13 +218,22 @@
     state: "{{ 'restarted' if ludus_fake_internet_unit.changed else 'started' }}"
     daemon_reload: true
 
-- name: Verify Hollownet health and root CA endpoint
+- name: Verify Hollownet health endpoint
   become: true
   ansible.builtin.uri:
-    url: "{{ item }}"
+    url: "http://127.0.0.1:{{ ludus_fake_internet_http_port }}/_hn/health"
     status_code: 200
-  loop:
-    - "http://127.0.0.1:{{ ludus_fake_internet_http_port }}/_hn/health"
-    - "http://127.0.0.1:{{ ludus_fake_internet_http_port }}/_hn/root.crt"
+  register: ludus_fake_internet_health
   retries: 10
   delay: 2
+  until: (ludus_fake_internet_health.status | default(-1) | int) == 200
+
+- name: Verify Hollownet root CA endpoint
+  become: true
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:{{ ludus_fake_internet_http_port }}/_hn/root.crt"
+    status_code: 200
+  register: ludus_fake_internet_root_ca
+  retries: 10
+  delay: 2
+  until: (ludus_fake_internet_root_ca.status | default(-1) | int) == 200
