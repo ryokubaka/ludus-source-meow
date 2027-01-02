@@ -57,6 +57,17 @@
       Internet access. Output: {{ (ludus_reflectra_loader_install.stderr | default(''))[-400:] }}
   when: ludus_reflectra_loader_install.rc | default(1) != 0
 
+# gcc 16 turns aggregate copies into external memcpy calls that the position-
+# independent loader cannot resolve ("Can't process relocation ... REL32 memcpy").
+# Inlining string ops keeps the copies inside the loader.
+- name: Inline string operations in the Reflectra loader build
+  ansible.builtin.lineinfile:
+    path: "{{ ludus_reflectra_loader_dir }}/Makefile"
+    insertafter: '^\s*-fno-builtin \\$'
+    line: '                 -minline-all-stringops \'
+    state: present
+  become: true
+
 # build.sh invokes ./dist/link as the Crystal Palace linker. The upstream release
 # ships that as a java launcher over crystalpalace.jar, which the repo already
 # bundles, so recreate it here instead of downloading the release over the Internet.
