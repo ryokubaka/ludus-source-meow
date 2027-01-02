@@ -29,6 +29,7 @@ Place each role under [`roles/`](./roles/) — either a normal directory or a **
 | [`ludus_fake_internet_client`](./roles/ludus_fake_internet_client/) | 1.0.0 | Configure AD DC DNS forwarder to Hollownet, trust Hollownet Root CA on Windows/Linux, and set Chrome/Edge/Firefox trust policies |
 | [`ludus_ghosts_client`](./roles/ludus_ghosts_client/) | 1.0.0 | CMU SEI GHOSTS v9.9.2 user emulation on Windows/Linux workstations (domain AutoLogon, continuous Fake Internet browsing, MS Office COM / LibreOffice Word & PowerPoint activity) |
 | [`ludus_ghosts_server`](./roles/ludus_ghosts_server/) | 1.0.0 | Optional centralized CMU SEI GHOSTS API, PostgreSQL, and web UI server via Docker Compose on Debian 13 |
+| [`ludus_exercise_wallpaper`](./roles/ludus_exercise_wallpaper/) | 1.0.0 | Replace stock Ludus wallpapers on Windows and Linux exercise VMs with a scenario-branded corporate background |
 
 Galaxy / third-party roles used by blueprints (declared in blueprint `requirements.yml`, not vendored here):
 

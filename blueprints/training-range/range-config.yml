@@ -287,6 +287,8 @@ ludus:
         depends_on:
           - vm_name: "{{ range_id }}-dc01"
             role: ryokubaka.ludus_ad_badblood
+          - vm_name: "{{ range_id }}-dc01"
+            role: ryokubaka.ludus_fake_internet_client
           - vm_name: "{{ range_id }}-inet"
             role: ryokubaka.ludus_fake_internet
       - name: ryokubaka.ludus_so_elastic_agent
@@ -333,6 +335,8 @@ ludus:
         depends_on:
           - vm_name: "{{ range_id }}-dc01"
             role: ryokubaka.ludus_ad_badblood
+          - vm_name: "{{ range_id }}-dc01"
+            role: ryokubaka.ludus_fake_internet_client
           - vm_name: "{{ range_id }}-inet"
             role: ryokubaka.ludus_fake_internet
       - name: ryokubaka.ludus_so_elastic_agent

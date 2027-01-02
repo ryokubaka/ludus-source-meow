@@ -29,6 +29,14 @@ Dummy-friendly notes for Ludus sources. Official product docs stay at [docs.ludu
 | Process simulator | [`ludus_process_sim`](../ansible/roles/ludus_process_sim/README.md) |
 | Caldera server | [`ludus_caldera_server`](../ansible/roles/ludus_caldera_server/README.md) |
 | Caldera Sandcat agent | [`ludus_caldera_agent`](../ansible/roles/ludus_caldera_agent/README.md) |
+| Reflectra UDRL loader | [`ludus_reflectra_loader`](../ansible/roles/ludus_reflectra_loader/README.md) |
+| HTTPS redirector | [`ludus_redirector`](../ansible/roles/ludus_redirector/README.md) |
+| AD BadBlood enrichment | [`ludus_ad_badblood`](../ansible/roles/ludus_ad_badblood/README.md) |
+| Hollownet Fake Internet | [`ludus_fake_internet`](../ansible/roles/ludus_fake_internet/README.md) |
+| Fake Internet client / DC DNS | [`ludus_fake_internet_client`](../ansible/roles/ludus_fake_internet_client/README.md) |
+| GHOSTS user emulation | [`ludus_ghosts_client`](../ansible/roles/ludus_ghosts_client/README.md) |
+| Optional GHOSTS API server | [`ludus_ghosts_server`](../ansible/roles/ludus_ghosts_server/README.md) |
+| Exercise wallpaper | [`ludus_exercise_wallpaper`](../ansible/roles/ludus_exercise_wallpaper/README.md) |
 
 ## Official Ludus (go deeper)
 
