@@ -10,7 +10,7 @@ Standalone Security Onion 2.4 with a `meow.local` domain (Win2019 DC + domain-jo
 | `{{ range_id }}-dc01` / `win11` | `ludus_sysmon` → `ludus_so_elastic_agent` (depends_on SO) |
 | `{{ range_id }}-kali` | `ludus_adaptix_deps` → `badsectorlabs.ludus_adaptix_c2` → `ludus_adaptix_c2_fix` |
 
-Kali pins `ludus_adaptix_c2_version: v1.2` and `ludus_adaptix_c2_go_version: "1.25.4"`. See role READMEs under [`ansible/roles/`](../../ansible/roles/) for why each step exists.
+Kali Adaptix wiring is documented in [`ansible/README.md`](../../ansible/README.md). See role READMEs under [`ansible/roles/`](../../ansible/roles/) for why each step exists.
 
 ## Quick Start
 

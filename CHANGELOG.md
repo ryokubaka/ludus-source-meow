@@ -55,6 +55,7 @@ bump is not a patch. Do not invent a version heading on a feature branch.
 - [Docs] **Vendored exercise role catalogs** — Root, `ansible/`, and `docs/` catalogs now list `ludus_ad_badblood`, `ludus_fake_internet`, `ludus_fake_internet_client`, `ludus_ghosts_client`, `ludus_exercise_wallpaper`, `ludus_redirector`, and `ludus_reflectra_loader`.
 - [Docs] **Lab and role README facts** — `securityonion-lab` and `securityonion3-lab` document `win11-25h2-x64-enterprise-template` and 32 GB RAM. `ludus_sysmon` README is 1.0.7. `ludus_fake_internet` documents Debian 13 and 400+ sites. `training-range-lite` lists the wallpaper role.
 - [Docs] **Training-range FUXA catalog** — The root `training-range` still-missing list no longer claims the Plant HMI project is absent. FUXA opens on that Plant screen connected to the process simulator; PLC wiring remains the remaining gap.
+- [Docs] **Reflectra and Adaptix lab notes** — The Reflectra role README documents the bundled Crystal Palace jar, the Tradecraft Garden `libtcg` fetch, and the gcc 16 Makefile inline. SO lab READMEs point Kali Adaptix pins at `ansible/README.md`.
 
 ## [1.2.24] - 2026-12-22
 
