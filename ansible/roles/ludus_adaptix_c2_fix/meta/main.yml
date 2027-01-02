@@ -3,11 +3,11 @@ galaxy_info:
   role_name: ludus_adaptix_c2_fix
   author: ryokubaka
   description: >
-    Build and run the Adaptix C2 v1.2 teamserver after badsectorlabs.ludus_adaptix_c2
-    has cloned the source and built the client.
+    Build and run the Adaptix C2 v1.2 teamserver, and compile the Extension-Kit BOFs,
+    after badsectorlabs.ludus_adaptix_c2 has cloned the source and built the client.
   license: AGPL-3.0-or-later
   min_ansible_version: "2.14"
-  version: "1.1.0"
+  version: "1.2.0"
   platforms:
     - name: Debian
       versions:

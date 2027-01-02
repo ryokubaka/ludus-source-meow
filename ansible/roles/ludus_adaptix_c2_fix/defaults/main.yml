@@ -13,3 +13,7 @@ ludus_adaptix_c2_fix_extenders:
   - beacon_agent
   - gopher_listener_tcp
   - gopher_agent
+# badsectorlabs.ludus_adaptix_c2 clones the Adaptix Extension-Kit here; this role
+# compiles its BOFs so operators can load extension-kit.axs in the client.
+ludus_adaptix_c2_fix_build_extension_kit: true
+ludus_adaptix_c2_fix_extension_kit_dir: /opt/adaptix/Extension-Kit

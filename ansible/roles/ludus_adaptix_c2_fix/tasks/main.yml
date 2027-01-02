@@ -8,6 +8,7 @@
       - ca-certificates
       - make
       - mingw-w64
+      - g++-mingw-w64
       - openssl
     state: present
     update_cache: true
@@ -215,3 +216,51 @@
     HOME: /home/adaptix
     GOFLAGS: -buildvcs=false
   become: true
+
+# The upstream role clones the Extension-Kit but never compiles it, so the client
+# has nothing to load. Build the BOFs now, while the Internet is still reachable;
+# the Makefiles only run mingw on local sources, so nothing is fetched.
+- name: Check the Adaptix Extension-Kit is present
+  ansible.builtin.stat:
+    path: "{{ ludus_adaptix_c2_fix_extension_kit_dir }}/Makefile"
+  register: ludus_adaptix_c2_fix_ek_stat
+  become: true
+  when: ludus_adaptix_c2_fix_build_extension_kit | bool
+
+- name: Build the Adaptix Extension-Kit BOFs
+  ansible.builtin.shell:
+    # Each module Makefile rebuilds from clean and keeps going past a BOF that
+    # will not compile, so record make's status but still mark the build done.
+    cmd: |
+      make; rc=$?
+      touch {{ ludus_adaptix_c2_fix_extension_kit_dir }}/.lux-extension-kit-built
+      exit $rc
+    chdir: "{{ ludus_adaptix_c2_fix_extension_kit_dir }}"
+    creates: "{{ ludus_adaptix_c2_fix_extension_kit_dir }}/.lux-extension-kit-built"
+    executable: /bin/bash
+  register: ludus_adaptix_c2_fix_ek_build
+  changed_when: ludus_adaptix_c2_fix_ek_build.rc is defined
+  failed_when: false
+  become: true
+  when:
+    - ludus_adaptix_c2_fix_build_extension_kit | bool
+    - ludus_adaptix_c2_fix_ek_stat.stat.exists | default(false)
+
+- name: Warn when some Extension-Kit BOFs did not compile
+  ansible.builtin.debug:
+    msg: >-
+      Some Adaptix Extension-Kit BOFs failed to compile (rc={{ ludus_adaptix_c2_fix_ek_build.rc }}).
+      Operators can rebuild with `make` in {{ ludus_adaptix_c2_fix_extension_kit_dir }}. Output:
+      {{ (ludus_adaptix_c2_fix_ek_build.stdout | default(''))[-600:] }}
+  when:
+    - ludus_adaptix_c2_fix_build_extension_kit | bool
+    - ludus_adaptix_c2_fix_ek_build.rc | default(0) != 0
+
+- name: Warn when the Extension-Kit was not cloned
+  ansible.builtin.debug:
+    msg: >-
+      {{ ludus_adaptix_c2_fix_extension_kit_dir }} has no Makefile, so the Extension-Kit BOFs
+      were not built. Let badsectorlabs.ludus_adaptix_c2 clone it (ludus_adaptix_c2_install_client: true).
+  when:
+    - ludus_adaptix_c2_fix_build_extension_kit | bool
+    - not (ludus_adaptix_c2_fix_ek_stat.stat.exists | default(false))

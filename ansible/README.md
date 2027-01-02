@@ -13,7 +13,7 @@ Place each role under [`roles/`](./roles/) — either a normal directory or a **
 | [`ludus_so_elastic_agent`](./roles/ludus_so_elastic_agent/) | 1.0.13 | Deploy SO Elastic Agent to range endpoints (Linux/Windows) via Fleet `endpoints-initial`; reinstalls on each run; maps `manager` → SO IP; Windows falls back to the SO bootstrapper when MSI QuietExec fails and polls past async `bootstrap_rc=1` |
 | [`ludus_sysmon`](./roles/ludus_sysmon/) | 1.0.7 | Install Sysmon64 on Windows hosts (SO `windows-endpoints` already collects the Sysmon channel) |
 | [`ludus_adaptix_deps`](./roles/ludus_adaptix_deps/) | 1.0.3 | Install Qt6 Svg/Qml/private-dev, expose private Gui headers, and fix Extension-Kit git ownership so Adaptix v1.2 client builds and redeploys |
-| [`ludus_adaptix_c2_fix`](./roles/ludus_adaptix_c2_fix/) | 1.1.0 | After `badsectorlabs.ludus_adaptix_c2`: build the Adaptix v1.2 teamserver and extenders, and run them under systemd |
+| [`ludus_adaptix_c2_fix`](./roles/ludus_adaptix_c2_fix/) | 1.2.0 | After `badsectorlabs.ludus_adaptix_c2`: build the Adaptix v1.2 teamserver and extenders, run them under systemd, and compile the Extension-Kit BOFs |
 | [`ludus_reflectra_loader`](./roles/ludus_reflectra_loader/) | 1.1.0 | Install Reflectra (Crystal Palace UDRL) and mingw-w64/nasm dependencies on Kali; `/usr/local/bin/lux-reflectra` wraps Adaptix DLLs into `stub.exe` |
 | [`ludus_redirector`](./roles/ludus_redirector/) | 1.0.0 | Red-cell HTTPS redirector on VLAN 50: nginx TLS termination with Hollownet certs, allowlisted Adaptix proxy paths, decoy pages, and LUX payload hosting |
 | [`ludus_velociraptor_server`](./roles/ludus_velociraptor_server/) | 1.0.0 | Velociraptor server with frontend/GUI bound on all interfaces |
