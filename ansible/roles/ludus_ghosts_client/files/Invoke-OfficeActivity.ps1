@@ -50,6 +50,15 @@ function Invoke-MsOffice {
   }
 }
 
+# Open a document for a few seconds. soffice.exe only starts soffice.bin, so both have to go.
+function Show-OfficeFile($soffice, $app, $file) {
+  if (-not (Test-Path $file)) { return }
+  Start-Process -FilePath $soffice -ArgumentList "--norestore", $app, "`"$file`""
+  Start-Sleep -Seconds 10
+  Get-Process -Name "soffice", "soffice.bin" -ErrorAction SilentlyContinue | Stop-Process -Force
+  Start-Sleep -Seconds 1
+}
+
 function Invoke-LibreOffice {
   $soffice = @(
     "C:\Program Files\LibreOffice\program\soffice.exe",
@@ -65,22 +74,22 @@ function Invoke-LibreOffice {
     # observe genuine office-suite process creation and document activity.
     & $soffice --headless --convert-to docx --outdir $docsDir $rtfFile | Out-Null
     $docxFile = Join-Path $docsDir "$topic-$stamp.docx"
-    if (Test-Path $docxFile) {
-      $p1 = Start-Process -FilePath $soffice -ArgumentList "--writer", "`"$docxFile`"" -PassThru
-      Start-Sleep -Seconds 10
-      if ($p1 -and -not $p1.HasExited) { Stop-Process -Id $p1.Id -Force }
-    }
+    Show-OfficeFile $soffice "--writer" $docxFile
 
-    $htmlSlide = Join-Path $docsDir "$topic-$stamp.html"
-    Set-Content -Path $htmlSlide -Value "<html><body><h1>$topic</h1><p>$paragraph</p></body></html>" -Encoding UTF8
-    & $soffice --headless --convert-to pptx --outdir $docsDir $htmlSlide | Out-Null
-    $pptxFile = Join-Path $docsDir "$topic-$stamp.pptx"
-    if (Test-Path $pptxFile) {
-      $p2 = Start-Process -FilePath $soffice -ArgumentList "--impress", "`"$pptxFile`"" -PassThru
-      Start-Sleep -Seconds 10
-      if ($p2 -and -not $p2.HasExited) { Stop-Process -Id $p2.Id -Force }
-    }
-    Remove-Item -Path $htmlSlide -Force -ErrorAction SilentlyContinue
+    # LibreOffice cannot export HTML to .pptx, so the slide starts as flat ODF.
+    $slideFile = Join-Path $docsDir "$topic-$stamp.fodp"
+    $title = $topic -replace "_", " "
+    Set-Content -Path $slideFile -Encoding UTF8 -Value @"
+<?xml version="1.0" encoding="UTF-8"?>
+<office:document xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0" xmlns:draw="urn:oasis:names:tc:opendocument:xmlns:drawing:1.0" xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0" xmlns:svg="urn:oasis:names:tc:opendocument:xmlns:svg-compatible:1.0" office:version="1.3" office:mimetype="application/vnd.oasis.opendocument.presentation">
+<office:body><office:presentation><draw:page draw:name="Slide1">
+<draw:frame svg:x="1.5cm" svg:y="1cm" svg:width="22cm" svg:height="3cm"><draw:text-box><text:p>$title</text:p></draw:text-box></draw:frame>
+<draw:frame svg:x="1.5cm" svg:y="5cm" svg:width="22cm" svg:height="9cm"><draw:text-box><text:p>$paragraph</text:p></draw:text-box></draw:frame>
+</draw:page></office:presentation></office:body></office:document>
+"@
+    & $soffice --headless --convert-to pptx --outdir $docsDir $slideFile | Out-Null
+    Show-OfficeFile $soffice "--impress" (Join-Path $docsDir "$topic-$stamp.pptx")
+    Remove-Item -Path $slideFile -Force -ErrorAction SilentlyContinue
   }
 }
 

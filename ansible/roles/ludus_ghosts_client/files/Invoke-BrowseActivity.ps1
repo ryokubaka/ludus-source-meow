@@ -75,11 +75,10 @@ if ($chrome) {
     "--disable-background-networking",
     "--new-window"
   ) + $selected
-  $proc = Start-Process -FilePath $chrome -ArgumentList $argsList -PassThru
+  Start-Process -FilePath $chrome -ArgumentList $argsList
   Start-Sleep -Seconds 25
-  if ($proc -and -not $proc.HasExited) {
-    Stop-Process -Name "chrome" -Force -ErrorAction SilentlyContinue
-  }
+  # With a browser already open, the new process hands over its tabs and exits. Close by name.
+  Stop-Process -Name ([IO.Path]::GetFileNameWithoutExtension($chrome)) -Force -ErrorAction SilentlyContinue
 } else {
   foreach ($u in $selected) {
     try {
